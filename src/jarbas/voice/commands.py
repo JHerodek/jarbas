@@ -74,11 +74,41 @@ def _pattern(source: str) -> re.Pattern[str]:
     return re.compile(source, re.IGNORECASE)
 
 
+# Widgets do painel por voz. Nomes falados sem acento, como saem de `_plain`.
+_WIDGET_WORDS = r"rel[oó]gio|calculadora|pomodoro"
+_CLOSE_WORDS = r"rel[oó]gio|calculadora|pomodoro|terminal|editor markdown"
+_WIDGET_NAMES = {
+    "relogio": "relogio",
+    "calculadora": "calculadora",
+    "pomodoro": "pomodoro",
+    "terminal": "terminal",
+    "editor markdown": "editor-markdown",
+}
+# Ferramentas de painel rodam direto na thread da interface (o painel é Qt), não em worker.
+UI_TOOLS = frozenset({"open_widget", "close_widget", "close_all_widgets"})
+
+
+def _widget_name(spoken: str) -> str:
+    plain = _plain(spoken)
+    return _WIDGET_NAMES.get(plain, plain)
+
+
 def _rules() -> list[_Rule]:
     # Padrões com acento tolerante (ê/ã) e sem distinção de maiúsculas. Os argumentos vêm do
     # texto original, assim nomes de arquivo com acento continuam exatos.
     return [
         _Rule(_pattern(r"que horas s[aã]o|me diz a hora"), "get_time", lambda m: {}),
+        _Rule(
+            _pattern(rf"abr[ea] o ({_WIDGET_WORDS})"),
+            "open_widget",
+            lambda m: {"name": _widget_name(m.group(1))},
+        ),
+        _Rule(
+            _pattern(rf"fech[ae] o ({_CLOSE_WORDS})"),
+            "close_widget",
+            lambda m: {"name": _widget_name(m.group(1))},
+        ),
+        _Rule(_pattern(r"fech[ae] todos os widgets"), "close_all_widgets", lambda m: {}),
         _Rule(_pattern(r"abre o (.+)"), "open_app", lambda m: {"name": m.group(1).strip()}),
         _Rule(
             _pattern(r"lista a pasta (.+)"),
@@ -129,6 +159,7 @@ class VoiceRouter:
         self._registry = registry
         self._clock = clock
         self._rules = _rules()
+        self._tools = {spec.name for spec in registry.specs()}
         self._pending: _Pending | None = None
 
     @property
@@ -157,6 +188,9 @@ class VoiceRouter:
 
         cleaned = raw.rstrip(" .!?")
         for rule in self._rules:
+            # Regra de ferramenta que não está no registro (ex.: widgets sem painel) não se aplica.
+            if rule.tool not in self._tools:
+                continue
             match = rule.pattern.fullmatch(cleaned)
             if match is None:
                 continue
@@ -190,7 +224,10 @@ class VoiceRouter:
     async def _run(self, tool: str, args: dict[str, Any]) -> Reply:
         # `run_script` pode levar até o tempo limite: fora da thread da interface.
         try:
-            result = await asyncio.to_thread(self._registry.call, tool, args)
+            if tool in UI_TOOLS:
+                result = self._registry.call(tool, args)
+            else:
+                result = await asyncio.to_thread(self._registry.call, tool, args)
         except ToolError as exc:
             if any(marker in str(exc) for marker in _REFUSAL_MARKERS):
                 return Reply(spoken=REFUSAL)
@@ -199,6 +236,8 @@ class VoiceRouter:
 
 
 def _reply_for(tool: str, result: Any) -> Reply:
+    if tool in UI_TOOLS:
+        return Reply(spoken=str(result))
     if tool == "get_time":
         return Reply(spoken=f"São {str(result).replace(':', 'h')}.")
     if tool == "list_dir":

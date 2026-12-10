@@ -257,7 +257,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: terminal só para o usuário digitar; voz e motores não escrevem nele.
   - **Pergunta (F5-T07):** qual shell? Opções: "PowerShell (Recomendado: padrão atual do Windows)"; "cmd (mais simples, menos recursos)".
   - Aceite: teste confere que nenhuma ferramenta do registro tem acesso ao terminal e que a entrada digitada chega ao processo do shell (marcado `windows`).
-- [ ] **F5-T08** — Widgets por voz · P1 · [PREENCHER] · deps: F5-T02, F4-T05
+- [x] **F5-T08** — Widgets por voz · P1 · [PREENCHER] · deps: F5-T02, F4-T05
   - Arquivos: `src/jarbas/voice/commands.py`, `tests/voice/test_widget_commands.py`.
   - Fazer: "abra o pomodoro", "feche todos os widgets" e equivalentes como ferramentas do registro.
   - Aceite: testes com transcrição simulada abrem e fecham widgets.
