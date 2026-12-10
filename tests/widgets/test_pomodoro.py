@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from jarbas.storage.db import Database
+from jarbas.storage.db import Database, discover_migrations
 from jarbas.storage.pomodoro_steps import PomodoroStepRepository
 from jarbas.voice.tts import SpeechError
 from jarbas.widgets.pomodoro import (
@@ -188,7 +188,7 @@ def test_migracao_4_cria_e_remove_historico(tmp_path: Path) -> None:
     assert db.downgrade(conn, target=3) == 3
     tabelas = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert "pomodoro_steps" not in tabelas
-    assert db.upgrade(conn) == 4
+    assert db.upgrade(conn) == discover_migrations()[-1].version
     assert PomodoroStepRepository(conn).list() == []
     conn.close()
 

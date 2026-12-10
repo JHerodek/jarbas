@@ -5,6 +5,7 @@ description = "Assistente pessoal em pt-BR com rosto em rede neural, para Window
 readme = "CLAUDE.md"
 requires-python = ">=3.12"
 dependencies = [
+    "apscheduler>=3.11.3",
     "claude-agent-sdk>=0.2.190",
     "faster-whisper>=1.2.1",
     "google-genai>=3.9.0",
@@ -52,8 +53,8 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-# qasync, sounddevice, faster-whisper, pyttsx3 e vosk não trazem tipos (py.typed).
-module = ["qasync", "qasync.*", "sounddevice", "sounddevice.*", "faster_whisper", "faster_whisper.*", "pyttsx3", "pyttsx3.*", "vosk", "vosk.*"]
+# qasync, sounddevice, faster-whisper, pyttsx3, vosk e apscheduler não trazem tipos (py.typed).
+module = ["qasync", "qasync.*", "sounddevice", "sounddevice.*", "faster_whisper", "faster_whisper.*", "pyttsx3", "pyttsx3.*", "vosk", "vosk.*", "apscheduler", "apscheduler.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
