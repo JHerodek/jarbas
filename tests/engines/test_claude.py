@@ -87,6 +87,7 @@ def test_options_keep_project_settings_out(monkeypatch: pytest.MonkeyPatch) -> N
     assert options.setting_sources == []
     assert options.tools == list(claude_module.NATIVE_TOOLS)
     assert options.mcp_servers == {}
+    assert options.allowed_tools == []
 
 
 def test_history_is_rendered_into_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
