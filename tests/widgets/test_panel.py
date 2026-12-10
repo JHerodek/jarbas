@@ -150,7 +150,7 @@ def test_migracao_3_cria_e_remove_tabela_de_posicoes(tmp_path: Path) -> None:
     tabelas = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert "widget_positions" not in tabelas
 
-    assert db.upgrade(conn) == 3
+    assert db.upgrade(conn, target=3) == 3
     tabelas = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert "widget_positions" in tabelas
 
