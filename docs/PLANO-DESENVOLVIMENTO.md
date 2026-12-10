@@ -165,24 +165,29 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/tools/basic.py`, `tests/tools/test_registry.py`.
   - Fazer: decorador que registra função com nome, descrição e esquema de parâmetros gerado das anotações de tipo; validação de argumentos; ferramentas `get_time` e `open_app` (só apps listados na configuração).
   - Aceite: testes cobrem registro, geração do esquema, argumento inválido rejeitado e ferramenta desconhecida rejeitada.
-- [ ] **F3-T02** — Ferramentas de arquivo com escopo · P0 · [PREENCHER] · deps: F3-T01
+- [x] **F3-T02** — Ferramentas de arquivo com escopo · P0 · [PREENCHER] · deps: F3-T01
   - Arquivos: `src/jarbas/tools/files.py`, `tests/tools/test_files.py`.
   - Fazer: `list_dir`, `read_file`, `write_file` só dentro de `allowed_folders` (`Path.resolve()` antes de conferir).
   - Aceite: testes cobrem uso válido, `..`, links simbólicos e caminho absoluto fora das pastas permitidas.
-- [ ] **F3-T03** — Executar scripts registrados · P0 · [PREENCHER] · deps: F3-T01
+- [x] **F3-T03** — Executar scripts registrados · P0 · [PREENCHER] · deps: F3-T01
   - Arquivos: `src/jarbas/tools/scripts.py`, `tests/tools/test_scripts.py`.
   - Fazer: `run_script(name, args)` executa só scripts cadastrados na configuração, com `subprocess` sem `shell=True`, tempo limite e saída capturada.
   - Aceite: testes cobrem script cadastrado, nome desconhecido rejeitado e argumentos com metacaracteres de shell tratados como texto.
-- [ ] **F3-T04** — Ferramentas do Jarbas no Claude (MCP em processo) · P0 · [PREENCHER] · deps: F3-T01, F1-T05
+- [x] **F3-T04** — Ferramentas do Jarbas no Claude (MCP em processo) · P0 · [PREENCHER] · deps: F3-T01, F1-T05
   - Arquivos: `src/jarbas/engines/claude.py`, `tests/engines/test_claude_tools.py`.
   - Fazer: expor o registro ao Claude como servidor MCP em processo do Agent SDK.
   - **Pergunta (F3-T04):** o Claude usa só as ferramentas do Jarbas? Opções: "Só o registro do Jarbas (Recomendado: mesmos poderes e mesmas restrições do Gemini, como decidido)"; "Registro do Jarbas + ferramentas nativas do Claude Code (Bash, Edit): mais poder, mas quebra a igualdade entre os motores e a lista fechada".
   - Aceite: teste com SDK simulado confere que as opções do cliente trazem o servidor MCP e que as ferramentas permitidas são exatamente as do registro.
-- [ ] **F3-T05** — `GeminiEngine` com function calling · P0 · [PREENCHER] · deps: F3-T01, F1-T04
+- [x] **F3-T05** — `GeminiEngine` com function calling · P0 · [PREENCHER] · deps: F3-T01, F1-T04
   - Arquivos: `src/jarbas/engines/gemini.py`, `tests/engines/test_gemini.py`.
   - Fazer: implementar `Engine` com `google-genai`, chave em `GEMINI_API_KEY`; converter o registro em declarações de função; laço de chamada de ferramenta; erro de cota (HTTP 429) vira `EngineQuotaExceeded`.
   - **Pergunta (F3-T05):** qual modelo do Gemini usar? Opções montadas na hora a partir dos modelos que o plano gratuito do Google AI Studio oferece naquele momento (confira a documentação do Google; não fixe nome de memória), com o mais capaz do plano gratuito recomendado.
   - Aceite: testes com cliente simulado cobrem resposta, chamada de ferramenta e erro de cota. Sem chamada real.
+- [x] **F3-T06** — Roteador de motores com troca automática · P0 · [PREENCHER] · deps: F3-T05, F1-T05
+  - Arquivos: `src/jarbas/engines/router.py`, `tests/engines/test_router.py`.
+  - Fazer: modos `claude`, `gemini` e `auto`; em `auto`, `EngineQuotaExceeded` do Claude troca para o Gemini e tenta o Claude de novo após um intervalo configurável; o histórico da conversa passa para o motor ativo.
+  - Aceite: testes com `FakeEngine` cobrem os três modos, a troca, a volta ao Claude e o caso de os dois estarem esgotados (mensagem clara ao usuário).
+- [x] **F3-T07** — Motor ativo na interface · P1 · [PREENCHER] · deps: F3-T06, F1-T06
 - [ ] **F3-T08** — `GemmaEngine` local pelo Ollama · P0 · [PREENCHER] · deps: F3-T01, F1-T04
   - Arquivos: `src/jarbas/engines/gemma.py`, `src/jarbas/config.py`, `tests/engines/test_gemma.py`, `tests/test_config.py`.
   - Fazer: implementar `Engine` com o pacote `ollama` (cliente assíncrono), falando só com o Ollama em `localhost`; converter o registro de ferramentas no formato de ferramentas do Ollama; laço de chamada de ferramenta; persona de `specs/context.md` como system prompt. Ollama fora do ar, modelo não baixado ou modelo sem suporte a ferramentas viram `EngineUnavailable`, com mensagem em pt-BR dizendo o que fazer (ex.: "rode `ollama pull gemma4:e4b`"). Na configuração: `engine` passa a aceitar `gemma`; novas chaves `gemma_model` (padrão `gemma4:e4b`; aceita qualquer tag do Ollama, como `gemma4:e2b`, `gemma4:26b`, `gemma4:31b`) e `ollama_url` (padrão `http://localhost:11434`; endereço que não seja `localhost`/`127.0.0.1` é rejeitado, para os dados não saírem do PC). Confira os nomes das tags na biblioteca do Ollama ao implementar; não fixe de memória.
@@ -355,6 +360,10 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F3-T06 | Papel do Gemma no modo `auto` | Último recurso (Recomendado): Claude → Gemini → Gemma; também pode ser o motor único escolhido nas configurações |
 | 2026-12-10 | F3-T08 | Tamanho padrão do Gemma | E4B, configurável (Recomendado): roda em notebook comum; E2B, 26B ou 31B pelo `gemma_model` |
 | 2026-12-10 | Git | Estratégia de branches | `feat/<ID>-<slug>` empilhadas, um PR por tarefa (resposta do usuário; sobrescreve a branch única da sessão para este projeto) |
+| 2026-12-10 | F3-T04 | Claude usa só o registro do Jarbas ou também ferramentas nativas? | Registro do Jarbas + nativas do Claude Code (resposta do usuário, não a recomendada; o CLAUDE.md diz 'mesmas regras para os dois motores', e o Gemini não terá as nativas) |
+| 2026-12-10 | F3-T04 | Quais nativas liberar | Read, Glob, Grep, Edit, Write e Bash (resposta do usuário, marcadas as seis; Bash executa shell fora da lista fechada). Pré-aprovadas, sem pergunta de permissão |
+| 2026-12-10 | F3-T05 | Modelo do Gemini no plano gratuito | Gemini 3.8 Flash (trocado de Gemini 4 Hydrogen pelo usuário durante F3-T07; resposta do usuário, em texto livre; não consegui consultar ai.google.dev para confirmar o id da API, que precisa ser verificado antes do uso real) |
+| 2026-12-10 | F3-T04 | Nativas após a auditoria de segurança (risco alto) | Manter as nativas com confirmação na tela (resposta do usuário). Read, Glob e Grep só dentro das pastas permitidas; Edit, Write e Bash pedem confirmação; sem pasta permitida, nenhuma nativa roda. Chave do Gemini removida do ambiente. Risco residual: Bash herda o ambiente, então ANTHROPIC_API_KEY (se usada) fica visível a ele; exceção a registrar em security.md e CLAUDE.md antes do merge |
 
 ## 8. Estratégia de testes
 

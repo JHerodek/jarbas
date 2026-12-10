@@ -76,7 +76,7 @@ def test_streams_text_and_ends_with_done(monkeypatch: pytest.MonkeyPatch) -> Non
     assert calls[0]["prompt"] == "oi"
 
 
-def test_options_disable_native_tools_and_project_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_options_keep_project_settings_out(monkeypatch: pytest.MonkeyPatch) -> None:
     fake, calls = _fake_query(_result())
     monkeypatch.setattr(claude_module, "query", fake)
 
@@ -84,8 +84,10 @@ def test_options_disable_native_tools_and_project_settings(monkeypatch: pytest.M
 
     options = calls[0]["options"]
     assert options.system_prompt == PERSONA
-    assert options.tools == []
     assert options.setting_sources == []
+    assert options.tools == list(claude_module.NATIVE_TOOLS)
+    assert options.mcp_servers == {}
+    assert options.allowed_tools == []
 
 
 def test_history_is_rendered_into_prompt(monkeypatch: pytest.MonkeyPatch) -> None:

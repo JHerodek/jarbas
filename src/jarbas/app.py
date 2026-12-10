@@ -1,8 +1,8 @@
 """Entrada gráfica do Jarbas: janela Qt com o chat, rodando asyncio via qasync."""
 
 import asyncio
+import os
 import sys
-from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
 import qasync
@@ -10,18 +10,15 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
-from jarbas.config import ConfigError, ConfigStore
-from jarbas.engines.base import (
-    Done,
-    Engine,
-    EngineEvent,
-    EngineUnavailable,
-    Message,
-    ToolSpec,
-)
+from jarbas.config import Config, ConfigError, ConfigStore
 from jarbas.engines.claude import ClaudeEngine
+from jarbas.engines.gemini import GEMINI_API_KEY_ENV, GeminiEngine
+from jarbas.engines.router import EngineRouter
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.storage.db import Database
+from jarbas.tools.basic import build_basic_tools
+from jarbas.tools.files import build_file_tools
+from jarbas.tools.registry import ToolRegistry
 from jarbas.ui.chat import ChatController
 
 DATABASE_FILENAME = "jarbas.sqlite3"
@@ -36,22 +33,6 @@ DEFAULT_PERSONA = (
 )
 
 
-class _UnavailableEngine:
-    """Motor configurado mas ainda não implementado: avisa no chat em vez de travar."""
-
-    def __init__(self, name: str, reason: str) -> None:
-        self.name = name
-        self._reason = reason
-
-    async def reply(
-        self,
-        messages: Sequence[Message],
-        tools: Sequence[ToolSpec],
-    ) -> AsyncIterator[EngineEvent]:
-        raise EngineUnavailable(self._reason)
-        yield Done()  # nunca alcançado; torna o método um gerador assíncrono
-
-
 def load_persona(path: Path = CONTEXT_FILE) -> str:
     """Lê a persona de `specs/context.md`; se o arquivo não existir, usa o padrão."""
     try:
@@ -61,14 +42,29 @@ def load_persona(path: Path = CONTEXT_FILE) -> str:
     return text or DEFAULT_PERSONA
 
 
-def build_engine(engine_name: str, persona: str) -> Engine:
-    """Escolhe o motor pela configuração. Gemini chega em F3-T05."""
-    if engine_name in ("claude", "auto"):
-        return ClaudeEngine(system_prompt=persona)
-    return _UnavailableEngine(
-        engine_name,
-        f"O motor {engine_name} ainda não está disponível nesta versão.",
+def build_registry(config: Config) -> ToolRegistry:
+    """Registro de ferramentas do Jarbas: arquivos só nas pastas permitidas da configuração."""
+    registry = build_basic_tools(ToolRegistry())
+    return build_file_tools(registry, _folders(config))
+
+
+def build_engine(config: Config, persona: str) -> EngineRouter:
+    """Roteador com Claude como principal e Gemini como reserva, conforme o modo da configuração.
+
+    A chave do Gemini sai do ambiente do processo: o Bash do Claude herda o ambiente e não
+    deve enxergá-la. O Gemini recebe a chave guardada aqui.
+    """
+    registry = build_registry(config)
+    gemini_key = os.environ.pop(GEMINI_API_KEY_ENV, None)
+    return EngineRouter(
+        primary=ClaudeEngine(system_prompt=persona, registry=registry, folders=_folders(config)),
+        fallback=GeminiEngine(system_prompt=persona, registry=registry, api_key=gemini_key),
+        mode=config.engine,
     )
+
+
+def _folders(config: Config) -> list[Path]:
+    return [Path(f) for f in config.allowed_folders]
 
 
 def run() -> int:
@@ -86,11 +82,21 @@ def run() -> int:
     database = Database(store.data_dir / DATABASE_FILENAME)
     conn = database.connect()
     database.upgrade(conn)
+
+    def save_mode(mode: str) -> None:
+        config.engine = mode  # type: ignore[assignment]  # validado pela tela contra ENGINES
+        store.save(config)
+
+    engine = build_engine(config, load_persona())
     controller = ChatController(
-        build_engine(config.engine, load_persona()),
+        engine,
         ChatRepository(conn),
         low_power=config.low_power,
+        on_mode_changed=save_mode,
     )
+    # Edit, Write e Bash pedem confirmação na tela antes de rodar.
+    if isinstance(engine.primary, ClaudeEngine):
+        engine.primary.confirm = controller.request_confirmation
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))

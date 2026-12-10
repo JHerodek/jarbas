@@ -25,6 +25,36 @@ ApplicationWindow {
             lowPower: chat.lowPower
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Label {
+                objectName: "engineLabel"
+                text: chat.engineLabel
+                color: "#9fd3ff"
+            }
+
+            Item { Layout.fillWidth: true }
+
+            ComboBox {
+                id: modeBox
+                objectName: "modeBox"
+                model: ["auto", "claude", "gemini"]
+                currentIndex: Math.max(0, model.indexOf(chat.engineMode))
+                onActivated: chat.setEngineMode(currentText)
+            }
+        }
+
+        Label {
+            objectName: "notice"
+            Layout.fillWidth: true
+            visible: text.length > 0
+            wrapMode: Text.WordWrap
+            color: "#f0b400"
+            text: chat.notice
+        }
+
         ListView {
             id: history
             objectName: "history"
@@ -62,6 +92,39 @@ ApplicationWindow {
                 onClicked: {
                     chat.send(input.text)
                     input.text = ""
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: confirmPopup
+        objectName: "confirmPopup"
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        closePolicy: Popup.NoAutoClose
+        visible: chat.pendingConfirm.length > 0
+        padding: 16
+
+        ColumnLayout {
+            spacing: 12
+            Label {
+                objectName: "confirmText"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: chat.pendingConfirm + "\n\nPermitir?"
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Button {
+                    objectName: "denyButton"
+                    text: "Recusar"
+                    onClicked: chat.answerConfirmation(false)
+                }
+                Button {
+                    objectName: "allowButton"
+                    text: "Permitir"
+                    onClicked: chat.answerConfirmation(true)
                 }
             }
         }
