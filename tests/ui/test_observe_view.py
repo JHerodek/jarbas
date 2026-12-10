@@ -9,6 +9,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 
 from jarbas.engines.base import Done, TextDelta
 from jarbas.engines.fake import FakeEngine
+from jarbas.observe.collectors.jarbas_history import JarbasHistoryCollector
 from jarbas.observe.session import ObservationSession
 from jarbas.storage.db import Database
 from jarbas.storage.observe_repository import ObserveRepository
@@ -106,3 +107,16 @@ def test_screen_toggle_and_indicator_follow_state(qapp: Any, conn: Any) -> None:
     assert controller.property("active") is True
     assert indicator.property("visible") is True
     assert str(indicator.property("text")).startswith("Observação ligada")
+
+
+def test_plain_text_is_recorded_as_message_only_while_on(qapp: Any, conn: Any) -> None:
+    session = ObservationSession(ObserveRepository(conn))
+    controller = ObserveController(session, history=JarbasHistoryCollector(session))
+
+    controller.handle_text("que horas são")
+    assert conn.execute("SELECT COUNT(*) FROM observe_events").fetchone()[0] == 0
+
+    session.start()
+    controller.handle_text("que horas são")
+    rows = conn.execute("SELECT kind, detail FROM observe_events").fetchall()
+    assert [tuple(r) for r in rows] == [("mensagem", "{}")]
