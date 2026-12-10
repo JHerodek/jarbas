@@ -70,7 +70,9 @@ ApplicationWindow {
                 objectName: "observeToggle"
                 visible: typeof observe !== "undefined"
                 text: typeof observe !== "undefined" && observe.active ? "Parar observação" : "Observar"
-                onClicked: observe.toggle()
+                onClicked: {
+                    if (observe.active) { observe.toggle() } else { observePopup.open() }
+                }
             }
 
             Button {
@@ -106,6 +108,57 @@ ApplicationWindow {
                 currentIndex: Math.max(0, model.indexOf(chat.engineMode))
                 onActivated: chat.setEngineMode(currentText)
             }
+        }
+
+        Popup {
+            id: observePopup
+            objectName: "observePopup"
+            modal: true
+            anchors.centerIn: Overlay.overlay
+            ColumnLayout {
+                spacing: 6
+                Label { text: "O que observar" ; font.bold: true }
+                CheckBox { id: srcHistorico; objectName: "observeSource_historico"; text: "Histórico do Jarbas"; checked: true }
+                CheckBox { id: srcApps; objectName: "observeSource_apps"; text: "Apps e janelas (Windows)" }
+                CheckBox { id: srcArquivos; objectName: "observeSource_arquivos"; text: "Arquivos e pastas" }
+                CheckBox { id: srcNavegador; objectName: "observeSource_navegador"; text: "Navegador (Chrome)" }
+                Label {
+                    visible: srcArquivos.checked && folderRepeater.count > 0
+                    text: "Pastas (só as permitidas)"
+                }
+                Repeater {
+                    id: folderRepeater
+                    model: typeof observe !== "undefined" ? observe.allowedFolders : []
+                    CheckBox { objectName: "observeFolder"; text: modelData; checked: false }
+                }
+                Button {
+                    objectName: "observeStartConfirm"
+                    text: "Começar a observar"
+                    onClicked: {
+                        var sources = []
+                        if (srcHistorico.checked) sources.push("historico")
+                        if (srcApps.checked) sources.push("apps")
+                        if (srcArquivos.checked) sources.push("arquivos")
+                        if (srcNavegador.checked) sources.push("navegador")
+                        var folders = []
+                        for (var i = 0; i < folderRepeater.count; i++) {
+                            var box = folderRepeater.itemAt(i)
+                            if (box && box.checked) folders.push(box.text)
+                        }
+                        observe.startWith(sources, folders)
+                        observePopup.close()
+                    }
+                }
+            }
+        }
+
+        Label {
+            objectName: "observeNotice"
+            Layout.fillWidth: true
+            visible: typeof observe !== "undefined" && observe.notice.length > 0
+            wrapMode: Text.WordWrap
+            color: "#f0b400"
+            text: typeof observe !== "undefined" ? observe.notice : ""
         }
 
         Dialog {

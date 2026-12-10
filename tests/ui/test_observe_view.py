@@ -40,14 +40,14 @@ def _controller(conn: Any) -> ObserveController:
     return ObserveController(ObservationSession(repo), repo)
 
 
-def test_toggle_turns_observation_on_and_off(qapp: Any, conn: Any) -> None:
+def test_start_with_chosen_sources_then_stop_by_text(qapp: Any, conn: Any) -> None:
     controller = _controller(conn)
 
-    controller.toggle()
+    controller.startWith(["historico"], [])
     assert controller.property("active") is True
     assert str(controller.property("indicator")).startswith("Observação ligada")
 
-    controller.toggle()
+    asyncio.run(controller.handle_text("pare de observar"))
     assert controller.property("active") is False
     assert controller.property("indicator") == "Observação desligada"
 
@@ -94,7 +94,7 @@ def test_clear_all_stops_and_empties_store(qapp: Any, conn: Any) -> None:
     assert conn.execute("SELECT COUNT(*) FROM observe_events").fetchone()[0] == 0
 
 
-def test_screen_toggle_and_indicator_follow_state(qapp: Any, conn: Any) -> None:
+def test_screen_button_opens_source_popup_and_indicator_follows(qapp: Any, conn: Any) -> None:
     controller = _controller(conn)
     chat = ChatController(FakeEngine())
     qml = QQmlApplicationEngine()
@@ -106,13 +106,17 @@ def test_screen_toggle_and_indicator_follow_state(qapp: Any, conn: Any) -> None:
     root: QObject = roots[0]
 
     toggle = root.findChild(QObject, "observeToggle")
+    popup = root.findChild(QObject, "observePopup")
     indicator = root.findChild(QObject, "observeIndicator")
-    assert toggle is not None and indicator is not None
+    assert toggle is not None and popup is not None and indicator is not None
     assert indicator.property("visible") is False
+    assert root.findChild(QObject, "observeSource_apps") is not None
 
     QMetaObject.invokeMethod(toggle, "click", Qt.ConnectionType.DirectConnection)
+    assert popup.property("visible") is True
+    assert controller.property("active") is False
 
-    assert controller.property("active") is True
+    controller.startWith(["historico"], [])
     assert indicator.property("visible") is True
     assert str(indicator.property("text")).startswith("Observação ligada")
 
