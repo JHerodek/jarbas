@@ -35,6 +35,8 @@ class Config:
     allowed_folders: list[str] = field(default_factory=list)
     low_power: bool = False
     start_with_windows: bool = False
+    # Id do modelo do Gemini: não é segredo, e não há padrão no código (defina nas configurações).
+    gemini_model: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -42,6 +44,7 @@ class Config:
             "allowed_folders": list(self.allowed_folders),
             "low_power": self.low_power,
             "start_with_windows": self.start_with_windows,
+            "gemini_model": self.gemini_model,
         }
 
     @classmethod
@@ -62,11 +65,16 @@ class Config:
         if not isinstance(start_with_windows, bool):
             raise ConfigError("start_with_windows deve ser verdadeiro ou falso")
 
+        gemini_model = data.get("gemini_model", "")
+        if not isinstance(gemini_model, str):
+            raise ConfigError("gemini_model deve ser um texto")
+
         return cls(
             engine=cast(Engine, engine),
             allowed_folders=list(folders),
             low_power=low_power,
             start_with_windows=start_with_windows,
+            gemini_model=gemini_model,
         )
 
 

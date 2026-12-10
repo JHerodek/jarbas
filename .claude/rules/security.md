@@ -7,7 +7,7 @@ O Jarbas executa ações no computador do usuário a partir de texto e voz, com 
 1. **Local e offline primeiro.** O núcleo (interface, rosto, widgets, voz) funciona sem nenhuma API externa. Integrações são opcionais e começam desligadas.
 2. **Voz nunca vira shell.** Texto transcrito só aciona ações da **lista fechada** do registro de ferramentas. Nunca é passado para `subprocess`, `os.system`, `eval` ou similar.
 3. **Ferramentas com escopo.** Ferramentas que leem, escrevem ou executam só agem dentro das pastas permitidas na configuração. Nada em `C:\Windows`, `Program Files`, registro do Windows nem fora das pastas permitidas.
-4. **Segredos só em variáveis de ambiente** (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY` se usada). Nunca em código, configuração versionada, log ou mensagem ao motor. O repositório é **público**.
+4. **Segredos fora do repositório.** Podem vir de variável de ambiente (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY` se usada) ou ser digitados na tela de configurações e guardados no SQLite local (tabela `settings`, fora do repositório). Nunca em código, configuração versionada, log ou mensagem ao motor. O repositório é **público**.
 5. **Mesmas regras para todos os motores.** O Gemini e o Gemma, quando ativos, passam pelas mesmas permissões e pela mesma lista fechada que o Claude.
 
 ## Ameaças a considerar

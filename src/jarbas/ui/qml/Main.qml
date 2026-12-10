@@ -37,6 +37,12 @@ ApplicationWindow {
 
             Item { Layout.fillWidth: true }
 
+            Button {
+                objectName: "settingsButton"
+                text: "Configurações"
+                onClicked: settingsPopup.open()
+            }
+
             ComboBox {
                 id: modeBox
                 objectName: "modeBox"
@@ -125,6 +131,64 @@ ApplicationWindow {
                     objectName: "allowButton"
                     text: "Permitir"
                     onClicked: chat.answerConfirmation(true)
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: settingsPopup
+        objectName: "settingsPopup"
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        padding: 16
+        width: 420
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 10
+
+            Label { text: "Modelo do Gemini (id da API)" }
+            TextField {
+                id: modelField
+                objectName: "modelField"
+                Layout.fillWidth: true
+                placeholderText: "defina o id do modelo"
+                text: settings.geminiModel
+            }
+
+            Label {
+                text: "Chave da API do Gemini: " + (settings.geminiKeySaved ? "guardada" : "não definida")
+            }
+            TextField {
+                id: keyField
+                objectName: "keyField"
+                Layout.fillWidth: true
+                echoMode: TextInput.Password
+                placeholderText: "cole a chave (deixe vazio para manter a atual)"
+            }
+
+            Label {
+                objectName: "claudeAuth"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: "Claude: " + settings.claudeAuth
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Button {
+                    text: "Fechar"
+                    onClicked: settingsPopup.close()
+                }
+                Button {
+                    objectName: "saveSettings"
+                    text: "Salvar"
+                    onClicked: {
+                        settings.save(modelField.text, keyField.text)
+                        keyField.text = ""
+                        settingsPopup.close()
+                    }
                 }
             }
         }

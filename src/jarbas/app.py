@@ -16,10 +16,12 @@ from jarbas.engines.gemini import GEMINI_API_KEY_ENV, GeminiEngine
 from jarbas.engines.router import EngineRouter
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.storage.db import Database
+from jarbas.storage.settings_repository import GEMINI_API_KEY, SettingsRepository
 from jarbas.tools.basic import build_basic_tools
 from jarbas.tools.files import build_file_tools
 from jarbas.tools.registry import ToolRegistry
 from jarbas.ui.chat import ChatController
+from jarbas.ui.settings import SettingsController
 
 DATABASE_FILENAME = "jarbas.sqlite3"
 
@@ -48,19 +50,30 @@ def build_registry(config: Config) -> ToolRegistry:
     return build_file_tools(registry, _folders(config))
 
 
-def build_engine(config: Config, persona: str) -> EngineRouter:
+def build_engine(config: Config, persona: str, gemini_key: str | None) -> EngineRouter:
     """Roteador com Claude como principal e Gemini como reserva, conforme o modo da configuração.
 
     A chave do Gemini sai do ambiente do processo: o Bash do Claude herda o ambiente e não
     deve enxergá-la. O Gemini recebe a chave guardada aqui.
     """
     registry = build_registry(config)
-    gemini_key = os.environ.pop(GEMINI_API_KEY_ENV, None)
     return EngineRouter(
         primary=ClaudeEngine(system_prompt=persona, registry=registry, folders=_folders(config)),
-        fallback=GeminiEngine(system_prompt=persona, registry=registry, api_key=gemini_key),
+        fallback=GeminiEngine(
+            system_prompt=persona,
+            registry=registry,
+            model=config.gemini_model,
+            api_key=gemini_key,
+        ),
         mode=config.engine,
     )
+
+
+def claude_auth_label() -> str:
+    """Rótulo de como o Claude se autentica: chave de API no ambiente ou login do Claude Code."""
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return "chave de API (ANTHROPIC_API_KEY)"
+    return "login do Claude Code (assinatura)"
 
 
 def _folders(config: Config) -> list[Path]:
@@ -87,18 +100,39 @@ def run() -> int:
         config.engine = mode  # type: ignore[assignment]  # validado pela tela contra ENGINES
         store.save(config)
 
-    engine = build_engine(config, load_persona())
+    # A chave do Gemini sai do ambiente do processo: o Bash do Claude herda o ambiente.
+    env_key = os.environ.pop(GEMINI_API_KEY_ENV, None)
+    settings = SettingsRepository(conn)
+    gemini_key = settings.get(GEMINI_API_KEY) or env_key
+    engine = build_engine(config, load_persona(), gemini_key)
     controller = ChatController(
         engine,
         ChatRepository(conn),
         low_power=config.low_power,
         on_mode_changed=save_mode,
     )
+
+    def save_settings(model: str, key: str) -> None:
+        config.gemini_model = model
+        store.save(config)
+        if key:
+            settings.set(GEMINI_API_KEY, key)
+        current_key = settings.get(GEMINI_API_KEY)
+        if isinstance(engine.fallback, GeminiEngine):
+            engine.fallback.configure(model, current_key)
+
+    settings_controller = SettingsController(
+        gemini_model=config.gemini_model,
+        key_saved=bool(gemini_key),
+        claude_auth=claude_auth_label(),
+        on_save=save_settings,
+    )
     # Edit, Write e Bash pedem confirmação na tela antes de rodar.
     if isinstance(engine.primary, ClaudeEngine):
         engine.primary.confirm = controller.request_confirmation
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)
+    qml.rootContext().setContextProperty("settings", settings_controller)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
     if not qml.rootObjects():
         print("Não foi possível carregar a tela do Jarbas.", file=sys.stderr)
