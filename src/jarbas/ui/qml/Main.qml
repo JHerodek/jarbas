@@ -25,6 +25,36 @@ ApplicationWindow {
             lowPower: chat.lowPower
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Label {
+                objectName: "engineLabel"
+                text: chat.engineLabel
+                color: "#9fd3ff"
+            }
+
+            Item { Layout.fillWidth: true }
+
+            ComboBox {
+                id: modeBox
+                objectName: "modeBox"
+                model: ["auto", "claude", "gemini"]
+                currentIndex: Math.max(0, model.indexOf(chat.engineMode))
+                onActivated: chat.setEngineMode(currentText)
+            }
+        }
+
+        Label {
+            objectName: "notice"
+            Layout.fillWidth: true
+            visible: text.length > 0
+            wrapMode: Text.WordWrap
+            color: "#f0b400"
+            text: chat.notice
+        }
+
         ListView {
             id: history
             objectName: "history"
