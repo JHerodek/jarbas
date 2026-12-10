@@ -134,7 +134,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 
 ### F2 — Rosto em rede neural
 
-- [ ] **F2-T01** — Spec do rosto em rede neural · P0 · [PREENCHER] · deps: F1-T02
+- [x] **F2-T01** — Spec do rosto em rede neural · P0 · [PREENCHER] · deps: F1-T02
   - Arquivos: `specs/features/neural-face/spec.md` (via `/nova-spec`).
   - Fazer: definir aparência (nós e conexões luminosos formando olhos, boca e contorno), estados `idle`, `thinking`, `speaking`, entrada de amplitude (0 a 1), número de nós no modo normal e no modo leve.
   - Aceite: spec com critérios AC numerados e seção de desempenho.
@@ -342,6 +342,8 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F1-T02 | Persona do Jarbas | Mordomo formal em pt-BR, com humor e piadas discretas (resposta livre do usuário; respostas curtas de 1 a 3 frases por padrão, em `specs/context.md`) |
 | 2026-12-10 | F1-T05 | Autenticação do Claude Agent SDK | Login da assinatura do Claude Code, via SDK, sem `ANTHROPIC_API_KEY` (resposta livre do usuário: "rode em background o Claude Code via prompt e use o login de assinatura"). Risco: a página legal da Anthropic indica API key para produtos distribuídos com o SDK; conferir antes de distribuir o .exe |
 | 2026-12-10 | F1-T06 | Integração asyncio + Qt | `qasync` (resposta livre do usuário: "qasync"); PySide6 passa a ser dependência de execução |
+| 2026-12-10 | F2-T02 | Técnica para desenhar o rosto | ShaderEffect/OpenGL (resposta do usuário; a recomendada, QtQuick Shapes/Canvas, não foi escolhida) |
+| 2026-12-10 | Git | Estratégia de branches | `feat/<ID>-<slug>` empilhadas, um PR por tarefa (resposta do usuário; sobrescreve a branch única da sessão para este projeto) |
 
 ## 8. Estratégia de testes
 
