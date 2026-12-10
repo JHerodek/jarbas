@@ -222,7 +222,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: falar a resposta fora da thread da interface e emitir a amplitude para o rosto.
   - **Pergunta (F4-T04):** qual mecanismo de voz? Opções: "Vozes do Windows via pyttsx3 (Recomendado: offline, já vem no Windows; a voz pt-BR depende das vozes instaladas)"; "Piper (offline, voz neural mais natural, baixa um modelo)"; "edge-tts (voz muito boa, mas online: contraria o local primeiro)".
   - Aceite: teste com backend simulado confere fala e emissão de amplitude.
-- [ ] **F4-T05** — Comandos de voz na lista fechada · P0 · [PREENCHER] · deps: F4-T03, F3-T01
+- [x] **F4-T05** — Comandos de voz na lista fechada · P0 · [PREENCHER] · deps: F4-T03, F3-T01
   - Arquivos: `src/jarbas/voice/commands.py`, `tests/voice/test_commands.py`.
   - Fazer: frases da tabela da spec acionam ferramentas do registro sem passar pelo motor (script antes de LLM); o resto vai ao motor como conversa; nada transcrito vira comando de shell.
   - Aceite: testes cobrem "que horas são" → `get_time` sem motor, frase desconhecida → motor, e texto com comando de shell nunca chegando a `subprocess`.

@@ -1,0 +1,217 @@
+"""Comandos de voz: frases da tabela viram chamadas ao registro de ferramentas, sem motor.
+
+Lista fechada. Uma frase só aciona uma ferramenta se bater com um padrão desta tabela; o resto
+vai ao motor como conversa comum. Texto transcrito nunca vira shell: a ferramenta é chamada pelo
+registro com argumentos validados, e o módulo não importa `subprocess`, `os` nem `eval`.
+
+Ações irreversíveis (gravar arquivo, rodar script) não executam na hora: esperam um "sim" dado
+na tela ou falado, por até 30 segundos. Qualquer outra frase cancela a confirmação pendente.
+"""
+
+import asyncio
+import re
+import time
+import unicodedata
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from jarbas.tools.registry import ToolError, ToolRegistry
+
+CONFIRM_SECONDS = 30.0
+SPOKEN_LIMIT = 200  # caracteres de um texto lido em voz alta; o resto vai ao chat
+REFUSAL = "Lamento, essa ação não está entre as que posso executar."
+NOT_HEARD = "Não entendi. Pode repetir?"
+FAILED = "Não consegui fazer isso agora."
+# Mensagens do registro que significam "fora da configuração", não falha técnica.
+_REFUSAL_MARKERS = (
+    "não permitido",
+    "fora das pastas permitidas",
+    "não cadastrado",
+    "nenhuma pasta permitida",
+)
+# Caracteres de shell: se aparecem, a frase não é comando.
+SHELL_CHARS = frozenset(";|&`$<>\n\r")
+YES = "sim"
+NO = "nao"
+
+
+@dataclass(frozen=True)
+class Reply:
+    """Resposta feita pela tabela, sem motor. `spoken` é falada; `shown` vai ao chat."""
+
+    spoken: str
+    shown: str = ""
+
+
+@dataclass(frozen=True)
+class ToEngine:
+    """Frase fora da tabela: vai ao motor ativo como mensagem de chat comum."""
+
+    text: str
+
+
+Routed = Reply | ToEngine
+
+
+@dataclass
+class _Pending:
+    tool: str
+    args: dict[str, Any]
+    prompt: str
+    expires_at: float
+
+
+@dataclass(frozen=True)
+class _Rule:
+    pattern: re.Pattern[str]
+    tool: str
+    build: Callable[[re.Match[str]], dict[str, Any]]
+    confirm: bool = False
+
+
+def _pattern(source: str) -> re.Pattern[str]:
+    return re.compile(source, re.IGNORECASE)
+
+
+def _rules() -> list[_Rule]:
+    # Padrões com acento tolerante (ê/ã) e sem distinção de maiúsculas. Os argumentos vêm do
+    # texto original, assim nomes de arquivo com acento continuam exatos.
+    return [
+        _Rule(_pattern(r"que horas s[aã]o|me diz a hora"), "get_time", lambda m: {}),
+        _Rule(_pattern(r"abre o (.+)"), "open_app", lambda m: {"name": m.group(1).strip()}),
+        _Rule(
+            _pattern(r"lista a pasta (.+)"),
+            "list_dir",
+            lambda m: {"path": m.group(1).strip()},
+        ),
+        _Rule(
+            _pattern(r"l[eê] o arquivo (.+)"),
+            "read_file",
+            lambda m: {"path": m.group(1).strip()},
+        ),
+        _Rule(
+            _pattern(r"grava (.+?) no arquivo (.+)"),
+            "write_file",
+            lambda m: {"content": m.group(1).strip(), "path": m.group(2).strip()},
+            confirm=True,
+        ),
+        _Rule(
+            _pattern(r"roda o script (.+)"),
+            "run_script",
+            lambda m: {"name": m.group(1).strip()},
+            confirm=True,
+        ),
+    ]
+
+
+def _plain(text: str) -> str:
+    """Minúsculas, sem acento e sem pontuação das pontas: só para reconhecer sim e não."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    without_marks = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return without_marks.strip(" .!?,")
+
+
+def _confirmation_prompt(tool: str, args: dict[str, Any]) -> str:
+    if tool == "write_file":
+        return f"Confirma gravar em {args['path']}? Diga sim ou não."
+    return f"Confirma executar o script {args['name']}? Diga sim ou não."
+
+
+class VoiceRouter:
+    """Decide o que cada frase transcrita faz. Usa o registro de ferramentas, nunca o shell."""
+
+    def __init__(
+        self,
+        registry: ToolRegistry,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._registry = registry
+        self._clock = clock
+        self._rules = _rules()
+        self._pending: _Pending | None = None
+
+    @property
+    def pending_prompt(self) -> str:
+        """Pergunta de confirmação em aberto (vazia quando não há nenhuma)."""
+        if self._pending is None or self._clock() > self._pending.expires_at:
+            return ""
+        return self._pending.prompt
+
+    async def route(self, text: str) -> Routed:
+        """Uma frase transcrita → resposta da tabela ou texto para o motor."""
+        raw = text.strip()
+        if not raw:
+            return Reply(spoken=NOT_HEARD)
+
+        plain = _plain(raw)
+        if plain == YES:
+            return await self.confirm()
+        if plain == NO:
+            return self.cancel()
+
+        # Qualquer outra frase cancela a confirmação pendente.
+        self._pending = None
+        if any(ch in SHELL_CHARS for ch in raw):
+            return ToEngine(raw)
+
+        cleaned = raw.rstrip(" .!?")
+        for rule in self._rules:
+            match = rule.pattern.fullmatch(cleaned)
+            if match is None:
+                continue
+            args = rule.build(match)
+            if rule.confirm:
+                self._pending = _Pending(
+                    tool=rule.tool,
+                    args=args,
+                    prompt=_confirmation_prompt(rule.tool, args),
+                    expires_at=self._clock() + CONFIRM_SECONDS,
+                )
+                return Reply(spoken=self._pending.prompt)
+            return await self._run(rule.tool, args)
+        return ToEngine(raw)
+
+    async def confirm(self) -> Reply:
+        """Confirma a ação pendente (sim na tela ou falado). Sem pendência, não faz nada."""
+        pending = self._pending
+        self._pending = None
+        if pending is None or self._clock() > pending.expires_at:
+            return Reply(spoken="")
+        return await self._run(pending.tool, pending.args)
+
+    def cancel(self) -> Reply:
+        """Cancela a ação pendente (não na tela ou falado). Sem pendência, não faz nada."""
+        if self._pending is None:
+            return Reply(spoken="")
+        self._pending = None
+        return Reply(spoken="Cancelado.")
+
+    async def _run(self, tool: str, args: dict[str, Any]) -> Reply:
+        # `run_script` pode levar até o tempo limite: fora da thread da interface.
+        try:
+            result = await asyncio.to_thread(self._registry.call, tool, args)
+        except ToolError as exc:
+            if any(marker in str(exc) for marker in _REFUSAL_MARKERS):
+                return Reply(spoken=REFUSAL)
+            return Reply(spoken=FAILED)
+        return _reply_for(tool, result)
+
+
+def _reply_for(tool: str, result: Any) -> Reply:
+    if tool == "get_time":
+        return Reply(spoken=f"São {str(result).replace(':', 'h')}.")
+    if tool == "list_dir":
+        names = list(result)
+        return Reply(spoken=f"A pasta tem {len(names)} itens.", shown="\n".join(names))
+    if tool == "read_file":
+        text = str(result)
+        spoken = text if len(text) <= SPOKEN_LIMIT else text[:SPOKEN_LIMIT].rsplit(" ", 1)[0]
+        if len(text) > len(spoken):
+            spoken += "… O resto está no chat."
+        return Reply(spoken=spoken or "O arquivo está vazio.", shown=text)
+    if tool == "run_script":
+        output = str(result)
+        code = output.split("\n", 1)[0].replace("código ", "")
+        return Reply(spoken=f"O script terminou com código {code}.", shown=output)
+    return Reply(spoken=str(result))
