@@ -295,7 +295,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
 - [x] **F6-T02** — Modelo e armazenamento de automações · P0 · [PREENCHER] · deps: F6-T01, F1-T07
   - Arquivos: `src/jarbas/automations/model.py`, nova migração, `tests/automations/test_model.py`.
   - Aceite: teste cria, lê, pausa e apaga automações; migração com `up`/`down` testada.
-- [ ] **F6-T03** — Executor de automações · P0 · [PREENCHER] · deps: F6-T02, F3-T03, F3-T06
+- [x] **F6-T03** — Executor de automações · P0 · [PREENCHER] · deps: F6-T02, F3-T03, F3-T06
   - Arquivos: `src/jarbas/automations/runner.py`, `tests/automations/test_runner.py`.
   - Fazer: executar passos em ordem pelo registro de ferramentas e pelo roteador de motores; registrar log de cada execução.
   - Aceite: testes com fakes cobrem sucesso, falha de passo e troca para o motor reserva no meio da execução.
