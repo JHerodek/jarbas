@@ -39,8 +39,8 @@ def test_ac001_screen_loads_offscreen_without_qml_errors(
 
     qtbot.waitUntil(lambda: face.property("paintCount") > 2, timeout=3000)
 
-    assert face.property("nodeCount") == 481
-    assert face.property("edgeCount") == 7848
+    assert face.property("nodeCount") == 518
+    assert face.property("edgeCount") == 1541
     assert warnings == []
 
 
@@ -51,9 +51,9 @@ def test_ac003_mesh_is_the_same_on_every_run_and_inside_the_face() -> None:
     n = len(first["xs"])
 
     assert first == second
-    assert n == 481
-    assert all(-3.3 <= x <= 3.3 for x in first["xs"])
-    assert all(-4.4 <= y <= 4.4 for y in first["ys"])
+    assert n == 518
+    assert all(-4.2 <= x <= 4.2 for x in first["xs"])
+    assert all(-6.7 <= y <= 4.7 for y in first["ys"])
     assert all(0 <= a < n and 0 <= b < n for a, b in zip(first["ea"], first["eb"], strict=True))
 
 

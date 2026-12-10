@@ -1,8 +1,8 @@
 import QtQuick
 import "faceMesh.js" as FaceMesh
 
-// Rosto em rede neural (receita do usuário): centenas de neurônios no contorno, olhos,
-// sobrancelhas, nariz e boca, ligados aos vizinhos mais próximos como sinapses (faceMesh.js).
+// Rosto em rede neural: as linhas de uma cabeça (contorno, orelhas, pescoço, olhos, nariz e boca)
+// e nós internos, ligados aos vizinhos mais próximos como sinapses (faceMesh.js).
 // Só recebe estado e volume; não conhece motores nem voz.
 //   faceState: "idle" (repouso), "listening" (escutando), "thinking" (pensando), "speaking" (falando)
 //   amplitude: volume de 0 a 1 (a voz do Jarbas ao falar; a do microfone ao escutar)
@@ -39,9 +39,9 @@ Item {
     property color neuralColor: stateColor
     Behavior on neuralColor { ColorAnimation { duration: 400 } }
 
-    // Proporção do desenho (8.4 x 10.4 unidades); o desenho se ajusta sem deformar.
+    // Proporção do desenho (8.4 x 11.4 unidades); o desenho se ajusta sem deformar.
     implicitWidth: 420
-    implicitHeight: 520
+    implicitHeight: 570
 
     Timer {
         interval: face.frameIntervalMs
@@ -105,7 +105,7 @@ Item {
                     // Sobe ao escutar; a ponta de dentro desce um pouco ao pensar.
                     if (listening) y += 0.18 * face.smoothLevel + 0.06
                     if (thinking) y -= 0.10 * Math.max(0, 1 - (Math.abs(x) - 0.65) / 1.4)
-                } else if (y < FaceMesh.MOUTH_Y - 0.3) {
+                } else if (kind !== FaceMesh.KIND_BODY && y < FaceMesh.MOUTH_Y - 0.3) {
                     // Queixo acompanha a boca aberta.
                     y -= 0.30 * open * Math.max(0, 1 - Math.abs(x) / 3.2)
                 }
@@ -135,17 +135,19 @@ Item {
             deform()
 
             // Maior caixa com a proporção do desenho, centralizada; s = pixels por unidade.
-            var w = Math.min(width, height * 8.4 / 10.4)
-            var s = w / 8.4
+            var alto = FaceMesh.TOP - FaceMesh.BOTTOM
+            var w = Math.min(width, height * FaceMesh.WIDTH / alto)
+            var s = w / FaceMesh.WIDTH
             var cx = width / 2
-            var cy = height / 2
+            // cy é a posição na tela do y = 0 do desenho.
+            var cy = height / 2 + (FaceMesh.TOP + FaceMesh.BOTTOM) / 2 * s
             var k = w / 420
             var cor = face.neuralColor
             var i, a, b
 
             // 1. Halo de energia atrás da cabeça (fica de fora no modo leve).
             if (!face.lowPower) {
-                var grad = ctx.createRadialGradient(cx, cy, 0.3 * s, cx, cy, 5.0 * s)
+                var grad = ctx.createRadialGradient(cx, cy, 0.3 * s, cx, cy, 5.2 * s)
                 grad.addColorStop(0, rgba(cor, 0.16 + 0.14 * face.smoothLevel))
                 grad.addColorStop(1, rgba(cor, 0))
                 ctx.fillStyle = grad
@@ -165,6 +167,18 @@ Item {
                 ctx.strokeStyle = rgba(cor, ((lv + 0.5) / FaceMesh.ALPHA_LEVELS * 0.65).toFixed(3))
                 ctx.stroke()
             }
+
+            // Linhas do rosto, mais fortes que a malha: dão a forma da cabeça e dos traços.
+            ctx.beginPath()
+            for (i = 0; i < m.curves.length; i++) {
+                var curva = m.curves[i]
+                ctx.moveTo(cx + px[curva[0]] * s, cy - py[curva[0]] * s)
+                for (var c = 1; c < curva.length; c++)
+                    ctx.lineTo(cx + px[curva[c]] * s, cy - py[curva[c]] * s)
+            }
+            ctx.lineWidth = Math.max(0.9, 1.5 * k)
+            ctx.strokeStyle = rgba(cor, 0.85)
+            ctx.stroke()
 
             // 3. Onda de brilho percorrendo as sinapses.
             var wv = wave()

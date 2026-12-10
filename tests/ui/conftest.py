@@ -16,7 +16,7 @@ import QtQuick.Window
 
 Window {
     width: 420
-    height: 520
+    height: 570
     visible: true
 
     NeuralFace {

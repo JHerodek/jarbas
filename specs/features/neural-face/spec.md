@@ -25,16 +25,17 @@ Dar ao Jarbas um rosto visível e vivo: neurônios e sinapses luminosos que form
 
 ### Aparência
 
-Receita do usuário (script com NumPy e Matplotlib), refeita em `faceMesh.js` e desenhada em `NeuralFace.qml`.
+Ideia do usuário (rede neural com pontos nos traços do rosto, ligados aos vizinhos como sinapses), com o contorno de uma cabeça de verdade em vez de uma elipse. A malha é gerada em `faceMesh.js` e desenhada em `NeuralFace.qml`.
 
-- **Malha neural:** 481 neurônios ao todo, sendo 90 no contorno oval (que afina no queixo), 22 no contorno de cada olho mais a pupila, 10 em cada sobrancelha, 15 no nariz e 54 na boca (linha central e lábios), além de nós internos sorteados dentro da elipse do rosto. Nós a menos de 0,92 unidade se ligam como **sinapses** (7848 ao todo); quanto mais perto, mais forte a linha.
+- **Linhas do rosto** (neurônios em sequência, com traço mais forte): contorno da cabeça com têmporas, maçãs, mandíbula e queixo; orelhas; pescoço e ombros; olhos amendoados com íris, pupila e dobra da pálpebra; sobrancelhas em duas fileiras; nariz (ponte, asas, narinas e ponta); lábio de cima com o arco do cupido, linha da boca e lábio de baixo; maçãs do rosto, sulcos do nariz até a boca, dobra do queixo e linha do cabelo.
+- **Malha neural:** nós internos espalhados sem amontoar, dentro da cabeça, no pescoço e nos ombros. Cada nó se liga aos 5 vizinhos mais próximos a menos de 0,9 unidade; quanto mais perto, mais forte a linha. Ao todo, 518 neurônios e 1541 sinapses.
 - A semente do sorteio é fixa (42), então o rosto é o mesmo em toda execução.
 - Cada neurônio tem brilho externo na cor do estado e núcleo branco. As pupilas são maiores.
 - **Onda de brilho** percorrendo as sinapses: sai do centro em repouso, do alto da cabeça ao pensar e da boca ao falar, e entra no rosto ao escutar.
-- **Boca:** os lábios se afastam conforme o volume (o de baixo mais que o de cima), os cantos ficam no lugar, o queixo acompanha e o interior da boca brilha.
+- **Boca:** os lábios se afastam conforme o volume (o de baixo mais que o de cima), os cantos ficam no lugar, o queixo acompanha e o interior da boca brilha. O pescoço e os ombros ficam parados.
 - **Olhos:** piscam a cada 4,5 s (menos ao escutar). Ao escutar, abrem conforme o volume e as sobrancelhas sobem. Ao pensar, a ponta de dentro das sobrancelhas desce.
 - **Halo** de energia atrás da cabeça, na cor do estado.
-- O desenho mantém a proporção (8,4 x 10,4 unidades) e se ajusta ao espaço da tela sem deformar.
+- O desenho mantém a proporção (8,4 x 11,4 unidades) e se ajusta ao espaço da tela sem deformar.
 - A troca de cor entre estados dura 400 ms.
 
 ### Estados
@@ -70,7 +71,7 @@ Receita do usuário (script com NumPy e Matplotlib), refeita em `faceMesh.js` e 
 
 ## Critérios de aceite
 
-- **AC001:** o componente carrega offscreen sem erros de QML, desenha e tem 481 neurônios e 7848 sinapses — verificado por `tests/ui/test_face.py`.
+- **AC001:** o componente carrega offscreen sem erros de QML, desenha e tem 518 neurônios e 1541 sinapses — verificado por `tests/ui/test_face.py`.
 - **AC002:** com `low_power = true`, a taxa de quadros alvo é menor — verificado por `tests/ui/test_face_low_power.py`.
 - **AC003:** a malha é determinística (duas gerações dão o mesmo resultado) e fica dentro da área do rosto — verificado por `tests/ui/test_face.py`.
 - **AC004:** cada um dos estados `idle`, `listening`, `thinking` e `speaking` é mostrado com cor própria, com transição suave — verificado por `tests/ui/test_face_states.py`.
@@ -83,7 +84,7 @@ Receita do usuário (script com NumPy e Matplotlib), refeita em `faceMesh.js` e 
 ## Desempenho
 
 - **Modo normal:** 60 quadros por segundo alvo. **Modo leve:** 30 quadros por segundo, sem o halo.
-- O desenho é um `Canvas` 2D do QML (`NeuralFace.qml`) com desenho em thread própria (`Canvas.Threaded`), para a tela não travar. A malha é gerada uma vez ao carregar; a cada quadro só os nós da boca, olhos e sobrancelhas se movem, e as sinapses são desenhadas em 8 traços (um por intensidade). Medido em teste offscreen (software, 4 núcleos): 60 quadros por segundo.
+- O desenho é um `Canvas` 2D do QML (`NeuralFace.qml`) com desenho em thread própria (`Canvas.Threaded`), para a tela não travar. A malha é gerada uma vez ao carregar; a cada quadro só os nós da boca, olhos e sobrancelhas se movem, as sinapses são desenhadas em 8 traços (um por intensidade) e as linhas do rosto em mais um. Medido em teste offscreen (software, 4 núcleos): 60 quadros por segundo.
 - Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e volume por propriedade. O volume do microfone chega da thread de áudio por sinal enfileirado.
 - Teste de desempenho automatizado não é exigido; a verificação é manual no Windows.
 
@@ -104,6 +105,6 @@ Nenhum dado novo. Nenhuma migração.
 
 ## Questões em aberto
 
-- O script original usa o sorteio do NumPy; o `faceMesh.js` usa o próprio gerador com a mesma semente, então os nós internos não caem nos mesmos lugares do script, mas a receita é a mesma.
+- O script original do usuário (elipse com NumPy) virou um "ovo" na tela; o contorno passou a ser o de uma cabeça, com orelhas, pescoço e ombros. Os nós internos usam o gerador próprio do `faceMesh.js`, não o do NumPy.
 - A cor do estado `thinking` (roxo) foi escolhida para combinar com as outras. Ajustável.
 - Nenhuma outra questão aberta nesta spec.
