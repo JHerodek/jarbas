@@ -19,6 +19,7 @@ from jarbas.tools.files import build_file_tools
 from jarbas.tools.registry import ToolRegistry
 
 PERSONA = "Você é um mordomo formal."
+MODEL = "modelo-de-teste"
 
 
 class FakeModels:
@@ -78,20 +79,20 @@ async def _collect(engine: GeminiEngine, messages: list[Message]) -> list[Any]:
 
 def test_resposta_de_texto_termina_com_done(tmp_path: Path) -> None:
     client = FakeClient(_text("Boa noite, senhor."))
-    engine = GeminiEngine(PERSONA, _registry(tmp_path), client=client)  # type: ignore[arg-type]
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=client)  # type: ignore[arg-type]
 
     events = asyncio.run(_collect(engine, [Message("user", "oi")]))
 
     assert events == [TextDelta("Boa noite, senhor."), Done()]
     call = client.models.calls[0]
-    assert call["model"] == "Gemini 3.8 Flash"
+    assert call["model"] == MODEL
     assert call["config"].system_instruction == PERSONA
     assert call["config"].automatic_function_calling.disable is True
 
 
 def test_ferramentas_do_registro_viram_declaracoes(tmp_path: Path) -> None:
     client = FakeClient(_text("ok"))
-    engine = GeminiEngine(PERSONA, _registry(tmp_path), client=client)  # type: ignore[arg-type]
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=client)  # type: ignore[arg-type]
 
     asyncio.run(_collect(engine, [Message("user", "oi")]))
 
@@ -104,7 +105,7 @@ def test_ferramentas_do_registro_viram_declaracoes(tmp_path: Path) -> None:
 
 def test_chamada_de_ferramenta_passa_pelo_registro_e_volta_ao_modelo(tmp_path: Path) -> None:
     client = FakeClient(_call("get_time", {}), _text("São 09:30, senhor."))
-    engine = GeminiEngine(PERSONA, _registry(tmp_path), client=client)  # type: ignore[arg-type]
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=client)  # type: ignore[arg-type]
 
     events = asyncio.run(_collect(engine, [Message("user", "que horas são?")]))
 
@@ -117,7 +118,7 @@ def test_chamada_de_ferramenta_passa_pelo_registro_e_volta_ao_modelo(tmp_path: P
 
 def test_ferramenta_recusada_volta_como_erro_ao_modelo(tmp_path: Path) -> None:
     client = FakeClient(_call("open_app", {"name": "cmd"}), _text("Não posso abrir isso."))
-    engine = GeminiEngine(PERSONA, _registry(tmp_path), client=client)  # type: ignore[arg-type]
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=client)  # type: ignore[arg-type]
 
     asyncio.run(_collect(engine, [Message("user", "abre o cmd")]))
 
@@ -127,7 +128,7 @@ def test_ferramenta_recusada_volta_como_erro_ao_modelo(tmp_path: Path) -> None:
 
 def test_chamada_de_ferramenta_inexistente_nao_executa_nada(tmp_path: Path) -> None:
     client = FakeClient(_call("apagar_tudo", {}), _text("não encontrei"))
-    engine = GeminiEngine(PERSONA, _registry(tmp_path), client=client)  # type: ignore[arg-type]
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=client)  # type: ignore[arg-type]
 
     asyncio.run(_collect(engine, [Message("user", "apaga tudo")]))
 
@@ -139,7 +140,7 @@ def test_erro_de_cota_vira_engine_quota_exceeded(tmp_path: Path) -> None:
     quota = errors.ClientError(
         429, {"error": {"code": 429, "message": "quota", "status": "RESOURCE_EXHAUSTED"}}
     )
-    engine = GeminiEngine(PERSONA, _registry(tmp_path), client=FakeClient(quota))  # type: ignore[arg-type]
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=FakeClient(quota))  # type: ignore[arg-type]
 
     with pytest.raises(EngineQuotaExceeded):
         asyncio.run(_collect(engine, [Message("user", "oi")]))
@@ -149,7 +150,7 @@ def test_outro_erro_da_api_vira_engine_unavailable(tmp_path: Path) -> None:
     erro = errors.ServerError(
         500, {"error": {"code": 500, "message": "falha", "status": "INTERNAL"}}
     )
-    engine = GeminiEngine(PERSONA, _registry(tmp_path), client=FakeClient(erro))  # type: ignore[arg-type]
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=FakeClient(erro))  # type: ignore[arg-type]
 
     with pytest.raises(EngineUnavailable, match="código 500"):
         asyncio.run(_collect(engine, [Message("user", "oi")]))
@@ -157,7 +158,7 @@ def test_outro_erro_da_api_vira_engine_unavailable(tmp_path: Path) -> None:
 
 def test_laco_de_ferramentas_tem_limite(tmp_path: Path) -> None:
     respostas = [_call("get_time", {}) for _ in range(20)]
-    engine = GeminiEngine(PERSONA, _registry(tmp_path), client=FakeClient(*respostas))  # type: ignore[arg-type]
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=FakeClient(*respostas))  # type: ignore[arg-type]
 
     with pytest.raises(EngineUnavailable, match="limite de chamadas"):
         asyncio.run(_collect(engine, [Message("user", "oi")]))
@@ -167,7 +168,16 @@ def test_sem_chave_no_ambiente_falha_sem_chamar_a_api(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv(GEMINI_API_KEY_ENV, raising=False)
-    engine = GeminiEngine(PERSONA, _registry(tmp_path))
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL)
 
     with pytest.raises(EngineUnavailable, match="GEMINI_API_KEY"):
         asyncio.run(_collect(engine, [Message("user", "oi")]))
+
+
+def test_sem_modelo_configurado_falha_antes_de_chamar_a_api(tmp_path: Path) -> None:
+    client = FakeClient(_text("não deve chegar"))
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model="", client=client)  # type: ignore[arg-type]
+
+    with pytest.raises(EngineUnavailable, match="modelo do Gemini"):
+        asyncio.run(_collect(engine, [Message("user", "oi")]))
+    assert client.models.calls == []

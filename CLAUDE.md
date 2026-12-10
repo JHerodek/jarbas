@@ -51,7 +51,7 @@ docs/PLANO-DESENVOLVIMENTO.md
 - **Voz nunca vira shell:** comando falado só aciona ações da lista fechada do registro de ferramentas.
 - **Spec antes do código:** feature, widget ou app novo começa por `/nova-spec`.
 - **Mesmas regras para os dois motores:** o Gemini tem os mesmos poderes e as mesmas restrições do Claude.
-- Segredos (`GEMINI_API_KEY` e outros) só em variáveis de ambiente; nunca em arquivo, log ou mensagem ao motor.
+- Segredos (`GEMINI_API_KEY` e outros) ficam fora do repositório: em variável de ambiente ou digitados na tela de configurações e guardados no SQLite local (tabela `settings`, fora do repositório). Nunca em código versionado, log ou mensagem ao motor.
 - Nunca toque o sistema do Windows (pasta do Windows, registro, `schtasks`): o hook bloqueia.
 - Nunca altere o banco real do usuário por comando avulso: só migração reversível no PR.
 - Testes nunca chamam APIs reais nem leem dados reais do usuário.

@@ -25,9 +25,6 @@ from jarbas.engines.base import (
 from jarbas.tools.registry import ToolError, ToolRegistry
 
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
-# Nome informado pelo usuário em F3-T05. O id usado na API ainda não foi verificado
-# contra a documentação do Google; confirme antes de usar o motor de verdade.
-DEFAULT_MODEL = "Gemini 3.8 Flash"
 # Limite de rodadas de ferramenta numa única resposta, para não entrar em laço.
 MAX_TOOL_ROUNDS = 10
 _QUOTA_CODE = 429
@@ -42,7 +39,7 @@ class GeminiEngine:
         self,
         system_prompt: str,
         registry: ToolRegistry,
-        model: str = DEFAULT_MODEL,
+        model: str = "",
         client: genai.Client | None = None,
         api_key: str | None = None,
     ) -> None:
@@ -50,8 +47,13 @@ class GeminiEngine:
         self.registry = registry
         self.model = model
         self._client = client
-        # A chave é lida na construção: o app a tira do ambiente antes de o Bash do Claude existir.
         self._api_key = api_key
+
+    def configure(self, model: str, api_key: str | None) -> None:
+        """Atualiza modelo e chave (vindos da tela de configurações)."""
+        self.model = model
+        self._api_key = api_key
+        self._client = None
 
     def _get_client(self) -> genai.Client:
         if self._client is None:
@@ -76,6 +78,8 @@ class GeminiEngine:
         tools: Sequence[ToolSpec],
     ) -> AsyncIterator[EngineEvent]:
         # `tools` não é usado: o motor recebe o registro do Jarbas na construção.
+        if not self.model:
+            raise EngineUnavailable("defina o modelo do Gemini nas configurações")
         if not messages:
             raise ValueError("a conversa precisa de ao menos uma mensagem")
         contents: list[types.Content] = [
