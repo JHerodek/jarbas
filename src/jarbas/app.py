@@ -230,7 +230,13 @@ def run() -> int:
         router=VoiceRouter(registry),
         speaker=speaker,
     )
-    observe = ObserveController(observation, history=history)
+    observe = ObserveController(
+        observation,
+        ObserveRepository(conn),
+        history=history,
+        engine=engine,
+        automations=AutomationRepository(conn),
+    )
     controller = ChatController(
         engine,
         ChatRepository(conn),
