@@ -156,11 +156,138 @@ def test_quota_no_meio_da_resposta_nao_repete_texto_no_gemini() -> None:
     assert gemini.calls == []
 
 
-def test_erro_que_nao_e_cota_nao_troca_de_motor() -> None:
+def test_erro_do_claude_sem_login_passa_ao_gemini() -> None:
     claude = _claude(EngineUnavailable("sem login"))
     gemini = _gemini(OK)
     router = EngineRouter(claude, gemini, mode="auto", clock=Clock())
 
-    with pytest.raises(EngineUnavailable, match="sem login"):
-        _run(router)
+    assert _run(router) == OK
+    assert router.last_engine == "gemini"
+
+
+def test_modo_gemma_usa_so_o_gemma() -> None:
+    claude, gemini, gemma = _claude(), _gemini(), _gemini(OK)
+    gemma.name = "gemma"
+    router = EngineRouter(claude, gemini, mode="gemma", local=gemma)
+
+    assert _run(router) == OK
+    assert claude.calls == []
     assert gemini.calls == []
+    assert router.last_engine == "gemma"
+
+
+def test_modo_gemma_sem_motor_configurado_falha_com_mensagem() -> None:
+    router = EngineRouter(_claude(), _gemini(), mode="gemma")
+
+    with pytest.raises(EngineUnavailable, match="Gemma não configurado"):
+        _run(router)
+
+
+def _gemma(*script: Any) -> FakeEngine:
+    return FakeEngine(name="gemma", script=list(script))
+
+
+def test_auto_troca_do_gemini_para_o_gemma_quando_o_gemini_esgota() -> None:
+    claude = _claude(EngineQuotaExceeded("cota"))
+    gemini = _gemini(EngineQuotaExceeded("cota"))
+    gemma = _gemma(OK)
+    router = EngineRouter(claude, gemini, mode="auto", clock=Clock(), local=gemma)
+
+    assert _run(router) == OK
+    assert gemma.calls == [MESSAGES]
+    assert router.last_engine == "gemma"
+
+
+def test_auto_troca_do_gemini_para_o_gemma_quando_o_gemini_sem_chave() -> None:
+    claude = _claude(EngineQuotaExceeded("cota"))
+    gemini = _gemini(EngineUnavailable("sem chave"))
+    gemma = _gemma(OK)
+    router = EngineRouter(claude, gemini, mode="auto", clock=Clock(), local=gemma)
+
+    assert _run(router) == OK
+    assert router.last_engine == "gemma"
+
+
+def test_auto_nao_chega_ao_gemma_enquanto_o_claude_responde() -> None:
+    claude, gemini, gemma = _claude(OK), _gemini(OK), _gemma(OK)
+    router = EngineRouter(claude, gemini, mode="auto", clock=Clock(), local=gemma)
+
+    assert _run(router) == OK
+    assert gemini.calls == []
+    assert gemma.calls == []
+    assert router.last_engine == "claude"
+
+
+def test_auto_volta_ao_claude_depois_do_intervalo_mesmo_com_gemma_na_ordem() -> None:
+    clock = Clock()
+    claude = _claude(EngineQuotaExceeded("cota"), OK)
+    gemini = _gemini(EngineQuotaExceeded("cota"))
+    gemma = _gemma(OK, OK)
+    router = EngineRouter(claude, gemini, mode="auto", retry_after=60, clock=clock, local=gemma)
+
+    _run(router)  # Claude e Gemini esgotam; Gemma responde
+    clock.now = 30
+    _run(router)  # ainda no intervalo: nem Claude nem Gemini são chamados
+    assert len(claude.calls) == 1
+    assert len(gemini.calls) == 1
+
+    clock.now = 61
+    assert _run(router) == OK
+    assert len(claude.calls) == 2
+    assert router.last_engine == "claude"
+
+
+def test_auto_com_os_tres_indisponiveis_avisa_com_clareza() -> None:
+    router = EngineRouter(
+        _claude(EngineUnavailable("sem login")),
+        _gemini(EngineUnavailable("sem chave")),
+        mode="auto",
+        clock=Clock(),
+        local=_gemma(EngineUnavailable("Ollama fora do ar")),
+    )
+
+    with pytest.raises(EngineUnavailable, match="nenhum motor disponível agora"):
+        _run(router)
+
+
+def test_auto_com_os_tres_sem_cota_avisa_com_clareza() -> None:
+    router = EngineRouter(
+        _claude(EngineQuotaExceeded("cota")),
+        _gemini(EngineQuotaExceeded("cota")),
+        mode="auto",
+        clock=Clock(),
+        local=_gemma(EngineQuotaExceeded("cota")),
+    )
+
+    with pytest.raises(EngineUnavailable, match="sem cota neste momento"):
+        _run(router)
+
+
+class _GemmaFailsMidStream:
+    """Gemma que entrega um pedaço de texto e só depois cai."""
+
+    name = "gemma"
+
+    async def reply(self, messages: Any, tools: Any) -> AsyncIterator[EngineEvent]:
+        yield TextDelta("começo")
+        raise EngineUnavailable("caiu")
+
+
+def test_falha_do_gemma_no_meio_da_resposta_nao_troca_de_motor() -> None:
+    router = EngineRouter(
+        _claude(EngineQuotaExceeded("cota")),
+        _gemini(EngineQuotaExceeded("cota")),
+        mode="auto",
+        clock=Clock(),
+        local=_GemmaFailsMidStream(),  # type: ignore[arg-type]
+    )
+
+    events: list[EngineEvent] = []
+
+    async def consume() -> None:
+        async for event in router.reply(MESSAGES, []):
+            events.append(event)
+
+    with pytest.raises(EngineUnavailable, match="no meio da resposta"):
+        asyncio.run(consume())
+    assert events == [TextDelta("começo")]

@@ -13,6 +13,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from jarbas.config import Config, ConfigError, ConfigStore
 from jarbas.engines.claude import ClaudeEngine
 from jarbas.engines.gemini import GEMINI_API_KEY_ENV, GeminiEngine
+from jarbas.engines.gemma import GemmaEngine
 from jarbas.engines.router import EngineRouter
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.storage.db import Database
@@ -51,7 +52,7 @@ def build_registry(config: Config) -> ToolRegistry:
 
 
 def build_engine(config: Config, persona: str, gemini_key: str | None) -> EngineRouter:
-    """Roteador com Claude como principal e Gemini como reserva, conforme o modo da configuração.
+    """Roteador Claude → Gemini → Gemma (local), conforme o modo da configuração.
 
     A chave do Gemini sai do ambiente do processo: o Bash do Claude herda o ambiente e não
     deve enxergá-la. O Gemini recebe a chave guardada aqui.
@@ -66,6 +67,12 @@ def build_engine(config: Config, persona: str, gemini_key: str | None) -> Engine
             api_key=gemini_key,
         ),
         mode=config.engine,
+        local=GemmaEngine(
+            system_prompt=persona,
+            registry=registry,
+            model=config.gemma_model,
+            url=config.ollama_url,
+        ),
     )
 
 

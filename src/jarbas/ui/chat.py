@@ -17,7 +17,7 @@ from jarbas.storage.chat_repository import ChatRepository
 from jarbas.ui.face import item as _face_item  # noqa: F401  (registra NeuralFaceItem em Jarbas.Face)
 
 QUOTA_MESSAGE = "Os motores estão sem cota no momento. Tente de novo mais tarde."
-SWITCH_NOTICE = "O Claude está sem cota: esta resposta veio do Gemini (motor reserva)."
+SWITCH_NOTICE = "O Claude está sem cota ou indisponível: esta resposta veio de um motor reserva."
 
 
 class ChatController(QObject):
@@ -164,9 +164,8 @@ class ChatController(QObject):
     def _switched_to_fallback(self) -> bool:
         return (
             isinstance(self._engine, EngineRouter)
-            and self._engine.fallback is not None
-            and self._engine.last_engine == self._engine.fallback.name
-            and self._engine.primary.name != self._engine.fallback.name
+            and self._engine.last_engine is not None
+            and self._engine.last_engine != self._engine.primary.name
             and self._engine.mode == "auto"
         )
 
