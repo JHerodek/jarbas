@@ -217,7 +217,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: transcrição em pt-BR fora da thread da interface; modelo configurável, baixado de forma explícita para `models/` (fora do git), nunca no teste padrão.
   - **Pergunta (F4-T03):** qual biblioteca de Whisper? Opções: "faster-whisper (Recomendado: rápido em CPU, instalação simples com pip)"; "pywhispercpp / whisper.cpp (muito leve, modelos GGML como no vídeo)"; "openai-whisper (referência original, exige PyTorch e é pesado)".
   - Aceite: teste unitário com transcritor simulado; teste de integração marcado `model` transcreve um áudio curto de `tests/fixtures/`.
-- [ ] **F4-T04** — Texto→fala local · P0 · [PREENCHER] · deps: F4-T01
+- [x] **F4-T04** — Texto→fala local · P0 · [PREENCHER] · deps: F4-T01
   - Arquivos: `src/jarbas/voice/tts.py`, `tests/voice/test_tts.py`.
   - Fazer: falar a resposta fora da thread da interface e emitir a amplitude para o rosto.
   - **Pergunta (F4-T04):** qual mecanismo de voz? Opções: "Vozes do Windows via pyttsx3 (Recomendado: offline, já vem no Windows; a voz pt-BR depende das vozes instaladas)"; "Piper (offline, voz neural mais natural, baixa um modelo)"; "edge-tts (voz muito boa, mas online: contraria o local primeiro)".
@@ -369,6 +369,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F4-T02 | Como ativar a escuta | Ambos, com o botão como padrão (resposta do usuário: "ambos. o botão, mas posso configurar para a palavra chave jarbas"). Push-to-talk por botão/atalho é o padrão; palavra "Jarbas" é opção configurável, desligada por padrão. O detector da palavra ainda não tem tarefa no plano |
 | 2026-12-10 | F4-T02 | Escopo: botão e atalho | Sim, ligar botão e atalho agora (Recomendado; resposta do usuário). A tarefa listava só `capture.py`; a tela (`Main.qml`), `app.py` e o `pyproject.toml` (dependência `sounddevice`) também mudaram |
 | 2026-12-10 | F4-T03 | Biblioteca de fala→texto | faster-whisper (Recomendado; resposta do usuário). Modelo carregado só de `models/` (sem download na transcrição); download por chamada explícita `download_model`. Tamanho padrão `small`, escolha minha: ajustável |
+| 2026-12-10 | F4-T04 | Mecanismo de voz (texto→fala) | pyttsx3 com vozes do Windows (Recomendado; resposta do usuário). Voz pt-BR escolhida entre as instaladas; sem voz pt-BR, a fala usa a padrão e o backend avisa. Amplitude para o rosto vem do ritmo das palavras, não do áudio |
 
 ## 8. Estratégia de testes
 
