@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Jarbas.Face
 
 ApplicationWindow {
     id: root
@@ -15,6 +16,13 @@ ApplicationWindow {
         anchors.fill: parent
         anchors.margins: 12
         spacing: 8
+
+        NeuralFace {
+            objectName: "face"
+            Layout.fillWidth: true
+            Layout.preferredHeight: 200
+            faceState: chat.faceState
+        }
 
         ListView {
             id: history
