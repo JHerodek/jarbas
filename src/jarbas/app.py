@@ -2,8 +2,10 @@
 
 import asyncio
 import os
+import sqlite3
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +14,9 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
+from jarbas.automations.model import AutomationRepository
+from jarbas.automations.runner import AutomationRunner
+from jarbas.automations.scheduler import AutomationScheduler
 from jarbas.config import Config, ConfigError, ConfigStore
 from jarbas.engines.claude import ClaudeEngine
 from jarbas.engines.gemini import GEMINI_API_KEY_ENV, GeminiEngine
@@ -24,6 +29,7 @@ from jarbas.tools.basic import build_basic_tools
 from jarbas.tools.files import build_file_tools
 from jarbas.tools.registry import ToolRegistry
 from jarbas.tools.widgets import build_widget_tools
+from jarbas.ui.automations_view import AutomationsController
 from jarbas.ui.chat import ChatController, VoiceServices
 from jarbas.ui.dispatch import UiDispatcher
 from jarbas.ui.settings import SettingsController
@@ -115,6 +121,34 @@ def build_engine(
     )
 
 
+def build_automations(
+    conn: sqlite3.Connection,
+    registry: ToolRegistry,
+    engine: EngineRouter,
+    *,
+    env: Mapping[str, str] | None = None,
+    clock: Callable[[], datetime] | None = None,
+) -> tuple[AutomationScheduler, AutomationsController]:
+    """Agendador e controlador da tela de automações, com o mesmo registro e roteador do chat.
+
+    Os passos de automação usam as mesmas ferramentas e os mesmos motores do chat (regra 5
+    da constituição). O agendador só dispara depois de `scheduler.start()`.
+    """
+    runner = AutomationRunner(conn, registry, engine, env=env)
+    controller: AutomationsController | None = None
+
+    def refresh(_count: int) -> None:
+        if controller is not None:
+            controller.refresh()
+
+    if clock is None:
+        scheduler = AutomationScheduler(conn, runner, on_runs=refresh)
+    else:
+        scheduler = AutomationScheduler(conn, runner, clock=clock, on_runs=refresh)
+    controller = AutomationsController(AutomationRepository(conn), scheduler, runner)
+    return scheduler, controller
+
+
 def claude_auth_label() -> str:
     """Rótulo de como o Claude se autentica: chave de API no ambiente ou login do Claude Code."""
     if os.environ.get("ANTHROPIC_API_KEY"):
@@ -182,6 +216,7 @@ def run() -> int:
     widget_bridge = WidgetPanelBridge(panel)
     widget_views = WidgetViewsBridge(panel, save_pomodoro)
     engine = build_engine(config, load_persona(), gemini_key, registry)
+    automation_scheduler, automations = build_automations(conn, registry, engine)
     voice_services = VoiceServices(
         transcriber=WhisperTranscriber(models_dir),
         router=VoiceRouter(registry),
@@ -251,12 +286,16 @@ def run() -> int:
     qml.rootContext().setContextProperty("wake", wake)
     qml.rootContext().setContextProperty("widgets", widget_bridge)
     qml.rootContext().setContextProperty("widgetViews", widget_views)
+    qml.rootContext().setContextProperty("automations", automations)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
     if not qml.rootObjects():
         print("Não foi possível carregar a tela do Jarbas.", file=sys.stderr)
         return 1
 
     app.aboutToQuit.connect(voice.shutdown)
+    app.aboutToQuit.connect(automation_scheduler.stop)
+    # O agendador precisa do loop rodando: liga na primeira volta (recupera as perdidas).
+    loop.call_soon(automation_scheduler.start)
     app.aboutToQuit.connect(speaker.shutdown)
     if wake is not None:
         app.aboutToQuit.connect(wake.stop)

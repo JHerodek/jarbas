@@ -66,6 +66,13 @@ ApplicationWindow {
             }
 
             Button {
+                objectName: "automationsButton"
+                text: "Automações"
+                visible: typeof automations !== "undefined"
+                onClicked: automationsPopup.open()
+            }
+
+            Button {
                 objectName: "settingsButton"
                 text: "Configurações"
                 onClicked: settingsPopup.open()
@@ -227,6 +234,11 @@ ApplicationWindow {
                 }
             }
         }
+    }
+
+    AutomationsPopup {
+        id: automationsPopup
+        controller: typeof automations === "undefined" ? null : automations
     }
 
     Popup {

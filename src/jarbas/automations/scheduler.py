@@ -19,6 +19,7 @@ from typing import Protocol
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.date import DateTrigger
 from apscheduler.triggers.interval import IntervalTrigger
+from tzlocal import get_localzone
 
 from jarbas.automations.model import (
     Automation,
@@ -49,7 +50,10 @@ class RunsAutomations(Protocol):
 
 def _at(day: date, hhmm: str, tz: tzinfo | None) -> datetime:
     hour, minute = (int(part) for part in hhmm.split(":"))
-    return datetime.combine(day, time(hour, minute), tzinfo=tz)
+    moment = datetime.combine(day, time(hour, minute), tzinfo=tz)
+    # Horário que não existe (salto do horário de verão) vira a primeira hora válida seguinte:
+    # ir ao instante absoluto e voltar ao fuso normaliza o relógio de parede.
+    return moment.astimezone(UTC).astimezone(tz) if tz is not None else moment
 
 
 def _day_matches(schedule: Schedule, day: date) -> bool:
@@ -91,7 +95,7 @@ def occurrences_between(schedule: Schedule, start: datetime, end: datetime) -> l
         if _day_matches(schedule, day):
             for hhmm in _times_of(schedule):
                 moment = _at(day, hhmm, start.tzinfo)
-                if start <= moment <= end:
+                if start.timestamp() <= moment.timestamp() <= end.timestamp():
                     found.append(moment)
         day += timedelta(days=1)
     return found
@@ -106,7 +110,7 @@ def next_occurrence(schedule: Schedule, after: datetime) -> datetime:
         if _day_matches(schedule, day):
             for hhmm in _times_of(schedule):
                 moment = _at(day, hhmm, after.tzinfo)
-                if moment > after:
+                if moment.timestamp() > after.timestamp():
                     return moment
         day += timedelta(days=1)
     raise AutomationError("a agenda não tem próxima ocorrência")
@@ -123,8 +127,9 @@ def _next_after_due(schedule: Schedule, last_due: datetime, now: datetime) -> da
     return next_occurrence(schedule, now)
 
 
-def _utc_now() -> datetime:
-    return datetime.now(UTC)
+def _local_now() -> datetime:
+    """Agora, no fuso do Windows: os horários da agenda são locais."""
+    return datetime.now(get_localzone())
 
 
 class AutomationScheduler:
@@ -133,12 +138,14 @@ class AutomationScheduler:
         conn: sqlite3.Connection,
         runner: RunsAutomations,
         *,
-        clock: Callable[[], datetime] = _utc_now,
+        clock: Callable[[], datetime] = _local_now,
+        on_runs: Callable[[int], None] | None = None,
         tick_seconds: int = TICK_SECONDS,
     ) -> None:
         self._repo = AutomationRepository(conn)
         self._runner = runner
         self._clock = clock
+        self._on_runs = on_runs
         self._tick_seconds = tick_seconds
         self._busy = False
         self._apscheduler: AsyncIOScheduler | None = None
@@ -190,7 +197,10 @@ class AutomationScheduler:
             now = self._clock()
             due_autos = [a for a in self._repo.list() if a.active and a.approved]
             counts = await asyncio.gather(*(self._run_due(a, now) for a in due_autos))
-            return sum(counts)
+            total = sum(counts)
+            if total and self._on_runs is not None:
+                self._on_runs(total)
+            return total
         finally:
             self._busy = False
 
@@ -198,7 +208,8 @@ class AutomationScheduler:
         if auto.next_run_at is None:
             self._arm(auto, force=True)
             return 0
-        start = datetime.fromisoformat(auto.next_run_at)
+        # O ISO guardado traz só o deslocamento; o fuso real (com horário de verão) vem do relógio.
+        start = datetime.fromisoformat(auto.next_run_at).astimezone(now.tzinfo)
         due = occurrences_between(auto.schedule, start, now)
         if not due:
             return 0

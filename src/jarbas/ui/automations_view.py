@@ -6,11 +6,12 @@ execução manual na fila da automação, fora da thread da interface.
 """
 
 import asyncio
+import json
 from collections.abc import Callable, Coroutine
 from datetime import datetime
 from typing import Any
 
-from PySide6.QtCore import QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from jarbas.automations.model import (
     MAX_TIMES_PER_DAY,
@@ -110,7 +111,8 @@ def schedule_label(schedule: Schedule) -> str:
 def _when(iso: str | None) -> str:
     if iso is None:
         return "—"
-    return datetime.fromisoformat(iso).strftime("%d/%m %H:%M")
+    # O log guarda UTC; a tela mostra o horário do Windows.
+    return datetime.fromisoformat(iso).astimezone().strftime("%d/%m %H:%M")
 
 
 def _status_of(auto: Automation) -> str:
@@ -140,9 +142,25 @@ class AutomationsController(QObject):
         self._message = ""
         self.last_task: object | None = None
 
-    @property
+    @Property(str, notify=messageChanged)
     def message(self) -> str:
         return self._message
+
+    @Property(str, notify=changed)
+    def automationsJson(self) -> str:  # noqa: N802 - nome usado pela tela
+        """A lista de automações como JSON, para a tela."""
+        return json.dumps(self.automations(), ensure_ascii=False)
+
+    # Os slots levam o nome que a tela chama: o PySide procura o método com o mesmo nome.
+    @Slot(int, result=str)
+    def logJson(self, automation_id: int) -> str:  # noqa: N802
+        return json.dumps(self.log(automation_id), ensure_ascii=False)
+
+    log_json = logJson
+
+    def refresh(self) -> None:
+        """Pede à tela que releia a lista e o log (ex.: o agendador rodou algo)."""
+        self._touch()
 
     def _say(self, text: str) -> None:
         self._message = text
@@ -168,6 +186,7 @@ class AutomationsController(QObject):
             for auto in self._repo.list()
         ]
 
+    @Slot(str, str, str, str, str, str, result=int)
     def create(
         self,
         name: str,
@@ -198,7 +217,7 @@ class AutomationsController(QObject):
         self._guard(lambda: self._scheduler.approve(automation_id), "Automação aprovada.")
 
     @Slot(int)
-    def toggle_active(self, automation_id: int) -> None:
+    def toggleActive(self, automation_id: int) -> None:  # noqa: N802
         auto = self._repo.get(automation_id)
         if auto is None:
             self._say("Essa automação não existe mais.")
@@ -210,13 +229,18 @@ class AutomationsController(QObject):
         )
 
     @Slot(int)
-    def run_now(self, automation_id: int) -> None:
+    def runNow(self, automation_id: int) -> None:  # noqa: N802
         """Pede uma execução manual. O resultado aparece no log quando terminar."""
         if self._repo.get(automation_id) is None:
             self._say("Essa automação não existe mais.")
             return
         self.last_task = self._spawn(self._runner.run(automation_id, "manual"))
+        if isinstance(self.last_task, asyncio.Future):
+            self.last_task.add_done_callback(lambda _done: self._touch())
         self._say("Execução manual pedida. O resultado aparece no log.")
+
+    toggle_active = toggleActive
+    run_now = runNow
 
     def log(self, automation_id: int) -> list[dict[str, Any]]:
         """Log da automação, da execução mais recente para a mais antiga."""

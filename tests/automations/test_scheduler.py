@@ -194,3 +194,25 @@ def test_start_liga_o_disparo_periodico_e_stop_desliga(tmp_path: Path) -> None:
         return ligado, scheduler.is_running
 
     assert asyncio.run(ciclo()) == (True, False)
+
+
+def test_horario_que_nao_existe_no_horario_de_verao_vira_a_primeira_hora_valida() -> None:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        ny = ZoneInfo("America/New_York")
+    except ZoneInfoNotFoundError:  # pragma: no cover - sem banco de fusos no sistema
+        import pytest
+
+        pytest.skip("banco de fusos horários indisponível")
+    # Em 08/03/2026 os relógios de Nova York pulam de 2h para 3h: 2h30 não existe.
+    antes = datetime(2026, 3, 8, 0, 0, tzinfo=ny)
+
+    proxima = next_occurrence(DailySchedule(("02:30",)), antes)
+
+    assert proxima.astimezone(ny).hour == 3
+    assert proxima.astimezone(ny).date().day == 8
+    # No dia seguinte volta ao horário normal.
+    seguinte = next_occurrence(DailySchedule(("02:30",)), proxima)
+    assert (seguinte.astimezone(ny).hour, seguinte.astimezone(ny).minute) == (2, 30)
+    assert seguinte.astimezone(ny).date().day == 9

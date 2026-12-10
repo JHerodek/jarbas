@@ -780,6 +780,7 @@ dependencies = [
     { name = "qasync" },
     { name = "sounddevice" },
     { name = "tomli-w" },
+    { name = "tzlocal" },
     { name = "vosk" },
 ]
 
@@ -807,6 +808,7 @@ requires-dist = [
     { name = "qasync", specifier = ">=0.28.0" },
     { name = "sounddevice", specifier = ">=0.5.6" },
     { name = "tomli-w", specifier = ">=1.1" },
+    { name = "tzlocal", specifier = ">=5.4.5" },
     { name = "vosk", specifier = ">=0.3.45" },
 ]
 
