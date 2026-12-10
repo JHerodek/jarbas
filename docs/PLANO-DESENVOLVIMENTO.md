@@ -158,7 +158,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 
 ### F3 — Ferramentas e motor reserva
 
-- [ ] **F3-T01** — Registro de ferramentas (lista fechada) · P0 · [PREENCHER] · deps: F1-T03
+- [x] **F3-T01** — Registro de ferramentas (lista fechada) · P0 · [PREENCHER] · deps: F1-T03
   - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/tools/basic.py`, `tests/tools/test_registry.py`.
   - Fazer: decorador que registra função com nome, descrição e esquema de parâmetros gerado das anotações de tipo; validação de argumentos; ferramentas `get_time` e `open_app` (só apps listados na configuração).
   - Aceite: testes cobrem registro, geração do esquema, argumento inválido rejeitado e ferramenta desconhecida rejeitada.
