@@ -334,7 +334,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `src/jarbas/observe/collectors/windows_activity.py`, `tests/observe/test_windows_activity.py`.
   - Fazer: amostrar processo e título da janela ativa (API do Windows via `ctypes`), com tempo de uso; títulos guardados só localmente.
   - Aceite: teste com fonte simulada gera eventos com processo e duração; teste real marcado `windows`.
-- [ ] **F7-T05** — Coletor de arquivos e pastas · P1 · [PREENCHER] · deps: F7-T02
+- [x] **F7-T05** — Coletor de arquivos e pastas · P1 · [PREENCHER] · deps: F7-T02
   - Arquivos: `src/jarbas/observe/collectors/files.py`, `tests/observe/test_files_collector.py`.
   - Fazer: observar criação, movimentação e abertura em pastas escolhidas pelo usuário (`watchdog`).
   - Aceite: teste com pasta em `tmp_path` registra os eventos.
