@@ -1,9 +1,10 @@
-"""Roteador de motores: escolhe o Claude ou o Gemini conforme o modo da configuração.
+"""Roteador de motores: escolhe o Claude, o Gemini ou o Gemma conforme o modo da configuração.
 
-- `claude`: só o Claude; sem cota, a resposta falha com mensagem clara.
-- `gemini`: só o Gemini.
-- `auto`: o Claude responde; se ele esgotar a cota, a resposta passa ao Gemini e o Claude
-  só é tentado de novo depois de `retry_after` segundos.
+- `claude`, `gemini`, `gemma`: só o motor escolhido; se ele falhar, a resposta
+  falha com mensagem clara.
+- `auto`: a ordem é Claude → Gemini → Gemma. `EngineQuotaExceeded` ou `EngineUnavailable`
+  de um motor passa para o próximo. Quem esgotou a cota fica de fora por `retry_after`
+  segundos; depois o roteador tenta o Claude de novo.
 
 A troca só acontece antes de qualquer texto ter sido entregue, para não repetir pedaços
 da resposta. O histórico inteiro vai ao motor ativo a cada chamada.
@@ -15,6 +16,7 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from jarbas.config import Engine as EngineMode
 from jarbas.engines.base import (
     Engine,
+    EngineError,
     EngineEvent,
     EngineQuotaExceeded,
     EngineUnavailable,
@@ -37,21 +39,31 @@ class EngineRouter:
         mode: EngineMode = "auto",
         retry_after: float = DEFAULT_RETRY_AFTER_SECONDS,
         clock: Callable[[], float] = time.monotonic,
+        local: Engine | None = None,
     ) -> None:
         self.primary = primary
+        # Motor reserva na nuvem (Gemini) e último recurso local (Gemma pelo Ollama).
         self.fallback = fallback
+        self.local = local
         self.mode = mode
         self.retry_after = retry_after
         self._clock = clock
-        self._primary_blocked_until: float | None = None
+        # Motor → instante até o qual ele fica fora da ordem automática (após cota esgotada).
+        self._blocked_until: dict[str, float] = {}
         # Nome do motor que respondeu por último; a interface usa para o indicador.
         self.last_engine: str | None = None
 
-    def _primary_is_blocked(self) -> bool:
-        if self._primary_blocked_until is None:
+    def _auto_order(self) -> list[Engine]:
+        return [
+            engine for engine in (self.primary, self.fallback, self.local) if engine is not None
+        ]
+
+    def _is_blocked(self, engine: Engine) -> bool:
+        until = self._blocked_until.get(engine.name)
+        if until is None:
             return False
-        if self._clock() >= self._primary_blocked_until:
-            self._primary_blocked_until = None
+        if self._clock() >= until:
+            del self._blocked_until[engine.name]
             return False
         return True
 
@@ -60,11 +72,14 @@ class EngineRouter:
         messages: Sequence[Message],
         tools: Sequence[ToolSpec],
     ) -> AsyncIterator[EngineEvent]:
-        if self.mode == "gemini":
+        if self.mode == "claude":
+            async for event in self._only_primary(messages, tools):
+                yield event
+        elif self.mode == "gemini":
             async for event in self._only(self.fallback, "Gemini não configurado", messages, tools):
                 yield event
-        elif self.mode == "claude":
-            async for event in self._only_primary(messages, tools):
+        elif self.mode == "gemma":
+            async for event in self._only(self.local, "Gemma não configurado", messages, tools):
                 yield event
         else:
             async for event in self._auto(messages, tools):
@@ -105,30 +120,38 @@ class EngineRouter:
         messages: Sequence[Message],
         tools: Sequence[ToolSpec],
     ) -> AsyncIterator[EngineEvent]:
-        if not self._primary_is_blocked():
+        problems: list[str] = []
+        all_quota = True
+        for engine in self._auto_order():
+            if self._is_blocked(engine):
+                problems.append(f"{engine.name} sem cota no momento")
+                continue
+            self.last_engine = engine.name
             delivered = False
-            self.last_engine = self.primary.name
             try:
-                async for event in self.primary.reply(messages, tools):
+                async for event in engine.reply(messages, tools):
                     delivered = True
                     yield event
                 return
-            except EngineQuotaExceeded as exc:
+            except EngineError as exc:
                 if delivered:
                     raise EngineUnavailable(
-                        f"{self.primary.name} esgotou a cota no meio da resposta"
+                        f"{engine.name} falhou no meio da resposta: {exc}"
                     ) from exc
-                self._primary_blocked_until = self._clock() + self.retry_after
+                if isinstance(exc, EngineQuotaExceeded):
+                    self._blocked_until[engine.name] = self._clock() + self.retry_after
+                else:
+                    all_quota = False
+                problems.append(f"{engine.name}: {exc}")
 
-        if self.fallback is None:
-            raise EngineUnavailable(
-                f"{self.primary.name} sem cota e nenhum motor reserva configurado"
-            )
-        self.last_engine = self.fallback.name
-        try:
-            async for event in self.fallback.reply(messages, tools):
-                yield event
-        except EngineQuotaExceeded as exc:
-            raise EngineUnavailable(
-                f"{self.primary.name} e {self.fallback.name} estão sem cota neste momento"
-            ) from exc
+        raise EngineUnavailable(self._exhausted_message(problems, all_quota))
+
+    def _exhausted_message(self, problems: list[str], all_quota: bool) -> str:
+        if len(self._auto_order()) == 1:
+            if all_quota:
+                return f"{self._auto_order()[0].name} sem cota e nenhum motor reserva configurado"
+            return problems[0]
+        if all_quota:
+            names = " e ".join(engine.name for engine in self._auto_order())
+            return f"{names} estão sem cota neste momento"
+        return "nenhum motor disponível agora: " + "; ".join(problems)
