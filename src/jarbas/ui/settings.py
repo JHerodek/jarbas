@@ -12,6 +12,7 @@ class SettingsController(QObject):
     keySavedChanged = Signal()
     modelChanged = Signal()
     gemmaModelChanged = Signal()
+    claudeLoginChanged = Signal()
 
     def __init__(
         self,
@@ -22,6 +23,7 @@ class SettingsController(QObject):
         parent: QObject | None = None,
         gemma_model: str = "",
         on_save_gemma: Callable[[str], None] | None = None,
+        on_claude_login: Callable[[], str] | None = None,
     ) -> None:
         super().__init__(parent)
         self._model = gemini_model
@@ -30,6 +32,8 @@ class SettingsController(QObject):
         self._on_save = on_save
         self._gemma_model = gemma_model
         self._on_save_gemma = on_save_gemma
+        self._on_claude_login = on_claude_login
+        self._claude_login_message = ""
 
     @Property(str, notify=modelChanged)
     def geminiModel(self) -> str:
@@ -48,6 +52,19 @@ class SettingsController(QObject):
     def claudeAuth(self) -> str:
         """Como o Claude se autentica: chave de API ou login do Claude Code."""
         return self._claude_auth
+
+    @Property(str, notify=claudeLoginChanged)
+    def claudeLoginMessage(self) -> str:
+        """Última resposta do botão de login do Claude (abriu, falhou, o que fazer)."""
+        return self._claude_login_message
+
+    @Slot()
+    def openClaudeLogin(self) -> None:
+        """Abre o login do Claude Code. A senha nunca passa pelo Jarbas."""
+        if self._on_claude_login is None:
+            return
+        self._claude_login_message = self._on_claude_login()
+        self.claudeLoginChanged.emit()
 
     @Slot(str, str)
     def save(self, model: str, key: str) -> None:
