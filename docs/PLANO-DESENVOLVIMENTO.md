@@ -101,7 +101,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: `constitution.md` com as regras invioláveis do `CLAUDE.md`; `context.md` com persona, idioma e tom; `glossary.md` com termos (motor, ferramenta, lista fechada, observação, automação).
   - **Pergunta (F1-T02):** qual persona o Jarbas deve ter? Opções: "Mordomo formal em pt-BR, respostas de 1 a 3 frases (Recomendado: é a persona do vídeo de referência e mantém respostas curtas e baratas)"; "Assistente informal e bem-humorado"; "Técnico e direto, sem personalidade".
   - Aceite: `uv run pytest tests/test_specs.py` confere que os três arquivos existem e não estão vazios.
-- [ ] **F1-T03** — Configuração do usuário e diretório de dados · P0 · [PREENCHER] · deps: F1-T01
+- [x] **F1-T03** — Configuração do usuário e diretório de dados · P0 · [PREENCHER] · deps: F1-T01
   - Arquivos: `src/jarbas/config.py`, `tests/test_config.py`.
   - Fazer: diretório de dados via `platformdirs` (`user_data_dir("Jarbas", appauthor=False)`), arquivo `config.toml` (ler com `tomllib`, gravar com `tomli-w`) com: `engine` (`claude` | `gemini` | `auto`, padrão `auto`), `allowed_folders` (lista, padrão vazia), `low_power` (bool). O caminho de dados pode ser injetado para testes.
   - Aceite: testes com `tmp_path` cobrem criação do padrão, leitura e gravação.

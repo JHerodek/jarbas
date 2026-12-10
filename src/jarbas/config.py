@@ -1,0 +1,94 @@
+"""Configuração do usuário e diretório de dados do Jarbas.
+
+A configuração fica em `config.toml` dentro do diretório de dados, fora do repositório.
+O caminho do diretório pode ser injetado, para que os testes usem `tmp_path`.
+"""
+
+import os
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal, cast
+
+import platformdirs
+import tomli_w
+
+APP_NAME = "Jarbas"
+CONFIG_FILENAME = "config.toml"
+
+Engine = Literal["claude", "gemini", "auto"]
+ENGINES: tuple[Engine, ...] = ("claude", "gemini", "auto")
+
+
+class ConfigError(ValueError):
+    """Configuração inválida no arquivo do usuário."""
+
+
+def default_data_dir() -> Path:
+    """Diretório de dados do usuário (no Windows, em AppData\\Local\\Jarbas)."""
+    return Path(platformdirs.user_data_dir(APP_NAME, appauthor=False))
+
+
+@dataclass
+class Config:
+    engine: Engine = "auto"
+    allowed_folders: list[str] = field(default_factory=list)
+    low_power: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "engine": self.engine,
+            "allowed_folders": list(self.allowed_folders),
+            "low_power": self.low_power,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "Config":
+        engine = data.get("engine", "auto")
+        if engine not in ENGINES:
+            raise ConfigError(f"engine inválido: {engine!r}; use um de {', '.join(ENGINES)}")
+
+        folders = data.get("allowed_folders", [])
+        if not isinstance(folders, list) or not all(isinstance(f, str) for f in folders):
+            raise ConfigError("allowed_folders deve ser uma lista de textos")
+
+        low_power = data.get("low_power", False)
+        if not isinstance(low_power, bool):
+            raise ConfigError("low_power deve ser verdadeiro ou falso")
+
+        return cls(
+            engine=cast(Engine, engine),
+            allowed_folders=list(folders),
+            low_power=low_power,
+        )
+
+
+class ConfigStore:
+    """Lê e grava `config.toml` no diretório de dados informado."""
+
+    def __init__(self, data_dir: Path | None = None) -> None:
+        self.data_dir = data_dir if data_dir is not None else default_data_dir()
+
+    @property
+    def path(self) -> Path:
+        return self.data_dir / CONFIG_FILENAME
+
+    def load(self) -> Config:
+        """Devolve a configuração; se o arquivo não existir, cria-o com os padrões."""
+        if not self.path.exists():
+            config = Config()
+            self.save(config)
+            return config
+
+        try:
+            data = tomllib.loads(self.path.read_text(encoding="utf-8"))
+        except tomllib.TOMLDecodeError as exc:
+            raise ConfigError(f"config.toml com erro de sintaxe: {exc}") from exc
+        return Config.from_dict(data)
+
+    def save(self, config: Config) -> None:
+        """Grava a configuração de forma atômica (arquivo temporário e troca)."""
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        tmp_path = self.path.with_suffix(".toml.tmp")
+        tmp_path.write_text(tomli_w.dumps(config.to_dict()), encoding="utf-8")
+        os.replace(tmp_path, self.path)
