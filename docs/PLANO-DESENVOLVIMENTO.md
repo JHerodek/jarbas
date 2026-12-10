@@ -96,7 +96,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `pyproject.toml`, `uv.lock`, `src/jarbas/__init__.py`, `src/jarbas/__main__.py`, `tests/test_smoke.py`.
   - Fazer: layout `src/`, Python `>=3.12`, entry point `jarbas = "jarbas.__main__:main"` com `--version`; dependências de dev: pytest, pytest-qt, ruff, mypy; configurar Ruff (lint + format), mypy (strict em `src/`) e pytest (marcadores `windows` e `model`) no `pyproject.toml`.
   - Aceite: `uv run jarbas --version` imprime a versão; verificação padrão passa.
-- [ ] **F1-T02** — Criar a base de specs · P0 · [PREENCHER] · deps: —
+- [x] **F1-T02** — Criar a base de specs · P0 · [PREENCHER] · deps: —
   - Arquivos: `specs/constitution.md`, `specs/context.md`, `specs/glossary.md`, `tests/test_specs.py`.
   - Fazer: `constitution.md` com as regras invioláveis do `CLAUDE.md`; `context.md` com persona, idioma e tom; `glossary.md` com termos (motor, ferramenta, lista fechada, observação, automação).
   - **Pergunta (F1-T02):** qual persona o Jarbas deve ter? Opções: "Mordomo formal em pt-BR, respostas de 1 a 3 frases (Recomendado: é a persona do vídeo de referência e mantém respostas curtas e baratas)"; "Assistente informal e bem-humorado"; "Técnico e direto, sem personalidade".
@@ -339,6 +339,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | setup | Mapeamento de ações | Fontes: histórico do Jarbas, apps e janelas, arquivos e pastas, navegador; coleta só quando o usuário liga; eventos só locais, ao motor só resumo |
 | 2026-12-10 | setup | Banco na limpeza | Só migração reversível no PR |
 | 2026-12-10 | setup | Caminhos sensíveis | Acesso aberto durante o desenvolvimento; bloqueio só na última tarefa (FV-T07) |
+| 2026-12-10 | F1-T02 | Persona do Jarbas | Mordomo formal em pt-BR, com humor e piadas discretas (resposta livre do usuário; respostas curtas de 1 a 3 frases por padrão, em `specs/context.md`) |
 
 ## 8. Estratégia de testes
 
