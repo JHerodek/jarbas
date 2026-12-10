@@ -119,7 +119,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: janela PySide6 com histórico de mensagens, campo de texto e botão enviar; resposta em streaming do motor sem bloquear a interface; `uv run jarbas` abre a janela usando o motor configurado.
   - **Pergunta (F1-T06):** como integrar asyncio ao Qt? Opções: "`PySide6.QtAsyncio` (Recomendado: oficial do PySide6, sem dependência extra)"; "`qasync` (biblioteca externa madura e muito usada)".
   - Aceite: teste pytest-qt (offscreen) digita uma mensagem, envia e vê a resposta do `FakeEngine` no histórico.
-- [ ] **F1-T07** — SQLite com migrações reversíveis e histórico do chat · P1 · [PREENCHER] · deps: F1-T03
+- [x] **F1-T07** — SQLite com migrações reversíveis e histórico do chat · P1 · [PREENCHER] · deps: F1-T03
   - Arquivos: `src/jarbas/storage/db.py`, `src/jarbas/storage/migrations/0001_init.py`, `tests/storage/test_migrations.py`.
   - Fazer: executor de migrações numeradas com `up` e `down` e tabela de versão; migração 0001 com `conversations` e `messages`; histórico do chat salvo no banco do diretório de dados.
   - Aceite: teste aplica e desfaz todas as migrações num banco em `tmp_path`; mensagem enviada aparece no banco.

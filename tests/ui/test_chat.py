@@ -11,6 +11,8 @@ from pytestqt.qtbot import QtBot
 
 from jarbas.engines.base import Done, EngineQuotaExceeded, TextDelta
 from jarbas.engines.fake import FakeEngine
+from jarbas.storage.chat_repository import ChatRepository
+from jarbas.storage.db import Database
 from jarbas.ui.chat import QUOTA_MESSAGE, ChatController
 
 QML_MAIN = Path(__file__).resolve().parents[2] / "src" / "jarbas" / "ui" / "qml" / "Main.qml"
@@ -85,3 +87,19 @@ def test_empty_message_is_ignored(loop: qasync.QEventLoop, qapp: Any) -> None:
 
     assert controller.messages == []
     assert engine.calls == []
+
+
+def test_sent_message_and_reply_are_saved_in_database(
+    loop: qasync.QEventLoop, qapp: Any, tmp_path: Path
+) -> None:
+    db = Database(tmp_path / "jarbas.sqlite3")
+    conn = db.connect()
+    db.upgrade(conn)
+    repo = ChatRepository(conn)
+    engine = FakeEngine(script=[[TextDelta("Pois não."), Done()]])
+    controller = ChatController(engine, repo)
+
+    loop.run_until_complete(controller.submit("olá"))
+
+    assert repo.messages(1) == [("user", "olá"), ("assistant", "Pois não.")]
+    conn.close()

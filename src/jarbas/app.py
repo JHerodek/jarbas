@@ -20,7 +20,11 @@ from jarbas.engines.base import (
     ToolSpec,
 )
 from jarbas.engines.claude import ClaudeEngine
+from jarbas.storage.chat_repository import ChatRepository
+from jarbas.storage.db import Database
 from jarbas.ui.chat import ChatController
+
+DATABASE_FILENAME = "jarbas.sqlite3"
 
 QML_MAIN = Path(__file__).resolve().parent / "ui" / "qml" / "Main.qml"
 CONTEXT_FILE = Path(__file__).resolve().parents[2] / "specs" / "context.md"
@@ -71,12 +75,19 @@ def run() -> int:
     asyncio.set_event_loop(loop)
 
     try:
-        config = ConfigStore().load()
+        store = ConfigStore()
+        config = store.load()
     except ConfigError as exc:
         print(f"Configuração inválida: {exc}", file=sys.stderr)
         return 1
 
-    controller = ChatController(build_engine(config.engine, load_persona()))
+    database = Database(store.data_dir / DATABASE_FILENAME)
+    conn = database.connect()
+    database.upgrade(conn)
+    controller = ChatController(
+        build_engine(config.engine, load_persona()),
+        ChatRepository(conn),
+    )
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
