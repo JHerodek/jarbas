@@ -179,9 +179,10 @@ class PomodoroWidget(Widget):
                 return
             # A próxima etapa começa quando esta deveria ter terminado, não quando o tick roda.
             ended_at = self._started_at + timedelta(seconds=duration - self._paused_elapsed)
-            self._complete(kind, duration, ended_at)
+            # O relógio avança antes do aviso: se o aviso falhar, a etapa não conta de novo.
             self._started_at = ended_at
             self._paused_elapsed = 0.0
+            self._complete(kind, duration, ended_at)
 
     def _complete(self, kind: str, duration: int, ended_at: datetime) -> None:
         self._steps.add(kind, duration, ended_at.astimezone(UTC).isoformat())

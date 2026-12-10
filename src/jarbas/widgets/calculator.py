@@ -12,6 +12,7 @@ from decimal import Decimal, InvalidOperation
 from jarbas.widgets.base import Widget
 
 DIVISION_BY_ZERO = "Não é possível dividir por zero."
+TOO_LARGE = "Resultado grande demais para calcular."
 INVALID = "Expressão incompleta ou inválida."
 HISTORY_LIMIT = 10
 
@@ -115,7 +116,14 @@ def calculate(expression: str) -> Decimal:
     """Calcula a expressão ou levanta `CalculatorError` com a mensagem para a tela."""
     if not expression.strip():
         raise CalculatorError(INVALID)
-    return _Parser(_tokenize(expression)).parse()
+    try:
+        return _Parser(_tokenize(expression)).parse()
+    except RecursionError:
+        # Parênteses ou sinais aninhados demais para o analisador recursivo.
+        raise CalculatorError(INVALID) from None
+    except ArithmeticError:
+        # Estouro do Decimal (ex.: expoente gigante); a divisão por zero já tem mensagem própria.
+        raise CalculatorError(TOO_LARGE) from None
 
 
 def format_result(value: Decimal) -> str:
