@@ -252,7 +252,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 - [x] **F5-T04** — Calculadora · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/calculator.py`, `tests/widgets/test_calculator.py` · Fazer: avaliação por parser próprio ou `ast` restrito, nunca `eval` · Aceite: testes de operações e de expressão maliciosa rejeitada.
 - [x] **F5-T05** — Pomodoro · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/pomodoro.py`, `tests/widgets/test_pomodoro.py` · Fazer: ciclos configuráveis, aviso falado ao fim, histórico no SQLite · Aceite: com relógio simulado, ciclo completo registrado.
 - [x] **F5-T06** — Editor Markdown · P1 · [PREENCHER] · deps: F5-T02, F3-T02 · Arquivos: `src/jarbas/widgets/markdown_editor.py`, `tests/widgets/test_markdown_editor.py` · Fazer: editar e pré-visualizar `.md` só em pastas permitidas · Aceite: abre, edita e salva em `tmp_path` permitido; recusa pasta não permitida.
-- [ ] **F5-T07** — Terminal embutido · P2 · [PREENCHER] · deps: F5-T02
+- [x] **F5-T07** — Terminal embutido · P2 · [PREENCHER] · deps: F5-T02
   - Arquivos: `src/jarbas/widgets/terminal.py`, `tests/widgets/test_terminal.py`.
   - Fazer: terminal só para o usuário digitar; voz e motores não escrevem nele.
   - **Pergunta (F5-T07):** qual shell? Opções: "PowerShell (Recomendado: padrão atual do Windows)"; "cmd (mais simples, menos recursos)".
@@ -386,6 +386,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F4-T08 | Como os modelos chegam ao computador | Botão "Baixar" nas configurações (Recomendado; resposta do usuário). Revisão fixa do `rhasspy/piper-voices` e SHA-256 conferido; nada vem no `.exe` |
 | 2026-12-10 | F4-T08 | Voz padrão numa instalação nova | faber (resposta do usuário, não a recomendada, que era a voz do Windows até a escolha). Até ser baixada, a fala cai na voz do Windows |
 | 2026-12-10 | F5-T01 | Como os widgets aparecem na tela | Painel dentro da janela principal, com cartões arrastáveis (Recomendado; resposta do usuário). Sem janelas flutuantes separadas do Qt |
+| 2026-12-10 | F5-T07 | Shell do terminal embutido | PowerShell (Recomendado; resposta do usuário). Só o teclado do usuário escreve nele; voz e motores não |
 
 ## 8. Estratégia de testes
 
