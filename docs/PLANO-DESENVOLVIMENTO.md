@@ -244,7 +244,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 - [x] **F5-T01** — Spec do painel de widgets e apps · P0 · [PREENCHER] · deps: F1-T02
   - Arquivos: `specs/widgets/panel/spec.md` e uma spec curta por widget (via `/nova-spec`).
   - Aceite: specs com critérios AC.
-- [ ] **F5-T02** — Painel de widgets · P0 · [PREENCHER] · deps: F5-T01, F1-T06, F1-T07
+- [x] **F5-T02** — Painel de widgets · P0 · [PREENCHER] · deps: F5-T01, F1-T06, F1-T07
   - Arquivos: `src/jarbas/widgets/base.py`, `src/jarbas/widgets/panel.py`, `tests/widgets/test_panel.py`.
   - Fazer: abrir, fechar e posicionar widgets; posições salvas no SQLite (nova migração).
   - Aceite: teste abre, fecha e restaura a posição de um widget de teste.
