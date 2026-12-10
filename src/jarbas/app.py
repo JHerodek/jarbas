@@ -40,6 +40,7 @@ from jarbas.tools.registry import ToolRegistry
 from jarbas.tools.widgets import build_widget_tools
 from jarbas.ui.automations_view import AutomationsController
 from jarbas.ui.chat import ChatController, VoiceServices
+from jarbas.ui.claude_login import open_claude_login
 from jarbas.ui.dispatch import UiDispatcher
 from jarbas.ui.observe_view import ObserveController
 from jarbas.ui.settings import SettingsController
@@ -94,6 +95,21 @@ def build_registry(
     if panel is not None:
         registry = build_widget_tools(registry, panel, run_on_ui or _direct_call)
     return registry
+
+
+def wire_history(
+    registry: ToolRegistry, history: JarbasHistoryCollector, dispatcher: UiDispatcher
+) -> None:
+    """Grava as ações do registro no histórico da observação, sempre na thread da interface.
+
+    Automações e voz chamam o registro em outra thread (`asyncio.to_thread`), mas a conexão
+    SQLite só pode ser usada na thread que a criou.
+    """
+
+    def record(name: str, ok: bool) -> None:
+        dispatcher.call(history.record_action, name, ok)
+
+    registry.add_listener(record)
 
 
 def _direct_call(fn: Callable[..., Any], *args: Any) -> Any:
@@ -226,7 +242,7 @@ def run() -> int:
     observation = ObservationSession(ObserveRepository(conn))
     history = JarbasHistoryCollector(observation)
     registry = build_registry(config, panel, dispatcher.call)
-    registry.add_listener(history.record_action)
+    wire_history(registry, history, dispatcher)
     widget_bridge = WidgetPanelBridge(panel)
     widget_views = WidgetViewsBridge(panel, save_pomodoro)
     engine = build_engine(config, load_persona(), gemini_key, registry)
@@ -291,6 +307,7 @@ def run() -> int:
         on_save=save_settings,
         gemma_model=config.gemma_model,
         on_save_gemma=save_gemma,
+        on_claude_login=open_claude_login,
     )
 
     def save_voice(voice: str) -> None:
@@ -317,6 +334,18 @@ def run() -> int:
     if config.voice_activation == "wake_word":
         wake = WakeWordListener(vosk_recognizer_factory(models_dir / VOSK_MODEL_DIRNAME))
         wake.captureFinished.connect(controller.handleVoiceAudio)
+
+    # Rosto em "escutando" enquanto o microfone grava, pelo botão Falar ou pela palavra "Jarbas".
+    def sync_listening() -> None:
+        controller.setListening(
+            bool(voice.listening) or (wake is not None and bool(wake.listening))
+        )
+
+    voice.listeningChanged.connect(sync_listening)
+    voice.amplitudeChanged.connect(controller.setMicLevel)
+    if wake is not None:
+        wake.listeningChanged.connect(sync_listening)
+        wake.amplitudeChanged.connect(controller.setMicLevel)
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)
     qml.rootContext().setContextProperty("settings", settings_controller)
@@ -334,6 +363,7 @@ def run() -> int:
 
     app.aboutToQuit.connect(voice.shutdown)
     app.aboutToQuit.connect(automation_scheduler.stop)
+    app.aboutToQuit.connect(observe.shutdown)
     # O agendador precisa do loop rodando: liga na primeira volta (recupera as perdidas).
     loop.call_soon(automation_scheduler.start)
     app.aboutToQuit.connect(speaker.shutdown)

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Protocol
 
 from jarbas.voice.capture import block_amplitude
+from jarbas.voice.visemes import timeline, viseme_at
 
 # Revisão fixa do repositório de vozes: o mesmo endereço sempre entrega os mesmos arquivos.
 PIPER_REVISION = "b955d4c0b44d917ff51af8cd5710545f874ccc54"
@@ -191,7 +192,9 @@ class _SoundDeviceOutput:
 def _default_loader(model: Path, config: Path) -> Any:  # Any: PiperVoice, importado tarde
     from piper_tts import PiperVoice  # importação tardia: carrega o onnxruntime
 
-    return PiperVoice.load(model, config_path=config)
+    # include_alignments: a Piper passa a dizer quanto áudio cada fonema ocupa, para o anel de
+    # voz do rosto formar cada som. Sem o pacote onnx, ela só avisa e fala normalmente.
+    return PiperVoice.load(model, config_path=config, include_alignments=True)
 
 
 class PiperBackend:
@@ -222,21 +225,39 @@ class PiperBackend:
             )
         return self._model
 
-    def speak(self, text: str, on_word: Callable[[float], None]) -> None:
+    def speak(
+        self,
+        text: str,
+        on_word: Callable[[float], None],
+        on_viseme: Callable[[str], None] | None = None,
+    ) -> None:
+        """Toca a fala. `on_word` recebe o volume de cada bloco; `on_viseme`, o formato de boca
+        do fonema que soa no meio do bloco, quando a voz informa os fonemas."""
         model = self._load()
         output: AudioOutput | None = None
+        shown = ""
         try:
-            for chunk in model.synthesize(text):
+            for chunk in model.synthesize(text, include_alignments=True):
                 pcm: bytes = chunk.audio_int16_bytes
                 if output is None:
                     output = self._output_factory(int(chunk.sample_rate))
-                block_bytes = max(2, int(chunk.sample_rate * PLAYBACK_BLOCK_SECONDS) * 2)
-                for block in _blocks(pcm, block_bytes):
+                block_samples = max(1, int(chunk.sample_rate * PLAYBACK_BLOCK_SECONDS))
+                alignments = getattr(chunk, "phoneme_alignments", None)
+                spans = timeline(alignments) if alignments else None
+                for index, block in enumerate(_blocks(pcm, block_samples * 2)):
+                    if on_viseme is not None and spans is not None:
+                        middle = index * block_samples + len(block) // 4
+                        current = viseme_at(spans, middle)
+                        if current != shown:
+                            shown = current
+                            on_viseme(current)
                     on_word(block_amplitude(block))
                     output.write(block)
         finally:
             if output is not None:
                 output.close()
+            if on_viseme is not None and shown:
+                on_viseme("")
 
 
 def _blocks(pcm: bytes, size: int) -> Iterator[bytes]:

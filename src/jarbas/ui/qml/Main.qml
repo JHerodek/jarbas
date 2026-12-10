@@ -216,15 +216,16 @@ ApplicationWindow {
                 }
 
                 // Rosto: grande no começo da conversa, compacto depois.
-                NeuralFace {
+                EnergyOrb {
                     id: face
                     objectName: "face"
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: root.chatEmpty ? Theme.s6 : 0
-                    Layout.preferredHeight: root.chatEmpty ? Math.min(240, root.height * 0.3) : 84
-                    Layout.preferredWidth: Layout.preferredHeight * 5 / 6
+                    Layout.preferredHeight: root.chatEmpty ? Math.min(260, root.height * 0.32) : 96
+                    Layout.preferredWidth: Layout.preferredHeight
                     faceState: chat.faceState
                     amplitude: chat.amplitude
+                    viseme: chat.viseme
                     lowPower: chat.lowPower
                     Behavior on Layout.preferredHeight {
                         NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic }

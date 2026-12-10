@@ -46,9 +46,11 @@ class FakeSpeechBackend:
         self.events = events
         self.spoken: list[str] = []
 
-    def speak(self, text: str, on_word: Any) -> None:
+    def speak(self, text: str, on_word: Any, on_viseme: Any = None) -> None:
         self.spoken.append(text)
         self.events.append(f"falou:{text}")
+        if on_viseme is not None:
+            on_viseme("open")  # como a Piper: o formato de boca do fonema que soa
         on_word()
 
 
@@ -188,6 +190,22 @@ def test_speech_amplitude_reaches_the_controller_for_the_face(
 
     assert WORD_AMPLITUDE in seen
     assert controller.amplitude == 0.0  # fim da fala: boca fechada
+
+
+def test_speech_mouth_shape_reaches_the_controller_for_the_face(
+    tmp_path: Path, loop: qasync.QEventLoop, qapp: Any, qtbot: QtBot
+) -> None:
+    events: list[str] = []
+    engine = FakeEngine(script=[[TextDelta("Pronto."), Done()]])
+    controller = _controller(tmp_path, engine, FakeTranscriber("oi"), FakeSpeechBackend(events))
+    seen: list[str] = []
+    controller.visemeChanged.connect(lambda: seen.append(controller.viseme))
+
+    _run(loop, controller)
+    # Fim da fala: a linha de voz volta a ficar parada, mesmo com formatos ainda na fila.
+    qtbot.waitUntil(lambda: "open" in seen and controller.viseme == "", timeout=2000)
+    qtbot.wait(50)
+    assert controller.viseme == ""
 
 
 def _confirm_flow(

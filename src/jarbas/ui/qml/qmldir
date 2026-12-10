@@ -11,7 +11,7 @@ Sidebar 1.0 Sidebar.qml
 MessageItem 1.0 MessageItem.qml
 Composer 1.0 Composer.qml
 EmptyState 1.0 EmptyState.qml
-NeuralFace 1.0 NeuralFace.qml
+EnergyOrb 1.0 EnergyOrb.qml
 WidgetPanel 1.0 WidgetPanel.qml
 AutomationsPopup 1.0 AutomationsPopup.qml
 SettingsDialog 1.0 SettingsDialog.qml

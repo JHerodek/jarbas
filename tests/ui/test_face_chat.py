@@ -1,4 +1,4 @@
-"""Rosto reagindo ao chat (AC008 de specs/features/neural-face): envio, fala, fim e erro."""
+"""Rosto reagindo ao chat e ao microfone (AC008 de specs/features/neural-face)."""
 
 import asyncio
 from collections.abc import Iterator
@@ -72,6 +72,41 @@ def test_empty_message_does_not_change_face_state(loop: qasync.QEventLoop) -> No
     loop.run_until_complete(controller.submit("   "))
 
     assert states == []
+
+
+def test_listening_shows_while_the_microphone_records() -> None:
+    controller = ChatController(FakeEngine())
+    states = _record_states(controller)
+
+    controller.setListening(True)
+    controller.setMicLevel(0.7)
+    assert controller.amplitude == pytest.approx(0.7)
+    controller.setListening(False)
+
+    assert states == ["listening", "idle"]
+    assert controller.amplitude == 0.0
+
+
+def test_listening_does_not_interrupt_a_reply() -> None:
+    controller = ChatController(FakeEngine())
+    controller._set_face_state("thinking")
+    states = _record_states(controller)
+
+    controller.setListening(True)
+    controller.setMicLevel(0.9)
+    controller.setListening(False)
+
+    assert states == []
+    assert controller.amplitude == 0.0
+
+
+def test_mic_level_is_clamped() -> None:
+    controller = ChatController(FakeEngine())
+    controller.setListening(True)
+
+    controller.setMicLevel(3.0)
+
+    assert controller.amplitude == 1.0
 
 
 def _load_screen(controller: ChatController) -> tuple[QQmlApplicationEngine, QObject]:

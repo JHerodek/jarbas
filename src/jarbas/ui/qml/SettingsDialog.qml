@@ -65,6 +65,23 @@ AppDialog {
                 font.pixelSize: Theme.fontSm + 1
                 wrapMode: Text.WordWrap
             }
+            AppButton {
+                objectName: "claudeLogin"
+                text: "Entrar no Claude"
+                compact: true
+                enabled: dialog.st !== null
+                onClicked: dialog.st.openClaudeLogin()
+            }
+        }
+        Text {
+            objectName: "claudeLoginMessage"
+            Layout.fillWidth: true
+            visible: text.length > 0
+            text: dialog.st ? dialog.st.claudeLoginMessage : ""
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSm
+            wrapMode: Text.WordWrap
         }
 
         FieldLabel { text: "Modelo do Gemini"; help: "Id do modelo na API do Google AI Studio." }

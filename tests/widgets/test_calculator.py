@@ -84,3 +84,10 @@ def test_historico_fica_so_na_sessao() -> None:
     assert widget.history == [("1 + 1", "2")]
     widget.close()
     assert widget.history == []
+
+
+@pytest.mark.parametrize("expression", ["(" * 2000 + "1" + ")" * 2000, "-" * 5000 + "1"])
+def test_aninhamento_profundo_vira_mensagem_e_nao_derruba(expression: str) -> None:
+    widget = CalculatorWidget()
+    widget.submit(expression)
+    assert widget.error_text == calculator.INVALID

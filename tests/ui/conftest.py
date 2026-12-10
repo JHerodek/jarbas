@@ -1,4 +1,4 @@
-"""Fixtures da tela do rosto: uma janela mínima que usa NeuralFace.qml de src/."""
+"""Fixtures da tela do rosto: uma janela mínima que usa EnergyOrb.qml de src/."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -15,11 +15,11 @@ import QtQuick
 import QtQuick.Window
 
 Window {
-    width: 320
-    height: 320
+    width: 460
+    height: 460
     visible: true
 
-    NeuralFace {
+    EnergyOrb {
         objectName: "face"
         anchors.fill: parent
     }
@@ -30,8 +30,6 @@ Window {
 @pytest.fixture
 def face_harness(qtbot: QtBot) -> Iterator[tuple[QQmlApplicationEngine, QObject, list[str]]]:
     """Carrega a janela de teste; devolve o motor QML, a janela e os avisos do QML."""
-    import jarbas.ui.face.item  # noqa: F401  (registra NeuralFaceItem em Jarbas.Face)
-
     qml = QQmlApplicationEngine()
     warnings: list[str] = []
     qml.warnings.connect(lambda items: warnings.extend(str(w) for w in items))

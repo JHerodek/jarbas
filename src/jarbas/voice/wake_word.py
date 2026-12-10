@@ -25,6 +25,7 @@ from jarbas.voice.capture import (
     StreamFactory,
     _default_stream_factory,
     block_amplitude,
+    close_quietly,
 )
 
 WAKE_WORD = "jarbas"
@@ -168,10 +169,12 @@ class WakeWordListener(QObject):
             self._set_error(str(exc))
             return
         self._detector = WakeWordDetector(recognizer)
+        stream: InputStream | None = None
         try:
             stream = self._stream_factory(self._on_block)
             stream.start()
-        except OSError as exc:
+        except Exception as exc:  # PortAudioError (sem microfone) não herda de OSError
+            close_quietly(stream)
             self._set_error(f"Não consegui abrir o microfone: {exc}")
             return
         self._stream = stream

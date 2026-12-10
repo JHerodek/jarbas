@@ -88,3 +88,15 @@ def test_parametro_sem_anotacao_e_rejeitado_no_registro() -> None:
 
     with pytest.raises(ValueError, match="tipo sem suporte"):
         registry.add(sem_tipo, "sem anotação")
+
+
+def test_falha_comum_da_ferramenta_vira_tool_error_sem_detalhes() -> None:
+    registry = ToolRegistry()
+
+    @registry.register("Lê um arquivo binário.")
+    def le() -> str:
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "C:/Users/fulano/segredo.bin")
+
+    with pytest.raises(ToolError) as caught:
+        registry.call("le", {})
+    assert str(caught.value) == "erro ao executar le"  # mensagem fixa: sem caminho

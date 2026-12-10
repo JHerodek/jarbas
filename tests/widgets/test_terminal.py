@@ -147,3 +147,49 @@ def test_saida_com_acentos_chega_intacta(tmp_path: Path) -> None:
     widget.close()
 
     assert any("ação" in linha for linha in widget.lines)
+
+
+class DeadSession(FakeSession):
+    """O shell saiu (ex.: `exit`): escrever no pipe falha."""
+
+    def write(self, text: str) -> None:
+        raise TerminalError("Terminal fechado.")
+
+
+def test_shell_que_saiu_vira_erro_e_libera_o_terminal(tmp_path: Path) -> None:
+    sessions: list[FakeSession] = []
+
+    def start(cwd: Path) -> FakeSession:
+        session = DeadSession([]) if not sessions else FakeSession([])
+        sessions.append(session)
+        return session
+
+    terminal = TerminalWidget([tmp_path], start_session=start)
+    terminal.open()
+    with pytest.raises(TerminalError):
+        terminal.send("dir")
+    assert sessions[0].closed
+
+    terminal.open()  # reabrir começa um shell novo
+    terminal.send("dir")
+    assert sessions[1].written == ["dir"]
+
+
+def test_powershell_session_converte_pipe_quebrado_em_terminal_error() -> None:
+    class Pipe:
+        def write(self, text: str) -> None:
+            raise BrokenPipeError
+
+        def flush(self) -> None:
+            pass
+
+    class Process:
+        stdin = Pipe()
+
+        def poll(self) -> None:
+            return None
+
+    session = PowerShellSession.__new__(PowerShellSession)
+    session._process = Process()  # type: ignore[assignment]
+    with pytest.raises(TerminalError, match="Terminal fechado"):
+        session.write("dir")
