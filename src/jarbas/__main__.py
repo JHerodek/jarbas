@@ -1,4 +1,4 @@
-"""Ponto de entrada do Jarbas: `uv run jarbas`."""
+"""Ponto de entrada do Jarbas: `uv run jarbas` abre a janela; `--version` imprime a versão."""
 
 import argparse
 from collections.abc import Sequence
@@ -22,8 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     parser.parse_args(argv)
-    print("Jarbas ainda não tem interface. Use --version para ver a versão.")
-    return 0
+    # Import tardio: a janela só carrega o Qt quando o app realmente abre.
+    from jarbas.app import run
+
+    return run()
 
 
 if __name__ == "__main__":

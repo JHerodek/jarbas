@@ -7,6 +7,8 @@ requires-python = ">=3.12"
 dependencies = [
     "claude-agent-sdk>=0.2.190",
     "platformdirs>=4.3",
+    "pyside6>=6.8",
+    "qasync>=0.28.0",
     "tomli-w>=1.1",
 ]
 
@@ -24,7 +26,6 @@ packages = ["src/jarbas"]
 dev = [
     "pytest>=8.3",
     "pytest-qt>=4.4",
-    "pyside6>=6.8",
     "ruff>=0.8",
     "mypy>=1.13",
 ]
@@ -40,6 +41,11 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.mypy]
 strict = true
 files = ["src"]
+
+[[tool.mypy.overrides]]
+# qasync não traz tipos (py.typed).
+module = ["qasync", "qasync.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

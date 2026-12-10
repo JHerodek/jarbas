@@ -12,6 +12,9 @@ def test_version_is_printed(capsys: pytest.CaptureFixture[str]) -> None:
     assert capsys.readouterr().out.strip() == f"jarbas {__version__}"
 
 
-def test_main_without_arguments_returns_zero(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main([]) == 0
-    assert "ainda não tem interface" in capsys.readouterr().out
+def test_no_arguments_opens_the_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    import jarbas.app
+
+    monkeypatch.setattr(jarbas.app, "run", lambda: 7)
+
+    assert main([]) == 7
