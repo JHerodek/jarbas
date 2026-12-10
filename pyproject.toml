@@ -11,6 +11,7 @@ dependencies = [
     "google-genai>=3.9.0",
     "httpx>=0.29.0",
     "ollama>=0.6.5",
+    "onnx>=1.17",
     "piper-tts>=1.9,<2",
     "platformdirs>=4.3",
     "pyside6>=6.8",

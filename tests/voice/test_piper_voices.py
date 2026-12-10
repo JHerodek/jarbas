@@ -121,7 +121,7 @@ class _FakeModel:
     def __init__(self) -> None:
         self.texts: list[str] = []
 
-    def synthesize(self, text: str) -> list[Any]:
+    def synthesize(self, text: str, include_alignments: bool = False) -> list[Any]:
         self.texts.append(text)
         loud = array.array("h", [8000] * 1600).tobytes()
         quiet = array.array("h", [0] * 1600).tobytes()
@@ -169,3 +169,45 @@ def test_piper_backend_plays_all_audio_and_follows_its_volume(tmp_path: Path) ->
     expected = b"".join(chunk.audio_int16_bytes for chunk in _FakeModel().synthesize(""))
     assert b"".join(outputs[0].written) == expected
     assert max(levels) > 0.5 and min(levels) == 0.0  # a boca abre no som e fecha no silêncio
+
+
+class _AlignedModel:
+    """Modelo simulado que informa os fonemas: "ma" com 0,1 s de "m" e 0,1 s de "a" a 16 kHz."""
+
+    def synthesize(self, text: str, include_alignments: bool = False) -> list[Any]:
+        assert include_alignments
+        audio = array.array("h", [8000] * 3200).tobytes()
+        alignments = [
+            SimpleNamespace(phoneme="m", num_samples=1600),
+            SimpleNamespace(phoneme="a", num_samples=1600),
+        ]
+        return [
+            SimpleNamespace(
+                sample_rate=16000, audio_int16_bytes=audio, phoneme_alignments=alignments
+            )
+        ]
+
+
+def test_piper_backend_sends_the_mouth_shape_of_each_phoneme(tmp_path: Path) -> None:
+    backend = PiperBackend(
+        tmp_path,
+        "faber",
+        loader=lambda _model, _config: _AlignedModel(),
+        output_factory=_FakeOutput,
+    )
+    shapes: list[str] = []
+
+    backend.speak("ma", lambda _level: None, shapes.append)
+
+    assert shapes == ["closed", "open", ""]  # m fecha, a abre, e a boca para no fim
+
+
+def test_piper_backend_without_phonemes_sends_no_mouth_shape(tmp_path: Path) -> None:
+    backend = PiperBackend(
+        tmp_path, "faber", loader=lambda _model, _config: _FakeModel(), output_factory=_FakeOutput
+    )
+    shapes: list[str] = []
+
+    backend.speak("oi", lambda _level: None, shapes.append)
+
+    assert shapes == []

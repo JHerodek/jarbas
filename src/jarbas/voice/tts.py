@@ -21,6 +21,8 @@ from jarbas.config import WINDOWS_VOICE
 from jarbas.voice.piper_voices import PIPER_VOICE_IDS, PiperBackend, is_downloaded, piper_voice
 
 AmplitudeCallback = Callable[[float], None]
+# Formato de boca do fonema que está soando (ver voice/visemes.py); "" ao fim da fala.
+VisemeCallback = Callable[[str], None]
 
 WORD_AMPLITUDE = 0.8  # pulso da boca em cada palavra
 FLAT_AMPLITUDE = 0.5  # boca meio aberta quando o backend não avisa as palavras
@@ -38,9 +40,14 @@ class WordCallback(Protocol):
 
 
 class SpeechBackend(Protocol):
-    """Fala um texto e chama `on_word` a cada palavra ou bloco de áudio. Bloqueia até terminar."""
+    """Fala um texto e chama `on_word` a cada palavra ou bloco de áudio. Bloqueia até terminar.
 
-    def speak(self, text: str, on_word: WordCallback) -> None: ...
+    `on_viseme` recebe o formato de boca de cada fonema, se o backend souber os fonemas.
+    """
+
+    def speak(
+        self, text: str, on_word: WordCallback, on_viseme: VisemeCallback | None = None
+    ) -> None: ...
 
 
 def _default_engine_factory() -> Any:
@@ -70,7 +77,12 @@ class Pyttsx3Backend:
         if self._on_word is not None:
             self._on_word()
 
-    def speak(self, text: str, on_word: Callable[[], None]) -> None:
+    def speak(
+        self,
+        text: str,
+        on_word: Callable[[], None],
+        on_viseme: VisemeCallback | None = None,  # a voz do Windows não informa fonemas
+    ) -> None:
         engine = self._ensure_engine()
         self._on_word = on_word
         engine.say(text)
@@ -127,8 +139,10 @@ class VoiceSelector:
             return wanted, self._piper[wanted]
         return WINDOWS_VOICE, self._fallback
 
-    def speak(self, text: str, on_word: WordCallback) -> None:
-        self.resolve()[1].speak(text, on_word)
+    def speak(
+        self, text: str, on_word: WordCallback, on_viseme: VisemeCallback | None = None
+    ) -> None:
+        self.resolve()[1].speak(text, on_word, on_viseme)
 
 
 class Speaker:
@@ -141,11 +155,16 @@ class Speaker:
     ) -> None:
         self._backend: SpeechBackend = backend or Pyttsx3Backend()
         self._on_amplitude = on_amplitude
+        self._on_viseme: VisemeCallback | None = None
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="jarbas-tts")
 
     def bind_amplitude(self, callback: AmplitudeCallback) -> None:
         """Define quem recebe a amplitude. Roda na thread de fala: o receptor troca de thread."""
         self._on_amplitude = callback
+
+    def bind_viseme(self, callback: VisemeCallback) -> None:
+        """Define quem recebe o formato de boca. Roda na thread de fala, como a amplitude."""
+        self._on_viseme = callback
 
     async def say(self, text: str, voice: str | None = None) -> None:
         """Fala `text` e volta quando terminar. Não bloqueia a interface.
@@ -168,13 +187,16 @@ class Speaker:
             backend = self._backend
             if voice is not None and isinstance(backend, VoiceSelector):
                 backend = backend.resolve(voice)[1]
-            backend.speak(text, self._word)
+            backend.speak(text, self._word, self._on_viseme)
         except SpeechError:
             raise
         except Exception as exc:  # qualquer falha do backend vira SpeechError
             raise SpeechError(f"Não consegui falar a resposta: {exc}") from exc
         finally:
             self._emit(0.0)
+            # Pela mesma thread dos formatos de boca: o "fim" chega depois do último formato.
+            if self._on_viseme is not None:
+                self._on_viseme("")
 
     def _word(self, level: float = WORD_AMPLITUDE) -> None:
         self._emit(level)

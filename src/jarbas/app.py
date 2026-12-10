@@ -319,6 +319,18 @@ def run() -> int:
     if config.voice_activation == "wake_word":
         wake = WakeWordListener(vosk_recognizer_factory(models_dir / VOSK_MODEL_DIRNAME))
         wake.captureFinished.connect(controller.handleVoiceAudio)
+
+    # Rosto em "escutando" enquanto o microfone grava, pelo botão Falar ou pela palavra "Jarbas".
+    def sync_listening() -> None:
+        controller.setListening(
+            bool(voice.listening) or (wake is not None and bool(wake.listening))
+        )
+
+    voice.listeningChanged.connect(sync_listening)
+    voice.amplitudeChanged.connect(controller.setMicLevel)
+    if wake is not None:
+        wake.listeningChanged.connect(sync_listening)
+        wake.amplitudeChanged.connect(controller.setMicLevel)
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)
     qml.rootContext().setContextProperty("settings", settings_controller)

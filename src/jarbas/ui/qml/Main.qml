@@ -37,13 +37,14 @@ ApplicationWindow {
             }
         }
 
-        NeuralFace {
+        EnergyOrb {
             id: face
             objectName: "face"
             Layout.fillWidth: true
-            Layout.preferredHeight: 220
+            Layout.preferredHeight: 260
             faceState: chat.faceState
             amplitude: chat.amplitude
+            viseme: chat.viseme
             lowPower: chat.lowPower
         }
 
