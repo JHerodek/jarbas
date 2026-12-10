@@ -203,7 +203,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 
 ### F4 — Voz
 
-- [ ] **F4-T01** — Spec da voz e tabela de comandos · P0 · [PREENCHER] · deps: F1-T02
+- [x] **F4-T01** — Spec da voz e tabela de comandos · P0 · [PREENCHER] · deps: F1-T02
   - Arquivos: `specs/features/voice/spec.md` (via `/nova-spec`).
   - Fazer: fluxo de ativação, transcrição, comandos de voz (frase → ação da lista fechada), resposta falada, confirmações para ações irreversíveis.
   - Aceite: spec com critérios AC e tabela inicial de comandos.
@@ -366,6 +366,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F3-T05 | Modelo do Gemini no plano gratuito | Gemini 3.8 Flash (trocado de Gemini 4 Hydrogen pelo usuário durante F3-T07; resposta do usuário, em texto livre; não consegui consultar ai.google.dev para confirmar o id da API, que precisa ser verificado antes do uso real) |
 | 2026-12-10 | F3-T04 | Nativas após a auditoria de segurança (risco alto) | Manter as nativas com confirmação na tela (resposta do usuário). Read, Glob e Grep só dentro das pastas permitidas; Edit, Write e Bash pedem confirmação; sem pasta permitida, nenhuma nativa roda. Chave do Gemini removida do ambiente. Risco residual: Bash herda o ambiente, então ANTHROPIC_API_KEY (se usada) fica visível a ele; exceção a registrar em security.md e CLAUDE.md antes do merge |
 | 2026-12-10 | F3-T05 | Modelo e chave do Gemini, login do Claude | Tela de configurações com o id do modelo (sem padrão no código, guardado em config.toml), a chave da API (digitada, guardada no SQLite na tabela settings, por decisão do usuário) e a forma de autenticação do Claude (só mostrada). CLAUDE.md, security.md e constitution.md atualizados para permitir isso |
+| 2026-12-10 | F4-T02 | Como ativar a escuta | Ambos, com o botão como padrão (resposta do usuário: "ambos. o botão, mas posso configurar para a palavra chave jarbas"). Push-to-talk por botão/atalho é o padrão; palavra "Jarbas" é opção configurável, desligada por padrão. O detector da palavra ainda não tem tarefa no plano |
 
 ## 8. Estratégia de testes
 

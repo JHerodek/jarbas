@@ -1,0 +1,122 @@
+# Voz — spec
+
+- **Tipo:** feature
+- **Status:** rascunho
+- **Tarefas no plano:** F4-T01, F4-T02, F4-T03, F4-T04, F4-T05, F4-T06
+
+## Objetivo
+
+Permitir conversar com o Jarbas falando com ele e ouvindo a resposta, sem tirar as mãos do teclado por muito tempo. Frases simples de controle (como "que horas são") são resolvidas sem motor de IA; o resto segue ao motor ativo, com as mesmas ferramentas do chat de texto.
+
+## Escopo
+
+- **Dentro:** ativação por botão ou atalho (padrão); palavra de ativação "Jarbas" como opção configurável, desligada por padrão; captura do microfone; fala→texto local em pt-BR; texto→fala local; tabela fechada de comandos de voz; confirmação de ações irreversíveis; conversa completa por voz (falar → transcrever → responder → falar).
+- **Fora:** serviços de voz na nuvem (contraria "local e offline primeiro"); escuta contínua sem palavra de ativação; comando de voz que vira shell ou código; widgets por voz (ficam em F5-T08); clonagem de voz; reconhecimento de quem está falando.
+
+## Histórias de usuário
+
+- Como usuário, quero apertar um botão (ou atalho) e falar, para fazer uma pergunta sem digitar.
+- Como usuário, quero ouvir a resposta do Jarbas, para acompanhar sem olhar a tela.
+- Como usuário, quero dizer "Jarbas" para ativá-lo, se eu tiver ligado essa opção, para não precisar apertar nada.
+- Como usuário, quero que pedidos simples como "que horas são" sejam atendidos na hora, para não esperar o motor.
+- Como usuário, quero ser perguntado antes de qualquer ação que não dá para desfazer, para não perder dados por uma frase mal entendida.
+
+## Comportamento
+
+### Ativação
+
+- **Padrão: push-to-talk.** Segurar o botão da interface ou o atalho de teclado grava; soltar encerra a captura. O atalho é configurável e vem desligado de conflitos com o sistema.
+- **Opcional: palavra de ativação "Jarbas".** Configuração `activation = "wake_word"`, desligada por padrão. Quando ligada, o Jarbas escuta a palavra e começa a captura depois dela. O detector de palavra não está nas tarefas F4-T01 a F4-T06: precisa de tarefa própria antes de ser implementado (ver Questões em aberto).
+- Escuta contínua sem palavra não existe. Sem ativação, o microfone fica fechado.
+
+### Fluxo principal
+
+1. Usuário ativa a captura (botão, atalho ou palavra).
+2. O áudio entra em um buffer em memória, com amplitude emitida para o rosto. Nada é gravado em disco.
+3. Ao encerrar, a transcrição roda fora da thread da interface.
+4. O texto transcrito passa pela tabela de comandos de voz (seção abaixo):
+   - se a frase bate com um comando, a ferramenta correspondente roda do registro, sem motor;
+   - se não bate, o texto vai ao motor ativo como uma mensagem de chat comum.
+5. A resposta aparece no chat e é falada. Durante a fala, o rosto fica em `speaking` seguindo a amplitude.
+6. Ao terminar, o rosto volta a `idle`.
+
+Durante a captura o rosto fica em `idle`: a spec do rosto tem só três estados e não ganha um quarto para "ouvindo".
+
+### Tabela inicial de comandos de voz
+
+Lista fechada. Cada frase bate com uma ferramenta já existente no registro (`src/jarbas/tools/`). Comparação sem acento e sem maiúsculas. Frases fora da tabela vão ao motor.
+
+| Frase (exemplos) | Ferramenta | Confirmação | Resposta falada (modelo) |
+|---|---|---|---|
+| "que horas são", "me diz a hora" | `get_time` | não | "São 15h42." |
+| "abre o {app}" (só apps do mapa permitido) | `open_app` | não | "Abrindo {app}." |
+| "lista a pasta {pasta}" | `list_dir` | não | "A pasta tem {n} itens." |
+| "lê o arquivo {arquivo}" | `read_file` | não | Lê em voz alta só o início; o resto aparece no chat. |
+| "grava {texto} no arquivo {arquivo}" | `write_file` | **sim** (tela e voz) | "Confirma gravar em {arquivo}? Diga sim ou não." |
+| "roda o script {nome}" | `run_script` | **sim** (tela e voz) | "Confirma executar o script {nome}? Diga sim ou não." |
+| "sim" / "não" | — | só responde a uma confirmação pendente | "Feito." / "Cancelado." |
+
+- Pastas e apps que não estão na configuração são recusados falando: "Lamento, essa ação não está entre as que posso executar."
+- Frase com caractere de shell (`;`, `|`, `&`, crases, `$(`, `>`) não é comando: vai ao motor como texto comum, e nunca é executada.
+
+### Confirmação
+
+- Ação irreversível (gravar arquivo, executar script) só roda depois de "sim" dado na tela **ou** falado, para a confirmação pendente mais recente.
+- A confirmação pendente expira após 30 segundos ou quando o usuário faz outra pergunta.
+- "sim" sem confirmação pendente não faz nada.
+- A confirmação falada nunca serve para aprovar algo que o usuário não viu escrito na tela.
+
+### Fala de resposta
+
+- Mesma persona e tamanho de resposta de `specs/context.md`: 1 a 3 frases.
+- Erro de transcrição ou de motor é falado com uma frase curta e o que fará em seguida, sem detalhes técnicos.
+
+### Erros
+
+- Transcrição vazia ou ilegível: "Não entendi. Pode repetir?" Nenhuma ferramenta roda.
+- Microfone indisponível: mensagem no chat e botão desabilitado; o chat de texto continua.
+- Modelo de transcrição ausente: mensagem no chat dizendo onde baixar o modelo; sem download automático.
+
+## Critérios de aceite
+
+- **AC001:** a captura por push-to-talk produz um buffer de áudio e emite amplitude entre 0 e 1 com fluxo de entrada simulado — verificado por `tests/voice/test_capture.py` (F4-T02).
+- **AC002:** com `activation = "push_to_talk"` (padrão), o microfone não é aberto fora de uma ativação explícita — verificado por `tests/voice/test_capture.py` (F4-T02).
+- **AC003:** a transcrição roda fora da thread da interface, e um transcritor simulado devolve o texto ao chat — verificado por `tests/voice/test_stt.py` (F4-T03).
+- **AC004:** a transcrição com modelo ausente devolve erro com instrução de download e não tenta baixar — verificado por `tests/voice/test_stt.py` (F4-T03).
+- **AC005:** o backend de fala simulado recebe o texto da resposta e o rosto recebe amplitude de fala — verificado por `tests/voice/test_tts.py` (F4-T04).
+- **AC006:** "que horas são" aciona `get_time` sem chamar o motor — verificado por `tests/voice/test_commands.py` (F4-T05).
+- **AC007:** frase fora da tabela vai ao motor como mensagem de chat, e o motor simulado recebe exatamente o texto transcrito — verificado por `tests/voice/test_commands.py` (F4-T05).
+- **AC008:** frase com caractere de shell nunca chega a `subprocess`, `os.system` ou `eval` — verificado por `tests/voice/test_commands.py` (F4-T05), com `subprocess` substituído por espião.
+- **AC009:** "grava … no arquivo …" não grava nada sem "sim" pendente; "sim" sem pendência não faz nada; a pendência expira em 30 segundos — verificado por `tests/voice/test_commands.py` (F4-T05), com relógio simulado.
+- **AC010:** pasta ou app fora da configuração é recusado com a frase padrão de recusa, sem executar nada — verificado por `tests/voice/test_commands.py` (F4-T05).
+- **AC011:** o fluxo falar → transcrever → responder → falar acontece na ordem certa, com o rosto em `speaking` durante a fala e `idle` no fim — verificado por `tests/ui/test_voice_flow.py` (F4-T06), com captura, transcritor, motor e voz simulados.
+- **AC012:** nenhum teste padrão carrega modelo de voz real nem chama serviço externo — verificado por `uv run pytest` (a integração com Whisper real fica marcada `model`, fora do padrão, em F4-T03).
+
+## Motores e ferramentas
+
+- Comandos da tabela **não usam motor**: script antes de LLM.
+- Frases fora da tabela vão ao motor ativo (Claude, Gemini ou Gemma) e usam as **mesmas** ferramentas do registro, com as mesmas pastas permitidas e as mesmas confirmações.
+- Funciona offline: captura, fala→texto, texto→fala e a tabela de comandos não precisam de API. Conversa livre precisa de um motor; com o Gemma local, funciona offline.
+- Voz não cria ferramenta nova. Qualquer ferramenta acionada por voz está no registro fechado de F3-T01.
+
+## Segurança
+
+- **Voz nunca vira shell.** O texto transcrito só aciona as ferramentas da tabela, por nome, com argumentos validados. Nunca é passado a `subprocess`, `os.system`, `eval` ou similar.
+- **Áudio não sai do computador e não é gravado.** O buffer fica em memória e é descartado depois da transcrição. Nenhum serviço de voz na nuvem.
+- **Confirmação para ações irreversíveis**, na tela e por voz, como descrito acima.
+- **Escopo:** arquivos e scripts só dentro das pastas e da lista de scripts permitidos na configuração (regras 3 e 7 da constituição).
+- **O que nunca vai ao motor:** o áudio e o conteúdo de arquivo lido só pela tabela. Mensagens de chat comuns vão ao motor como texto, como hoje; o motor nunca recebe o histórico de voz além do chat.
+- **Transcrição no histórico:** a frase transcrita entra no histórico do chat (F1-T07), como uma mensagem digitada. Nenhum log de sistema guarda o texto transcrito.
+- **Microfone:** só aberto com ativação explícita (botão, atalho ou palavra ligada pelo usuário), com indicador visível na interface enquanto captura.
+
+## Dados
+
+- Nenhum dado novo nesta spec. O modelo de transcrição fica em `models/`, fora do git, baixado de forma explícita (F4-T03).
+- Configuração nova em `config.toml`: `activation` (`push_to_talk` ou `wake_word`, padrão `push_to_talk`), atalho de teclado, modelo de transcrição e voz de fala. Sem migração de banco.
+
+## Questões em aberto
+
+- **Detector da palavra "Jarbas":** o usuário quer a opção, desligada por padrão (decisão de F4-T02). Nenhuma tarefa de F4 a implementa; falta uma tarefa própria no plano, com a escolha do detector e um teste sem microfone real, antes de a opção funcionar.
+- **Biblioteca de fala→texto:** decidida em F4-T03 (pergunta própria no plano).
+- **Mecanismo de fala:** decidido em F4-T04 (pergunta própria no plano).
+- **Frases de confirmação e tabela final:** a tabela acima é inicial. Mudanças depois passam por esta spec antes do código.
