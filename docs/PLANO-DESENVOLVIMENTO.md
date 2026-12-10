@@ -138,7 +138,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `specs/features/neural-face/spec.md` (via `/nova-spec`).
   - Fazer: definir aparência (nós e conexões luminosos formando olhos, boca e contorno), estados `idle`, `thinking`, `speaking`, entrada de amplitude (0 a 1), número de nós no modo normal e no modo leve.
   - Aceite: spec com critérios AC numerados e seção de desempenho.
-- [ ] **F2-T02** — Componente do rosto (estático) · P0 · [PREENCHER] · deps: F2-T01, F1-T06
+- [x] **F2-T02** — Componente do rosto (estático) · P0 · [PREENCHER] · deps: F2-T01, F1-T06
   - Arquivos: `src/jarbas/ui/face/`, `src/jarbas/ui/qml/NeuralFace.qml`, `tests/ui/test_face.py`.
   - Fazer: gerar o grafo de nós a partir de pontos-guia do rosto e desenhar nós e conexões.
   - **Pergunta (F2-T02):** com que técnica desenhar o rosto? Opções: "QtQuick Shapes/Canvas (Recomendado: mais simples, sem shaders, suficiente para algumas centenas de nós)"; "ShaderEffect/OpenGL (visual mais rico e brilho real, bem mais difícil)"; "QtQuick3D (rosto em profundidade, mais pesado)".
@@ -342,7 +342,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F1-T02 | Persona do Jarbas | Mordomo formal em pt-BR, com humor e piadas discretas (resposta livre do usuário; respostas curtas de 1 a 3 frases por padrão, em `specs/context.md`) |
 | 2026-12-10 | F1-T05 | Autenticação do Claude Agent SDK | Login da assinatura do Claude Code, via SDK, sem `ANTHROPIC_API_KEY` (resposta livre do usuário: "rode em background o Claude Code via prompt e use o login de assinatura"). Risco: a página legal da Anthropic indica API key para produtos distribuídos com o SDK; conferir antes de distribuir o .exe |
 | 2026-12-10 | F1-T06 | Integração asyncio + Qt | `qasync` (resposta livre do usuário: "qasync"); PySide6 passa a ser dependência de execução |
-| 2026-12-10 | F2-T02 | Técnica para desenhar o rosto | ShaderEffect/OpenGL (resposta do usuário; a recomendada, QtQuick Shapes/Canvas, não foi escolhida) |
+| 2026-12-10 | F2-T02 | Técnica para desenhar o rosto | Primeiro: ShaderEffect/OpenGL. Revisto na mesma tarefa, porque o shader por pixel não cabe em 60 fps com 300 nós e ~700 conexões: QSGGeometry em OpenGL (resposta do usuário, recomendada) |
 | 2026-12-10 | Git | Estratégia de branches | `feat/<ID>-<slug>` empilhadas, um PR por tarefa (resposta do usuário; sobrescreve a branch única da sessão para este projeto) |
 
 ## 8. Estratégia de testes
