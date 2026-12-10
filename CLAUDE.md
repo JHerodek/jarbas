@@ -1,12 +1,12 @@
 # Jarbas
 
-Assistente pessoal em pt-BR que recebe comandos por texto ou voz e executa automações recorrentes com o Claude, como relatórios enviados por e-mail. É um app desktop para Windows, com um rosto em rede neural como interface, e usa o Gemini (API gratuita) como motor reserva quando o Claude esgota ou quando o usuário escolhe. Projeto solo, repositório **público**: `JHerodek/jarbas`.
+Assistente pessoal em pt-BR que recebe comandos por texto ou voz e executa automações recorrentes com o Claude, como relatórios enviados por e-mail. É um app desktop para Windows, com um rosto em rede neural como interface, e usa o Gemini (API gratuita) como motor reserva quando o Claude esgota ou quando o usuário escolhe, e o Gemma 4 local (pelo Ollama) como último recurso offline. Projeto solo, repositório **público**: `JHerodek/jarbas`.
 
 ## Stack
 
 - Python, com dependências e ambiente gerenciados pelo **uv** (`pyproject.toml` + `uv.lock`).
 - Interface: **PySide6 / Qt** (QML para tela e animações; lógica em Python).
-- Motor principal: **Claude Agent SDK** (Python). Motor reserva: **Gemini** via SDK `google-genai` (chave do Google AI Studio).
+- Motor principal: **Claude Agent SDK** (Python). Motor reserva: **Gemini** via SDK `google-genai` (chave do Google AI Studio). Motor local: **Gemma 4** pelo Ollama, via pacote `ollama`.
 - Persistência: SQLite local, com migrações numeradas e reversíveis.
 - Testes: pytest + pytest-qt. Estilo: Ruff. Tipos: mypy. Empacotamento: PyInstaller.
 - Sistema-alvo: **Windows** (macOS e Linux fora do escopo).
@@ -31,8 +31,8 @@ Todos **não verificados**: o código ainda não existe; a tarefa F1-T01 do plan
 src/jarbas/
   app.py          # entrada: cria a janela Qt e o loop asyncio
   ui/             # janelas, QML, rosto em rede neural (face/)
-  engines/        # interface comum, ClaudeEngine, GeminiEngine, roteador com troca automática
-  tools/          # registro único de ferramentas (lista fechada), usado pelos dois motores
+  engines/        # interface comum, ClaudeEngine, GeminiEngine, GemmaEngine, roteador com troca automática
+  tools/          # registro único de ferramentas (lista fechada), usado pelos três motores
   voice/          # fala→texto (Whisper local), texto→fala, tabela de comandos de voz
   widgets/        # relógio, calculadora, pomodoro, editor Markdown, terminal
   automations/    # automações recorrentes e agendador interno
@@ -50,7 +50,7 @@ docs/PLANO-DESENVOLVIMENTO.md
 - **Script antes de LLM:** ação determinística é código; só vai ao motor o que exige raciocínio.
 - **Voz nunca vira shell:** comando falado só aciona ações da lista fechada do registro de ferramentas.
 - **Spec antes do código:** feature, widget ou app novo começa por `/nova-spec`.
-- **Mesmas regras para os dois motores:** o Gemini tem os mesmos poderes e as mesmas restrições do Claude.
+- **Mesmas regras para todos os motores:** o Gemini e o Gemma têm os mesmos poderes e as mesmas restrições do Claude.
 - Segredos (`GEMINI_API_KEY` e outros) ficam fora do repositório: em variável de ambiente ou digitados na tela de configurações e guardados no SQLite local (tabela `settings`, fora do repositório). Nunca em código versionado, log ou mensagem ao motor.
 - Nunca toque o sistema do Windows (pasta do Windows, registro, `schtasks`): o hook bloqueia.
 - Nunca altere o banco real do usuário por comando avulso: só migração reversível no PR.
