@@ -1,0 +1,16 @@
+singleton Theme 1.0 Theme.qml
+Icon 1.0 Icon.qml
+AppButton 1.0 AppButton.qml
+IconButton 1.0 IconButton.qml
+AppTextField 1.0 AppTextField.qml
+Banner 1.0 Banner.qml
+AppDialog 1.0 AppDialog.qml
+FieldLabel 1.0 FieldLabel.qml
+SidebarItem 1.0 SidebarItem.qml
+Sidebar 1.0 Sidebar.qml
+MessageItem 1.0 MessageItem.qml
+Composer 1.0 Composer.qml
+EmptyState 1.0 EmptyState.qml
+NeuralFace 1.0 NeuralFace.qml
+WidgetPanel 1.0 WidgetPanel.qml
+AutomationsPopup 1.0 AutomationsPopup.qml
