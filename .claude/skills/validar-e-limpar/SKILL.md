@@ -32,7 +32,8 @@ Argumentos recebidos: `$ARGUMENTS`. Se vier uma categoria (`code`, `docs`, `db`,
 5. **Aplique em commits pequenos, um por categoria** (Conventional Commits, ex.: `chore(cleanup): remove unused tools`). Depois de cada commit, rode a validação. Se quebrar, reverta aquele commit com `git revert --no-edit HEAD` e reclassifique o item como `manter (quebrou: <motivo>)`.
 6. **Banco de dados:** toda remoção ou mudança vira uma nova migração numerada com `up` e `down` dentro do PR, com teste que aplica e desfaz a migração num banco temporário. Nunca rode comando avulso e nunca toque no banco real do usuário.
 7. **Valide de novo** e compare com a linha de base. Tudo que passava tem que continuar passando.
-8. **Entregue.** Marque as tarefas da fase final como `- [x]` no plano. Faça o commit, `git push -u origin chore/FV-cleanup` e abra o PR:
+8. **Bloqueie os caminhos sensíveis (FV-T07).** Depois da validação final, faça a pergunta da tarefa FV-T07 pela caixa de perguntas, acrescente as regras `Read(...)` escolhidas em `permissions.deny` do `.claude/settings.json`, atualize a linha "Caminhos sensíveis" do `CLAUDE.md`, crie o teste do critério de aceite e rode a validação de novo. Commit próprio: `chore(security): deny access to sensitive paths`.
+9. **Entregue.** Marque as tarefas da fase final como `- [x]` no plano. Faça o commit, `git push -u origin chore/FV-cleanup` e abra o PR:
    `gh api repos/JHerodek/jarbas/pulls -f title='FV: validação e limpeza' -f head='chore/FV-cleanup' -f base='<topo>' -f body='<corpo>'`
    O corpo traz: tabela do inventário (item, categoria, ação, evidência), decisões tomadas, validação antes e depois, e como aplicar a migração de banco, se houver.
 

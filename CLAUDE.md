@@ -55,7 +55,7 @@ docs/PLANO-DESENVOLVIMENTO.md
 - Nunca toque o sistema do Windows (pasta do Windows, registro, `schtasks`): o hook bloqueia.
 - Nunca altere o banco real do usuário por comando avulso: só migração reversível no PR.
 - Testes nunca chamam APIs reais nem leem dados reais do usuário.
-- Caminhos sensíveis que o Claude não deve ler: [PREENCHER].
+- Caminhos sensíveis: acesso **aberto** durante o desenvolvimento, por decisão do usuário; o bloqueio é a última tarefa do plano (FV-T07). Mesmo assim, nunca copie conteúdo de `.env` para código, log, commit ou PR.
 
 Detalhes: `.claude/rules/code-style.md`, `.claude/rules/testing.md`, `.claude/rules/security.md`.
 

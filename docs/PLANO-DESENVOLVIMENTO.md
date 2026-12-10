@@ -304,7 +304,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
-Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tarefas de F1 a F7.
+Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tarefas de F1 a F7. FV-T07 é a última tarefa do plano.
 
 - [ ] **FV-T01** — Validação inicial (linha de base) · P0 · deps: F1–F7 · Aceite: resultado de `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src` e build PyInstaller registrado no PR.
 - [ ] **FV-T02** — Código morto · P0 · deps: FV-T01 · Aceite: inventário no PR; verificação igual ou melhor que a linha de base.
@@ -312,6 +312,12 @@ Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tar
 - [ ] **FV-T04** — Dados de banco sem uso · P1 · deps: FV-T01 · Aceite: migração reversível no PR com teste de `up`/`down`; nada aplicado no banco real.
 - [ ] **FV-T05** — Organização · P2 · deps: FV-T01 · Aceite: pastas e nomes no padrão; verificação igual ou melhor que a linha de base.
 - [ ] **FV-T06** — Validação final · P0 · deps: FV-T02, FV-T03, FV-T04, FV-T05 · Aceite: tudo que passava na linha de base continua passando.
+- [ ] **FV-T07** — Negar ao Claude o acesso aos caminhos sensíveis · P0 · deps: FV-T06
+  - Contexto: durante o desenvolvimento (F1 a FV-T06) o acesso fica **aberto** por decisão do usuário. Esta é a última tarefa do plano.
+  - Arquivos: `.claude/settings.json` (`permissions.deny`), `CLAUDE.md` (linha "Caminhos sensíveis"), `.claude/rules/security.md`.
+  - Fazer: acrescentar regras `Read(...)` em `permissions.deny` para os caminhos escolhidos (regra `Read` também bloqueia `Edit` e `Write` no mesmo caminho) e trocar o `[PREENCHER]` do `CLAUDE.md` pela lista final.
+  - **Pergunta (FV-T07):** quais caminhos o Claude fica proibido de ler e editar? (seleção múltipla) Opções: "`.env*` e chaves — `./.env`, `./.env.*`, `**/*.pem`, `**/*.key` (Recomendado: o repositório é público e segredos nunca devem entrar no contexto)"; "Dados locais do Jarbas — `~/AppData/Local/Jarbas/**` e `~/AppData/Roaming/Jarbas/**` (Recomendado: banco e mapeamento de ações são dados pessoais reais; confirme o caminho real definido em F1-T03)"; "Modelos e artefatos — `./models/**`, `./build/**`, `./dist/**`, `./.venv/**` (grandes e inúteis para leitura)".
+  - Aceite: `python -m json.tool .claude/settings.json` passa; teste novo `tests/test_claude_settings.py` confere que cada caminho escolhido está em `permissions.deny`; validação igual à de FV-T06.
 
 ## 6. Sugestões fora do escopo
 
@@ -332,6 +338,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | setup | Git | Conventional Commits; branches `feat/<ID>-slug` |
 | 2026-12-10 | setup | Mapeamento de ações | Fontes: histórico do Jarbas, apps e janelas, arquivos e pastas, navegador; coleta só quando o usuário liga; eventos só locais, ao motor só resumo |
 | 2026-12-10 | setup | Banco na limpeza | Só migração reversível no PR |
+| 2026-12-10 | setup | Caminhos sensíveis | Acesso aberto durante o desenvolvimento; bloqueio só na última tarefa (FV-T07) |
 
 ## 8. Estratégia de testes
 
