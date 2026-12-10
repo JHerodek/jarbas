@@ -92,7 +92,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 
 ### F1 — Fundação
 
-- [ ] **F1-T01** — Criar o projeto Python com uv · P0 · [PREENCHER] · deps: —
+- [x] **F1-T01** — Criar o projeto Python com uv · P0 · [PREENCHER] · deps: —
   - Arquivos: `pyproject.toml`, `uv.lock`, `src/jarbas/__init__.py`, `src/jarbas/__main__.py`, `tests/test_smoke.py`.
   - Fazer: layout `src/`, Python `>=3.12`, entry point `jarbas = "jarbas.__main__:main"` com `--version`; dependências de dev: pytest, pytest-qt, ruff, mypy; configurar Ruff (lint + format), mypy (strict em `src/`) e pytest (marcadores `windows` e `model`) no `pyproject.toml`.
   - Aceite: `uv run jarbas --version` imprime a versão; verificação padrão passa.
