@@ -342,7 +342,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `src/jarbas/observe/collectors/browser.py`, `tests/observe/test_browser_collector.py`.
   - **Pergunta (F7-T06):** como coletar a navegação? Opções: "Ler uma cópia do histórico local do navegador escolhido, só do período observado, guardando só o domínio (Recomendado: sem extensão, mínimo de dados)"; "Extensão própria no navegador (mais precisa, bem mais trabalho)". Pergunte também qual navegador (Edge, Chrome ou Firefox).
   - Aceite: teste com banco de histórico sintético extrai só domínios do período observado.
-- [ ] **F7-T07** — Agregador de padrões · P0 · [PREENCHER] · deps: F7-T03
+- [x] **F7-T07** — Agregador de padrões · P0 · [PREENCHER] · deps: F7-T03
   - Arquivos: `src/jarbas/observe/aggregate.py`, `tests/observe/test_aggregate.py`.
   - Fazer: encontrar sequências repetidas, horários recorrentes e frequência por app/pasta/domínio; gerar resumo agregado.
   - Aceite: teste com eventos sintéticos confere os padrões e que o resumo não contém títulos de janela, caminhos completos nem URLs completas.

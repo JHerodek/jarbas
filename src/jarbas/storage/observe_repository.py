@@ -2,7 +2,20 @@
 
 import json
 import sqlite3
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
+
+
+@dataclass(frozen=True)
+class StoredEvent:
+    """Evento gravado, como sai do banco. `detail` é o JSON já convertido."""
+
+    source: str
+    kind: str
+    occurred_at: datetime
+    duration_s: float | None
+    detail: dict[str, Any]
 
 
 class ObserveRepository:
@@ -51,6 +64,30 @@ class ObserveRepository:
             "VALUES (?, ?, ?, ?, ?, ?)",
             (session_id, source, kind, occurred_at, duration_s, json.dumps(detail)),
         )
+
+    def events(self, since: datetime | None = None) -> list[StoredEvent]:
+        """Eventos em ordem de horário, a partir de `since` (todos, se for None)."""
+        if since is None:
+            rows = self._conn.execute(
+                "SELECT source, kind, occurred_at, duration_s, detail FROM observe_events "
+                "ORDER BY occurred_at, id"
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT source, kind, occurred_at, duration_s, detail FROM observe_events "
+                "WHERE occurred_at >= ? ORDER BY occurred_at, id",
+                (since.isoformat(),),
+            ).fetchall()
+        return [
+            StoredEvent(
+                source=str(source),
+                kind=str(kind),
+                occurred_at=datetime.fromisoformat(str(occurred)),
+                duration_s=None if duration is None else float(duration),
+                detail=json.loads(str(detail)),
+            )
+            for source, kind, occurred, duration, detail in rows
+        ]
 
     def count_events(self) -> int:
         row = self._conn.execute("SELECT COUNT(*) FROM observe_events").fetchone()
