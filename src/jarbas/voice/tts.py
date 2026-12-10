@@ -194,6 +194,9 @@ class Speaker:
             raise SpeechError(f"Não consegui falar a resposta: {exc}") from exc
         finally:
             self._emit(0.0)
+            # Pela mesma thread dos formatos de boca: o "fim" chega depois do último formato.
+            if self._on_viseme is not None:
+                self._on_viseme("")
 
     def _word(self, level: float = WORD_AMPLITUDE) -> None:
         self._emit(level)

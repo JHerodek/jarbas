@@ -24,7 +24,7 @@ def test_ac001_screen_loads_offscreen_without_qml_errors(
 
     qtbot.waitUntil(lambda: face.property("paintCount") > 2, timeout=3000)
 
-    assert face.property("particleCount") == 520
+    assert face.property("bandCount") == 8
     assert warnings == []
 
 

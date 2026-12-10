@@ -1,4 +1,4 @@
-"""Estados, cores, volume e anel de voz do rosto (AC004-AC007 e AC010 da spec neural-face)."""
+"""Estados, cores, volume e linha de voz do rosto (AC004-AC007 e AC010 da spec neural-face)."""
 
 import math
 from typing import Any

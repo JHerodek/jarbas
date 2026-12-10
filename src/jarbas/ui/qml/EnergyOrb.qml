@@ -1,8 +1,9 @@
 import QtQuick
 
-// Rosto do Jarbas: esfera de energia feita de partículas, com núcleo brilhante, anéis em órbita
-// e um anel de voz no centro que muda de forma com cada som da fala. Só recebe estado, volume,
-// formato de boca e modo leve; não conhece motores nem voz.
+// Rosto do Jarbas: esfera de energia fluida (contorno que ondula, correntes de luz por dentro e
+// núcleo brilhante) com uma linha de voz no centro: difusa e larga nas bordas, forte e fina no
+// meio, que ondula com cada som da fala. Só recebe estado, volume, formato de boca e modo leve;
+// não conhece motores nem voz.
 //   faceState: "idle" (repouso), "listening" (escutando), "thinking" (pensando), "speaking" (falando)
 //   amplitude: volume de 0 a 1 (a voz do Jarbas ao falar; a do microfone ao escutar)
 //   viseme: formato de boca do fonema que soa (voice/visemes.py); vazio quando não há fonemas
@@ -16,7 +17,8 @@ Item {
 
     // 60 quadros por segundo no modo normal; 30 no modo leve (spec: Desempenho).
     readonly property int frameIntervalMs: lowPower ? 33 : 16
-    readonly property int particleCount: lowPower ? 260 : 520
+    // Correntes de luz dentro da esfera.
+    readonly property int bandCount: lowPower ? 4 : 8
     readonly property alias paintCount: canvas.paintCount
 
     // Estado desconhecido aparece como repouso, sem erro.
@@ -28,14 +30,14 @@ Item {
     property real smoothLevel: shownState === "speaking" || shownState === "listening" ? level : 0
     Behavior on smoothLevel { NumberAnimation { duration: 90 } }
 
-    // Formato do anel de voz para cada som: abertura (0 a 1) e largura relativa.
+    // Formato da linha de voz para cada som: abertura da onda (0 a 1) e comprimento relativo.
     readonly property var visemeShapes: ({
         "rest": [0.06, 1.0], "open": [1.0, 1.0], "wide": [0.42, 1.35], "round": [0.75, 0.6],
         "closed": [0.0, 1.08], "teeth": [0.2, 1.15], "narrow": [0.3, 0.9]
     })
     readonly property bool hasViseme: shownState === "speaking" && visemeShapes[viseme] !== undefined
-    // Abertura do anel (0 a 1): ao falar segue o som (ou só o volume, sem fonemas);
-    // ao escutar, abre pouco; parado nos outros estados.
+    // Abertura da linha de voz (0 a 1): ao falar segue o som (ou só o volume, sem fonemas);
+    // ao escutar, abre pouco; parada nos outros estados.
     readonly property real mouthLevel: shownState === "speaking"
         ? (hasViseme ? visemeShapes[viseme][0] * (0.6 + 0.4 * smoothLevel) : smoothLevel)
         : shownState === "listening" ? 0.25 * smoothLevel : 0
@@ -63,7 +65,7 @@ Item {
         onTriggered: {
             var dt = interval / 1000
             canvas.tempo += dt
-            // Giro da esfera: rápido ao pensar, um pouco mais vivo ao falar.
+            // Velocidade das correntes: rápida ao pensar, mais viva ao falar.
             var giro = orb.shownState === "thinking" ? 1.6
                 : orb.shownState === "speaking" ? 0.55 : orb.shownState === "listening" ? 0.4 : 0.25
             canvas.giro += giro * dt
@@ -79,44 +81,26 @@ Item {
         property real tempo: 0.0
         property real giro: 0.0
         property int paintCount: 0
-        // Pontos da esfera (espiral de Fibonacci: espalhados por igual), recalculados só quando
-        // o número de partículas muda.
-        property var pontos: esfera(orb.particleCount)
-
-        function esfera(n) {
-            var out = []
-            var ouro = Math.PI * (3 - Math.sqrt(5))
-            for (var i = 0; i < n; i++) {
-                var y = 1 - (i + 0.5) / n * 2
-                var r = Math.sqrt(1 - y * y)
-                var a = ouro * i
-                out.push([Math.cos(a) * r, y, Math.sin(a) * r])
-            }
-            return out
-        }
 
         function rgba(c, a) {
             return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + ","
                 + Math.round(c.b * 255) + "," + a + ")"
         }
 
-        // Anel em órbita: elipse inclinada que gira; `frente` desenha só a metade da frente.
-        function orbita(ctx, cx, cy, raio, incl, fase, cor, alfa, frente) {
+        // Contorno da esfera: um círculo que só ondula de leve com a voz, como um líquido.
+        function contorno(ctx, cx, cy, R, nivel) {
+            var t = tempo
+            var agita = 0.004 + 0.022 * nivel
             ctx.beginPath()
-            var primeiro = true
-            for (var i = 0; i <= 72; i++) {
-                var t = i / 72 * Math.PI * 2
-                var x = Math.cos(t), z = Math.sin(t)
-                var y = z * Math.sin(incl)
-                z = z * Math.cos(incl)
-                var xr = x * Math.cos(fase) - y * Math.sin(fase)
-                var yr = x * Math.sin(fase) + y * Math.cos(fase)
-                if ((z > 0) !== frente) { primeiro = true; continue }
-                if (primeiro) { ctx.moveTo(cx + xr * raio, cy + yr * raio); primeiro = false }
-                else ctx.lineTo(cx + xr * raio, cy + yr * raio)
+            for (var i = 0; i <= 96; i++) {
+                var a = i / 96 * Math.PI * 2
+                var r = R * (1 + agita * (Math.sin(3 * a + t * 1.3) * 0.6
+                    + Math.sin(5 * a - t * 1.7 + 1.1) * 0.3 + Math.sin(2 * a + t * 0.7 + 2.3) * 0.4))
+                var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r
+                if (i === 0) ctx.moveTo(x, y)
+                else ctx.lineTo(x, y)
             }
-            ctx.strokeStyle = rgba(cor, alfa)
-            ctx.stroke()
+            ctx.closePath()
         }
 
         onPaint: {
@@ -129,182 +113,146 @@ Item {
             var nivel = orb.smoothLevel
             var leve = orb.lowPower
             var cx = width / 2, cy = height / 2
-            var R = Math.min(width, height) * 0.3
-            var t = tempo
+            var R = Math.min(width, height) * 0.34
             var i
 
             // 1. Halo de energia atrás da esfera (fica de fora no modo leve).
             if (!leve) {
-                var halo = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.9)
-                halo.addColorStop(0, rgba(cor, (0.28 + 0.25 * nivel).toFixed(3)))
-                halo.addColorStop(0.55, rgba(cor, 0.06))
+                var halo = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.8)
+                halo.addColorStop(0, rgba(cor, (0.22 + 0.2 * nivel).toFixed(3)))
                 halo.addColorStop(1, rgba(cor, 0))
                 ctx.fillStyle = halo
                 ctx.fillRect(0, 0, width, height)
             }
 
-            // 2. Metade de trás dos anéis em órbita.
-            var orbitas = [[1.38, 1.15, giro * 0.7], [1.52, 1.35, -giro * 0.5 + 1.2],
-                           [1.25, 0.9, giro * 1.1 + 2.4]]
-            ctx.lineWidth = Math.max(0.8, R / 140)
-            for (i = 0; i < orbitas.length; i++)
-                orbita(ctx, cx, cy, R * orbitas[i][0], orbitas[i][1], orbitas[i][2], cor, 0.12, false)
-
-            // 3. Núcleo: pulsa devagar e cresce com a voz.
-            var pulso = 0.5 + 0.5 * Math.sin(t * (estado === "thinking" ? 5 : 1.6))
-            var rn = R * (0.5 + 0.08 * pulso + 0.3 * nivel)
-            var nucleo = ctx.createRadialGradient(cx, cy, 0, cx, cy, rn)
-            nucleo.addColorStop(0, "rgba(255,255,255,0.95)")
-            nucleo.addColorStop(0.25, rgba(cor, 0.75))
-            nucleo.addColorStop(1, rgba(cor, 0))
-            ctx.fillStyle = nucleo
-            ctx.beginPath()
-            ctx.arc(cx, cy, rn, 0, Math.PI * 2)
+            // 2. Corpo da esfera: luz vinda de cima à esquerda, cor plena no meio e quase escuro
+            // na borda, para dar volume.
+            var lx = cx - R * 0.35, ly = cy - R * 0.4
+            contorno(ctx, cx, cy, R, nivel)
+            var corpo = ctx.createRadialGradient(lx, ly, R * 0.05, cx, cy, R * 1.02)
+            corpo.addColorStop(0, rgba(cor, 0.75))
+            corpo.addColorStop(0.5, rgba(cor, 0.38))
+            corpo.addColorStop(0.85, rgba(cor, 0.14))
+            corpo.addColorStop(1, rgba(cor, 0.06))
+            ctx.fillStyle = corpo
             ctx.fill()
 
-            // Malha da esfera: meridianos e paralelos que giram junto, mais fortes na frente.
-            var cosG0 = Math.cos(giro), sinG0 = Math.sin(giro)
-            var cI = Math.cos(0.35), sI = Math.sin(0.35)
-            function projeta(px, py, pz) {
-                var x = px * cosG0 + pz * sinG0
-                var z = -px * sinG0 + pz * cosG0
-                return [x, py * cI - z * sI, py * sI + z * cI]
-            }
-            for (var frente = 0; frente < 2; frente++) {
+            // 3. Correntes de luz: faixas largas e suaves que fluem por dentro da esfera.
+            ctx.save()
+            contorno(ctx, cx, cy, R, nivel)
+            ctx.clip()
+            ctx.globalCompositeOperation = "lighter"
+            var n = orb.bandCount
+            for (var b = 0; b < n; b++) {
+                var fase = giro * (1 + b * 0.17) + b * 1.9
+                var base = -0.85 + 1.7 * (b + 0.5) / n
+                var amp = 0.18 + 0.12 * Math.sin(b * 2.3) + 0.25 * nivel
                 ctx.beginPath()
-                for (var mer = 0; mer < 8; mer++) {
-                    var lon = mer / 8 * Math.PI
-                    var aberto = false
-                    for (var s = 0; s <= 48; s++) {
-                        var lat = s / 48 * Math.PI * 2
-                        var q = projeta(Math.cos(lon) * Math.cos(lat), Math.sin(lat), Math.sin(lon) * Math.cos(lat))
-                        if ((q[2] > 0) !== (frente === 1)) { aberto = false; continue }
-                        if (!aberto) { ctx.moveTo(cx + q[0] * R, cy - q[1] * R); aberto = true }
-                        else ctx.lineTo(cx + q[0] * R, cy - q[1] * R)
-                    }
+                for (i = 0; i <= 40; i++) {
+                    var u = -1.1 + 2.2 * i / 40
+                    var v = base + amp * Math.sin(u * 2.4 + fase) * Math.cos(u * 1.1 - fase * 0.6)
+                    // Curvatura da esfera: as correntes se curvam como paralelos de um globo.
+                    var curva = Math.sqrt(Math.max(0, 1 - u * u * 0.8))
+                    var px = cx + u * R, py = cy + v * R * curva + R * 0.12 * (1 - curva)
+                    if (i === 0) ctx.moveTo(px, py)
+                    else ctx.lineTo(px, py)
                 }
-                for (var par = 1; par < 6; par++) {
-                    var la = -Math.PI / 2 + par / 6 * Math.PI
-                    aberto = false
-                    for (s = 0; s <= 48; s++) {
-                        var lo = s / 48 * Math.PI * 2
-                        q = projeta(Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo))
-                        if ((q[2] > 0) !== (frente === 1)) { aberto = false; continue }
-                        if (!aberto) { ctx.moveTo(cx + q[0] * R, cy - q[1] * R); aberto = true }
-                        else ctx.lineTo(cx + q[0] * R, cy - q[1] * R)
-                    }
+                var largura = R * (0.10 + 0.08 * Math.sin(fase * 0.8 + b))
+                var passadas = leve ? [[1.0, 0.10]] : [[1.6, 0.05], [0.8, 0.08], [0.25, 0.14]]
+                for (var k = 0; k < passadas.length; k++) {
+                    ctx.lineWidth = Math.max(1, largura * passadas[k][0])
+                    ctx.strokeStyle = rgba(cor, passadas[k][1])
+                    ctx.stroke()
                 }
-                ctx.lineWidth = Math.max(0.6, R / 200)
-                ctx.strokeStyle = rgba(cor, frente === 1 ? 0.22 : 0.08)
-                ctx.stroke()
             }
+            // Núcleo: luz branca no meio, que pulsa e cresce com a voz.
+            var pulso = 0.5 + 0.5 * Math.sin(tempo * (estado === "thinking" ? 5 : 1.6))
+            var rn = R * (0.45 + 0.08 * pulso + 0.3 * nivel)
+            var nucleo = ctx.createRadialGradient(cx, cy, 0, cx, cy, rn)
+            nucleo.addColorStop(0, "rgba(255,255,255,0.55)")
+            nucleo.addColorStop(0.35, rgba(cor, 0.35))
+            nucleo.addColorStop(1, rgba(cor, 0))
+            ctx.fillStyle = nucleo
+            ctx.fillRect(cx - rn, cy - rn, rn * 2, rn * 2)
+            // Sombra: escurece a borda por cima das correntes, para a esfera ter volume.
+            var sombra = ctx.createRadialGradient(lx, ly, R * 0.3, cx, cy, R * 1.05)
+            sombra.addColorStop(0, "rgba(0,0,0,0)")
+            sombra.addColorStop(0.7, "rgba(0,0,0,0.15)")
+            sombra.addColorStop(1, "rgba(0,0,0,0.6)")
+            ctx.globalCompositeOperation = "source-over"
+            ctx.fillStyle = sombra
+            ctx.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4)
+            // Brilho de borda suave (sem linha): luz que atravessa a superfície perto da borda.
+            ctx.globalCompositeOperation = "lighter"
+            var aro = ctx.createRadialGradient(cx, cy, R * 0.78, cx, cy, R * 1.02)
+            aro.addColorStop(0, rgba(cor, 0))
+            aro.addColorStop(0.8, rgba(cor, 0.16))
+            aro.addColorStop(1, rgba(cor, 0))
+            ctx.fillStyle = aro
+            ctx.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4)
+            // Reflexo da luz em cima à esquerda.
+            var reflexo = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 0.45)
+            reflexo.addColorStop(0, "rgba(255,255,255,0.35)")
+            reflexo.addColorStop(1, "rgba(255,255,255,0)")
+            ctx.fillStyle = reflexo
+            ctx.fillRect(lx - R * 0.5, ly - R * 0.5, R, R)
+            ctx.restore()
 
-            // 4. Partículas da esfera: giram, ondulam com a energia e brilham mais na frente.
-            var cosG = Math.cos(giro), sinG = Math.sin(giro)
-            var incl = 0.35, cosI = Math.cos(incl), sinI = Math.sin(incl)
-            var onda = estado === "thinking" ? 0.07 : 0.035
-            var voz = estado === "listening" ? -0.10 * nivel : 0.16 * nivel
-            var camadas = [[], [], []]
-            for (i = 0; i < pontos.length; i++) {
-                var p = pontos[i]
-                var x = p[0] * cosG + p[2] * sinG
-                var z = -p[0] * sinG + p[2] * cosG
-                var y = p[1] * cosI - z * sinI
-                z = p[1] * sinI + z * cosI
-                // Ondulação: duas ondas que percorrem a superfície; a voz empurra para fora
-                // (ou puxa para dentro, ao escutar).
-                var d = onda * Math.sin(3 * p[1] * Math.PI + t * 2.2) * Math.cos(2 * Math.atan2(p[2], p[0]) - t * 1.3)
-                    + voz * (0.5 + 0.5 * Math.sin(6 * p[1] + t * 9))
-                var r = R * (1 + d)
-                camadas[z < -0.3 ? 0 : z < 0.35 ? 1 : 2].push([cx + x * r, cy - y * r])
-            }
-            var tamanhos = [0.55, 0.85, 1.25]
-            var alfas = [0.25, 0.55, 0.95]
-            var base = Math.max(0.8, R / 95)
-            for (var c = 0; c < 3; c++) {
-                var lista = camadas[c]
-                var tam = base * tamanhos[c] * (1 + 0.35 * nivel)
-                if (!leve && c === 2) {
-                    // Brilho em volta das partículas da frente.
-                    ctx.beginPath()
-                    for (i = 0; i < lista.length; i++) {
-                        ctx.moveTo(lista[i][0] + tam * 3, lista[i][1])
-                        ctx.arc(lista[i][0], lista[i][1], tam * 3, 0, Math.PI * 2)
-                    }
-                    ctx.fillStyle = rgba(cor, 0.12)
-                    ctx.fill()
-                }
-                ctx.beginPath()
-                for (i = 0; i < lista.length; i++) {
-                    ctx.moveTo(lista[i][0] + tam, lista[i][1])
-                    ctx.arc(lista[i][0], lista[i][1], tam, 0, Math.PI * 2)
-                }
-                ctx.fillStyle = c === 2 ? "rgba(255,255,255," + alfas[c] + ")" : rgba(cor, alfas[c])
-                ctx.fill()
-            }
-
-            // 5. Metade da frente dos anéis, com uma faísca correndo em cada um.
-            ctx.lineWidth = Math.max(0.8, R / 120)
-            for (i = 0; i < orbitas.length; i++)
-                orbita(ctx, cx, cy, R * orbitas[i][0], orbitas[i][1], orbitas[i][2], cor, 0.35, true)
-            ctx.fillStyle = "rgba(255,255,255,0.9)"
-            for (i = 0; i < orbitas.length; i++) {
-                var ta = t * (estado === "thinking" ? 2.4 : 0.9) * (i % 2 ? -1 : 1) + i * 2.1
-                var ox = Math.cos(ta), oz = Math.sin(ta)
-                var oy = oz * Math.sin(orbitas[i][1])
-                if (oz * Math.cos(orbitas[i][1]) <= 0) continue
-                var f = orbitas[i][2], rr = R * orbitas[i][0]
-                ctx.beginPath()
-                ctx.arc(cx + (ox * Math.cos(f) - oy * Math.sin(f)) * rr,
-                        cy + (ox * Math.sin(f) + oy * Math.cos(f)) * rr, base * 1.8, 0, Math.PI * 2)
-                ctx.fill()
-            }
-
-            // 6. Anel de voz no centro.
-            anelDeVoz(ctx, cx, cy, R, cor, estado, nivel, leve)
+            // 5. Linha de voz no centro.
+            linhaDeVoz(ctx, cx, cy, R, cor, estado, nivel, leve)
         }
 
-        // O anel de voz muda de forma com cada som ao falar (abre em A, arredonda em O e U,
-        // estica em E e I, fecha em M, B e P); ao escutar, vira uma onda que segue o microfone;
-        // em repouso e pensando, é uma linha fina que respira.
-        function anelDeVoz(ctx, cx, cy, R, cor, estado, nivel, leve) {
-            var largura = R * 0.42 * orb.ringWidth
-            var abertura = R * (0.025 + 0.34 * orb.ringOpen)
-            var pontosAnel = []
-            var n = 64
-            for (var i = 0; i <= n; i++) {
-                var a = i / n * Math.PI * 2
-                var x = Math.cos(a), y = Math.sin(a)
-                var px = cx + x * largura
-                // Lábio de baixo abre um pouco mais que o de cima.
-                var py = cy - y * abertura * (y > 0 ? 0.8 : 1.15)
-                if (estado === "listening") {
-                    var onda = Math.sin(x * 9 + tempo * 14) * R * 0.09 * nivel * (1 - x * x)
-                    py += onda * (y > 0 ? 1 : -1) * 0.5 + Math.sin(x * 5 - tempo * 6) * R * 0.02 * nivel
-                } else if (estado !== "speaking") {
-                    py -= y * R * 0.01 * Math.sin(tempo * 1.8)
+        // Linha de voz: difusa e larga nas bordas, fina e forte no meio. Ao falar, ondula no
+        // meio conforme cada som (alta em A, curta em O e U, longa em E e I, reta em M, B e P);
+        // ao escutar, segue o microfone; em repouso e pensando, respira devagar.
+        function linhaDeVoz(ctx, cx, cy, R, cor, estado, nivel, leve) {
+            var L = R * 1.0 * Math.min(1.2, orb.ringWidth)
+            var onda = R * (0.01 + 0.30 * orb.ringOpen)
+            var freq = estado === "listening" ? 9 : 6
+            var vel = estado === "listening" ? 14 : estado === "speaking" ? 18 : 2
+            var passos = 80
+            // Centro da linha em cada ponto: a onda é mais alta no meio e some nas pontas.
+            var meio = []
+            for (var i = 0; i <= passos; i++) {
+                var u = -1 + 2 * i / passos
+                var env = Math.pow(1 - u * u, 1.6)
+                var y = Math.sin(u * freq + tempo * vel) * onda * env
+                if (estado !== "speaking" && estado !== "listening")
+                    y += Math.sin(u * 3 + tempo * 1.5) * R * 0.012 * env
+                meio.push([cx + u * L, cy + y, Math.abs(u)])
+            }
+            // Camadas da mais larga e difusa à mais fina e forte: a espessura cresce para as
+            // bordas (expoente) e a luz fica concentrada no meio (gradiente horizontal).
+            ctx.save()
+            ctx.globalCompositeOperation = "lighter"
+            var camadas = leve
+                ? [[0.16, 0.014, 0.35], [0.0, 0.007, 1.0]]
+                : [[0.34, 0.03, 0.20], [0.20, 0.018, 0.32], [0.09, 0.009, 0.6], [0.0, 0.005, 1.0]]
+            for (var c = 0; c < camadas.length; c++) {
+                var borda = R * camadas[c][0], centro = R * camadas[c][1] + 0.6
+                ctx.beginPath()
+                for (i = 0; i <= passos; i++) {
+                    var h = centro + (borda - centro) * Math.pow(meio[i][2], 1.4)
+                    if (i === 0) ctx.moveTo(meio[i][0], meio[i][1] - h)
+                    else ctx.lineTo(meio[i][0], meio[i][1] - h)
                 }
-                pontosAnel.push([px, py])
-            }
-            var passadas = leve ? [[2.2, 0.9]] : [[9, 0.12], [4.5, 0.3], [2.2, 0.9]]
-            for (var k = 0; k < passadas.length; k++) {
-                ctx.beginPath()
-                ctx.moveTo(pontosAnel[0][0], pontosAnel[0][1])
-                for (i = 1; i < pontosAnel.length; i++) ctx.lineTo(pontosAnel[i][0], pontosAnel[i][1])
+                for (i = passos; i >= 0; i--) {
+                    h = centro + (borda - centro) * Math.pow(meio[i][2], 1.4)
+                    ctx.lineTo(meio[i][0], meio[i][1] + h)
+                }
                 ctx.closePath()
-                ctx.lineWidth = passadas[k][0] * Math.max(0.6, R / 140)
-                ctx.strokeStyle = k === passadas.length - 1 ? "rgba(255,255,255,0.95)"
-                    : rgba(cor, passadas[k][1])
-                ctx.stroke()
-            }
-            if (orb.ringOpen > 0.05) {
-                ctx.fillStyle = rgba(cor, (0.15 + 0.3 * orb.ringOpen).toFixed(3))
-                ctx.beginPath()
-                ctx.moveTo(pontosAnel[0][0], pontosAnel[0][1])
-                for (i = 1; i < pontosAnel.length; i++) ctx.lineTo(pontosAnel[i][0], pontosAnel[i][1])
-                ctx.closePath()
+                var grad = ctx.createLinearGradient(cx - L, cy, cx + L, cy)
+                var forte = camadas[c][2]
+                var ultima = c === camadas.length - 1
+                grad.addColorStop(0, rgba(cor, 0))
+                grad.addColorStop(0.12, rgba(cor, (forte * 0.45).toFixed(3)))
+                grad.addColorStop(0.5, ultima ? "rgba(255,255,255," + forte + ")" : rgba(cor, forte))
+                grad.addColorStop(0.88, rgba(cor, (forte * 0.45).toFixed(3)))
+                grad.addColorStop(1, rgba(cor, 0))
+                ctx.fillStyle = grad
                 ctx.fill()
             }
+            ctx.restore()
         }
     }
 }

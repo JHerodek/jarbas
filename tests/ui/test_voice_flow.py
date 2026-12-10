@@ -202,9 +202,10 @@ def test_speech_mouth_shape_reaches_the_controller_for_the_face(
     controller.visemeChanged.connect(lambda: seen.append(controller.viseme))
 
     _run(loop, controller)
-    qtbot.waitUntil(lambda: "open" in seen, timeout=2000)
-
-    assert controller.viseme == ""  # fim da fala: anel de voz parado
+    # Fim da fala: a linha de voz volta a ficar parada, mesmo com formatos ainda na fila.
+    qtbot.waitUntil(lambda: "open" in seen and controller.viseme == "", timeout=2000)
+    qtbot.wait(50)
+    assert controller.viseme == ""
 
 
 def _confirm_flow(

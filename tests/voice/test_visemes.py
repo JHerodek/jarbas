@@ -1,4 +1,4 @@
-"""Formato de boca por fonema da Piper (anel de voz do rosto)."""
+"""Formato de boca por fonema da Piper (linha de voz do rosto)."""
 
 from dataclasses import dataclass
 

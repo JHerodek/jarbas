@@ -11,10 +11,10 @@ def test_ac002_low_power_lowers_frame_rate(
     face = root.findChild(QObject, "face")
     assert face is not None
     normal_interval = face.property("frameIntervalMs")
-    normal_particles = face.property("particleCount")
+    normal_bands = face.property("bandCount")
 
     face.setProperty("lowPower", True)
 
     assert face.property("frameIntervalMs") > normal_interval
-    assert face.property("particleCount") < normal_particles
+    assert face.property("bandCount") < normal_bands
     assert warnings == []

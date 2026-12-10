@@ -1,4 +1,4 @@
-"""Formato da boca (visema) para cada fonema da voz Piper, para o anel de voz do rosto.
+"""Formato da boca (visema) para cada fonema da voz Piper, para a linha de voz do rosto.
 
 A Piper informa quantas amostras de áudio cada fonema ocupa (alinhamento). Aqui cada fonema
 em IPA vira um de poucos formatos de boca, e o alinhamento vira uma linha do tempo que diz qual
