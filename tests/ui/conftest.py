@@ -1,9 +1,12 @@
 """Fixtures da tela do rosto: uma janela mínima que usa NeuralFace.qml de src/."""
 
+import asyncio
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
+import qasync
 from PySide6.QtCore import QObject, QUrl
 from PySide6.QtQml import QQmlApplicationEngine
 from pytestqt.qtbot import QtBot
@@ -40,3 +43,13 @@ def face_harness(qtbot: QtBot) -> Iterator[tuple[QQmlApplicationEngine, QObject,
     assert roots, "a janela de teste do rosto não carregou"
     yield qml, roots[0], warnings
     qml.deleteLater()
+
+
+@pytest.fixture
+def loop(qapp: Any) -> Iterator[qasync.QEventLoop]:
+    """Loop asyncio integrado ao Qt, para rodar o envio do chat nos testes."""
+    loop = qasync.QEventLoop(qapp)
+    asyncio.set_event_loop(loop)
+    yield loop
+    asyncio.set_event_loop(None)
+    loop.close()

@@ -147,7 +147,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/ui/face/`, `src/jarbas/ui/qml/NeuralFace.qml`, `tests/ui/test_face_states.py`.
   - Fazer: `idle` (pulso lento), `thinking` (ondas pelas conexões), `speaking` (abertura da boca segue a amplitude).
   - Aceite: teste muda estado e amplitude e confere as propriedades dos nós da boca.
-- [ ] **F2-T04** — Rosto reagindo ao chat · P1 · [PREENCHER] · deps: F2-T03
+- [x] **F2-T04** — Rosto reagindo ao chat · P1 · [PREENCHER] · deps: F2-T03
   - Arquivos: `src/jarbas/ui/main_window.py`, `tests/ui/test_face_chat.py`.
   - Fazer: enviar mensagem → `thinking`; resposta chegando → `speaking`; fim → `idle`.
   - Aceite: teste pytest-qt com `FakeEngine` verifica a sequência de estados.
