@@ -25,7 +25,7 @@ Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam ol
 ### Aparência
 
 - O rosto é um grafo de **nós** (pontos luminosos) ligados por **conexões** (linhas de brilho suave).
-- Os nós são gerados a partir de **pontos-guia** fixos do rosto: contorno, dois olhos, sobrancelhas e boca. Os pontos-guia definem a forma; os nós preenchem o contorno e as áreas internas.
+- O rosto é uma **malha triangulada de uma cabeça** (referência visual fornecida pelo usuário): silhueta com orelhas, sobrancelhas duplas, olhos com íris e pupila, nariz e lábios. Esses **pontos-guia** são desenhados à mão e definem a forma; os demais nós preenchem o interior numa grade hexagonal levemente deslocada, longe dos traços, e as conexões vêm de uma triangulação de Delaunay mais as linhas dos próprios traços.
 - A geração é determinística: a mesma configuração sempre produz a mesma disposição de nós.
 - Cores em tons de azul-ciano sobre fundo escuro. Brilho é desenhado no shader, não com sombras de Qt.
 
@@ -72,9 +72,9 @@ Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam ol
 
 ## Desempenho
 
-- **Modo normal:** até **300 nós** e **60 quadros por segundo** alvo.
-- **Modo leve (`low_power = true`):** até **120 nós** e **30 quadros por segundo** alvo.
-- O desenho usa `ShaderEffect` com OpenGL (decisão do usuário em F2-T02). Os nós e as conexões vão para o shader como dados de vértice ou textura, não como um objeto Qt por nó.
+- **Modo normal:** até **500 nós** (hoje 344) e **60 quadros por segundo** alvo.
+- **Modo leve (`low_power = true`):** até **160 nós** (hoje 117, sem os traços de detalhe e com a grade mais espaçada) e **30 quadros por segundo** alvo.
+- O desenho usa `QQuickPaintedItem` com `QPainter` (equivalente ao `canvas` 2D), em poucos lotes por quadro: conexões agrupadas por nível de brilho (`drawLines`) e nós como sprite pré-renderizado (núcleo + halo); sem um objeto Qt por nó. `ShaderEffect` foi descartado (custo por pixel) e `QSGGeometry` também (no PySide6 os nós de cena criados em Python são apagados pelo Qt e o rosto sumia). Medido: cerca de 13 ms por quadro no modo normal e 6 ms no leve, em CPU de teste.
 - Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e amplitude por propriedade.
 - Em `idle` e `thinking`, o rosto não redesenha a cada quadro se nada mudou visualmente.
 - Teste de desempenho automatizado não é exigido; a verificação é manual no Windows, registrada no PR quando a tarefa de desenho for entregue.
@@ -96,5 +96,5 @@ Nenhum dado novo. Nenhuma migração.
 
 ## Questões em aberto
 
-- Valores finais de nós e quadros por segundo — opções: os números desta spec (recomendados, porque são o teto do modo normal e do leve) ou ajuste após medir no Windows. Decidido por ora: os números desta spec, ajustáveis depois por nova decisão.
+- Valores finais de nós e quadros por segundo — o usuário pediu o visual da imagem de referência (malha densa), então os tetos subiram para 500 nós (normal) e 160 (leve). Conferir os quadros por segundo no Windows; ajustável depois por nova decisão.
 - Nenhuma outra questão aberta nesta spec.
