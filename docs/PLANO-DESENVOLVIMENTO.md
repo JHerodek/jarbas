@@ -325,28 +325,28 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Fazer: observação só quando o usuário liga ("Jarbas, observe minha semana") e até desligar; indicador sempre visível; fontes (histórico do Jarbas, apps e janelas, arquivos e pastas, navegador); eventos brutos só no SQLite local; ao motor só resumo agregado, sem títulos de janela, caminhos completos ou URLs completas; botão "apagar tudo".
   - **Pergunta (F7-T01):** por quanto tempo guardar os eventos brutos? Opções: "30 dias, com botão apagar tudo (Recomendado: permite comparar semanas sem acumular indefinidamente)"; "Apagar ao gerar o resumo (máxima privacidade, sem comparação entre semanas)"; "Até o usuário apagar".
   - Aceite: spec com critérios AC e seção de privacidade.
-- [ ] **F7-T02** — Sessão de observação · P0 · [PREENCHER] · deps: F7-T01, F1-T07, F1-T06
+- [x] **F7-T02** — Sessão de observação · P0 · [PREENCHER] · deps: F7-T01, F1-T07, F1-T06
   - Arquivos: `src/jarbas/observe/session.py`, nova migração (`observe_events`), `src/jarbas/ui/`, `tests/observe/test_session.py`.
   - Fazer: ligar e desligar por texto, voz e botão; indicador visível; coletores só rodam com a sessão ligada; retenção conforme a spec.
   - Aceite: testes confirmam que nenhum coletor grava com a sessão desligada e que o indicador acompanha o estado.
-- [ ] **F7-T03** — Coletor do histórico do Jarbas · P0 · [PREENCHER] · deps: F7-T02 · Arquivos: `src/jarbas/observe/collectors/jarbas_history.py`, `tests/observe/test_jarbas_history.py` · Aceite: comandos e ações executadas viram eventos durante a sessão.
-- [ ] **F7-T04** — Coletor de apps e janelas do Windows · P1 · [PREENCHER] · deps: F7-T02
+- [x] **F7-T03** — Coletor do histórico do Jarbas · P0 · [PREENCHER] · deps: F7-T02 · Arquivos: `src/jarbas/observe/collectors/jarbas_history.py`, `tests/observe/test_jarbas_history.py` · Aceite: comandos e ações executadas viram eventos durante a sessão.
+- [x] **F7-T04** — Coletor de apps e janelas do Windows · P1 · [PREENCHER] · deps: F7-T02
   - Arquivos: `src/jarbas/observe/collectors/windows_activity.py`, `tests/observe/test_windows_activity.py`.
   - Fazer: amostrar processo e título da janela ativa (API do Windows via `ctypes`), com tempo de uso; títulos guardados só localmente.
   - Aceite: teste com fonte simulada gera eventos com processo e duração; teste real marcado `windows`.
-- [ ] **F7-T05** — Coletor de arquivos e pastas · P1 · [PREENCHER] · deps: F7-T02
+- [x] **F7-T05** — Coletor de arquivos e pastas · P1 · [PREENCHER] · deps: F7-T02
   - Arquivos: `src/jarbas/observe/collectors/files.py`, `tests/observe/test_files_collector.py`.
   - Fazer: observar criação, movimentação e abertura em pastas escolhidas pelo usuário (`watchdog`).
   - Aceite: teste com pasta em `tmp_path` registra os eventos.
-- [ ] **F7-T06** — Coletor do navegador · P2 · [PREENCHER] · deps: F7-T02
+- [x] **F7-T06** — Coletor do navegador · P2 · [PREENCHER] · deps: F7-T02
   - Arquivos: `src/jarbas/observe/collectors/browser.py`, `tests/observe/test_browser_collector.py`.
   - **Pergunta (F7-T06):** como coletar a navegação? Opções: "Ler uma cópia do histórico local do navegador escolhido, só do período observado, guardando só o domínio (Recomendado: sem extensão, mínimo de dados)"; "Extensão própria no navegador (mais precisa, bem mais trabalho)". Pergunte também qual navegador (Edge, Chrome ou Firefox).
   - Aceite: teste com banco de histórico sintético extrai só domínios do período observado.
-- [ ] **F7-T07** — Agregador de padrões · P0 · [PREENCHER] · deps: F7-T03
+- [x] **F7-T07** — Agregador de padrões · P0 · [PREENCHER] · deps: F7-T03
   - Arquivos: `src/jarbas/observe/aggregate.py`, `tests/observe/test_aggregate.py`.
   - Fazer: encontrar sequências repetidas, horários recorrentes e frequência por app/pasta/domínio; gerar resumo agregado.
   - Aceite: teste com eventos sintéticos confere os padrões e que o resumo não contém títulos de janela, caminhos completos nem URLs completas.
-- [ ] **F7-T08** — Sugestões de automação sob pedido · P0 · [PREENCHER] · deps: F7-T07, F6-T05, F3-T06
+- [x] **F7-T08** — Sugestões de automação sob pedido · P0 · [PREENCHER] · deps: F7-T07, F6-T05, F3-T06
   - Arquivos: `src/jarbas/observe/suggest.py`, `src/jarbas/ui/`, `tests/observe/test_suggest.py`.
   - Fazer: "Jarbas, o que dá para automatizar?" envia só o resumo ao motor ativo e mostra as sugestões; "criar automação" gera um rascunho em F6, desativado até o usuário confirmar.
   - Aceite: teste com `FakeEngine` confere que só o resumo foi enviado e que o rascunho nasce desativado.
@@ -404,6 +404,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F6-T04 | Como agendar | APScheduler dentro do app, enquanto o Jarbas está aberto (resposta do usuário, recomendada). Sem Agendador do Windows: a regra 8 da constituição continua valendo |
 | 2026-12-10 | F6-T06 | Automação de exemplo | Relatório semanal salvo em pasta local, segunda às 8h, sem rede nem credencial (resposta do usuário, recomendada) |
 | 2026-12-10 | F7-T01 | Por quanto tempo guardar os eventos brutos | Até o usuário apagar (resposta do usuário, não a recomendada, que era 30 dias). O botão "apagar tudo" continua obrigatório; nada é apagado sozinho |
+| 2026-12-10 | F7-T06 | Como coletar a navegação e qual navegador | Cópia do histórico local, só do período observado, guardando só o domínio (resposta do usuário, recomendada). Navegador: Google Chrome (resposta do usuário; a recomendação era Microsoft Edge). Sem extensão |
 | 2026-12-10 | F6-T07 | Fechar a F6 | Pedido do usuário ("termine a f06"): ligar as automações ao app, fazer a tela em QML e tratar fuso local e horário de verão. Os PRs empilhados #51 a #55 foram mergeados cada um na branch anterior e não chegaram à `main`; esta tarefa traz toda a cadeia para a `main` |
 | 2026-12-10 | F3-T04 | Claude usa só o registro do Jarbas ou também ferramentas nativas? | Registro do Jarbas + nativas do Claude Code (resposta do usuário, não a recomendada; o CLAUDE.md diz 'mesmas regras para os dois motores', e o Gemini não terá as nativas) |
 | 2026-12-10 | F3-T04 | Quais nativas liberar | Read, Glob, Grep, Edit, Write e Bash (resposta do usuário, marcadas as seis; Bash executa shell fora da lista fechada). Pré-aprovadas, sem pergunta de permissão |
