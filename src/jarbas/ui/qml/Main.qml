@@ -42,6 +42,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: 220
             faceState: chat.faceState
+            amplitude: chat.amplitude
             lowPower: chat.lowPower
         }
 

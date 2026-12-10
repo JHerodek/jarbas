@@ -95,6 +95,10 @@ class Speaker:
         self._on_amplitude = on_amplitude
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="jarbas-tts")
 
+    def bind_amplitude(self, callback: AmplitudeCallback) -> None:
+        """Define quem recebe a amplitude. Roda na thread de fala: o receptor troca de thread."""
+        self._on_amplitude = callback
+
     async def say(self, text: str) -> None:
         """Fala `text` e volta quando terminar. Não bloqueia a interface."""
         text = text.strip()
