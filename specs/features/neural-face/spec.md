@@ -74,7 +74,7 @@ Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam ol
 
 - **Modo normal:** até **300 nós** e **60 quadros por segundo** alvo.
 - **Modo leve (`low_power = true`):** até **120 nós** e **30 quadros por segundo** alvo.
-- O desenho usa `ShaderEffect` com OpenGL (decisão do usuário em F2-T02). Os nós e as conexões vão para o shader como dados de vértice ou textura, não como um objeto Qt por nó.
+- O desenho usa geometria própria da cena Qt (`QSGGeometry`, com OpenGL por baixo): uma geometria para as conexões (linhas) e uma para os nós (pequenos quadrados), com brilho por camada extra translúcida. São poucas chamadas de desenho, sem um objeto Qt por nó. Decisão do usuário em F2-T02: `ShaderEffect` por pixel foi descartado porque o custo cresce com nós × pixels × conexões.
 - Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e amplitude por propriedade.
 - Em `idle` e `thinking`, o rosto não redesenha a cada quadro se nada mudou visualmente.
 - Teste de desempenho automatizado não é exigido; a verificação é manual no Windows, registrada no PR quando a tarefa de desenho for entregue.
