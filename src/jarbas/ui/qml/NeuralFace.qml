@@ -16,8 +16,9 @@ Item {
     // 60 quadros por segundo no modo normal; 30 no modo leve (spec: Desempenho).
     readonly property int frameIntervalMs: lowPower ? 33 : 16
 
+    // Proporção do rosto (5:6); o desenho se ajusta sem deformar.
     implicitWidth: 320
-    implicitHeight: 320
+    implicitHeight: 384
 
     NeuralFaceItem {
         id: canvas
