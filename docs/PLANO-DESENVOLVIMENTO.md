@@ -143,7 +143,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: gerar o grafo de nós a partir de pontos-guia do rosto e desenhar nós e conexões.
   - **Pergunta (F2-T02):** com que técnica desenhar o rosto? Opções: "QtQuick Shapes/Canvas (Recomendado: mais simples, sem shaders, suficiente para algumas centenas de nós)"; "ShaderEffect/OpenGL (visual mais rico e brilho real, bem mais difícil)"; "QtQuick3D (rosto em profundidade, mais pesado)".
   - Aceite: teste pytest-qt carrega o componente offscreen sem erros de QML e com o número de nós da spec.
-- [ ] **F2-T03** — Animações por estado e boca pela amplitude · P0 · [PREENCHER] · deps: F2-T02
+- [x] **F2-T03** — Animações por estado e boca pela amplitude · P0 · [PREENCHER] · deps: F2-T02
   - Arquivos: `src/jarbas/ui/face/`, `src/jarbas/ui/qml/NeuralFace.qml`, `tests/ui/test_face_states.py`.
   - Fazer: `idle` (pulso lento), `thinking` (ondas pelas conexões), `speaking` (abertura da boca segue a amplitude).
   - Aceite: teste muda estado e amplitude e confere as propriedades dos nós da boca.
