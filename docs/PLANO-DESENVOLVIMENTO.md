@@ -212,7 +212,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: captura com `sounddevice`, emissão de amplitude, botão e atalho de teclado.
   - **Pergunta (F4-T02):** como ativar a escuta? Opções: "Push-to-talk por botão/atalho (Recomendado: sem escuta contínua, menos CPU e mais privacidade)"; "Palavra de ativação 'Jarbas' (escuta contínua, mais CPU, exige detector de palavra)".
   - Aceite: teste com fluxo de entrada simulado produz o buffer de áudio e a amplitude.
-- [ ] **F4-T03** — Fala→texto com Whisper local · P0 · [PREENCHER] · deps: F4-T02
+- [x] **F4-T03** — Fala→texto com Whisper local · P0 · [PREENCHER] · deps: F4-T02
   - Arquivos: `src/jarbas/voice/stt.py`, `tests/voice/test_stt.py`, `tests/fixtures/`.
   - Fazer: transcrição em pt-BR fora da thread da interface; modelo configurável, baixado de forma explícita para `models/` (fora do git), nunca no teste padrão.
   - **Pergunta (F4-T03):** qual biblioteca de Whisper? Opções: "faster-whisper (Recomendado: rápido em CPU, instalação simples com pip)"; "pywhispercpp / whisper.cpp (muito leve, modelos GGML como no vídeo)"; "openai-whisper (referência original, exige PyTorch e é pesado)".
@@ -368,6 +368,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F3-T05 | Modelo e chave do Gemini, login do Claude | Tela de configurações com o id do modelo (sem padrão no código, guardado em config.toml), a chave da API (digitada, guardada no SQLite na tabela settings, por decisão do usuário) e a forma de autenticação do Claude (só mostrada). CLAUDE.md, security.md e constitution.md atualizados para permitir isso |
 | 2026-12-10 | F4-T02 | Como ativar a escuta | Ambos, com o botão como padrão (resposta do usuário: "ambos. o botão, mas posso configurar para a palavra chave jarbas"). Push-to-talk por botão/atalho é o padrão; palavra "Jarbas" é opção configurável, desligada por padrão. O detector da palavra ainda não tem tarefa no plano |
 | 2026-12-10 | F4-T02 | Escopo: botão e atalho | Sim, ligar botão e atalho agora (Recomendado; resposta do usuário). A tarefa listava só `capture.py`; a tela (`Main.qml`), `app.py` e o `pyproject.toml` (dependência `sounddevice`) também mudaram |
+| 2026-12-10 | F4-T03 | Biblioteca de fala→texto | faster-whisper (Recomendado; resposta do usuário). Modelo carregado só de `models/` (sem download na transcrição); download por chamada explícita `download_model`. Tamanho padrão `small`, escolha minha: ajustável |
 
 ## 8. Estratégia de testes
 
