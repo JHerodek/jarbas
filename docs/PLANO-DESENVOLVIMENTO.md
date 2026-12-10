@@ -180,7 +180,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: implementar `Engine` com `google-genai`, chave em `GEMINI_API_KEY`; converter o registro em declarações de função; laço de chamada de ferramenta; erro de cota (HTTP 429) vira `EngineQuotaExceeded`.
   - **Pergunta (F3-T05):** qual modelo do Gemini usar? Opções montadas na hora a partir dos modelos que o plano gratuito do Google AI Studio oferece naquele momento (confira a documentação do Google; não fixe nome de memória), com o mais capaz do plano gratuito recomendado.
   - Aceite: testes com cliente simulado cobrem resposta, chamada de ferramenta e erro de cota. Sem chamada real.
-- [ ] **F3-T06** — Roteador de motores com troca automática · P0 · [PREENCHER] · deps: F3-T05, F1-T05
+- [x] **F3-T06** — Roteador de motores com troca automática · P0 · [PREENCHER] · deps: F3-T05, F1-T05
   - Arquivos: `src/jarbas/engines/router.py`, `tests/engines/test_router.py`.
   - Fazer: modos `claude`, `gemini` e `auto`; em `auto`, `EngineQuotaExceeded` do Claude troca para o Gemini e tenta o Claude de novo após um intervalo configurável; o histórico da conversa passa para o motor ativo.
   - Aceite: testes com `FakeEngine` cobrem os três modos, a troca, a volta ao Claude e o caso de os dois estarem esgotados (mensagem clara ao usuário).
