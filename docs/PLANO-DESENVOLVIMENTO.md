@@ -288,7 +288,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
 
 ### F6 — Automações agendadas
 
-- [ ] **F6-T01** — Spec das automações · P0 · [PREENCHER] · deps: F1-T02
+- [x] **F6-T01** — Spec das automações · P0 · [PREENCHER] · deps: F1-T02
   - Arquivos: `specs/features/automations/spec.md` (via `/nova-spec`).
   - Fazer: modelo de automação (passos de script registrado ou pedido ao motor), agenda, regras de negócio fixas, segredos por variável de ambiente, execução perdida.
   - Aceite: spec com critérios AC.
@@ -393,6 +393,9 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F3-T08 | Tamanho padrão do Gemma | E4B, configurável (Recomendado): roda em notebook comum; E2B, 26B ou 31B pelo `gemma_model` |
 | 2026-12-10 | F3-T06 | Troca em `auto` ao sofrer erro comum, não só cota | Claude → Gemini → Gemma troca também em `EngineUnavailable` (ex.: sem login ou sem chave), conforme o texto revisado da tarefa; a troca não acontece depois de texto já entregue. Quem esgota a cota fica fora da ordem por `retry_after` |
 | 2026-12-10 | Git | Estratégia de branches | `feat/<ID>-<slug>` empilhadas, um PR por tarefa (resposta do usuário; sobrescreve a branch única da sessão para este projeto) |
+| 2026-12-10 | F6-T01 | Execução perdida | Rodar todas as perdidas em sequência, na ordem do horário, marcadas `perdida` no log (resposta do usuário) |
+| 2026-12-10 | F6-T01 | Agenda | Diária, semanal, mensal ou por intervalo; 1 a 3 horários por dia nas três formas de horário fixo (resposta livre do usuário: "diária, semanal, mensal ou em intervalos; deve permitir configurar 2 ou 3 vezes no dia") |
+| 2026-12-10 | F6-T01 | Passos de gravação e script em automação agendada | Aprovar na criação; qualquer mudança nos passos pede nova aprovação na tela; execuções agendadas não pedem confirmação (resposta do usuário, recomendada) |
 | 2026-12-10 | F3-T04 | Claude usa só o registro do Jarbas ou também ferramentas nativas? | Registro do Jarbas + nativas do Claude Code (resposta do usuário, não a recomendada; o CLAUDE.md diz 'mesmas regras para os dois motores', e o Gemini não terá as nativas) |
 | 2026-12-10 | F3-T04 | Quais nativas liberar | Read, Glob, Grep, Edit, Write e Bash (resposta do usuário, marcadas as seis; Bash executa shell fora da lista fechada). Pré-aprovadas, sem pergunta de permissão |
 | 2026-12-10 | F3-T05 | Modelo do Gemini no plano gratuito | Gemini 3.8 Flash (trocado de Gemini 4 Hydrogen pelo usuário durante F3-T07; resposta do usuário, em texto livre; não consegui consultar ai.google.dev para confirmar o id da API, que precisa ser verificado antes do uso real) |
