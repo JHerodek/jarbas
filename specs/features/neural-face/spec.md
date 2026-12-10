@@ -81,7 +81,7 @@ Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam ol
 
 ## Motores e ferramentas
 
-Não usa motor de IA nem ferramenta do registro. Funciona offline e independe do motor ativo (Claude ou Gemini), porque só recebe estado e amplitude.
+Não usa motor de IA nem ferramenta do registro. Funciona offline e independe do motor ativo (Claude, Gemini ou Gemma), porque só recebe estado e amplitude.
 
 ## Segurança
 
