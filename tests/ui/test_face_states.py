@@ -11,6 +11,7 @@ from pytestqt.qtbot import QtBot
 from jarbas.ui.face.animation import (
     MAX_MOUTH_OPEN,
     MOUTH_CENTER_Y,
+    MOUTH_HALF_HEIGHT_NORM,
     TRANSITION_S,
     clamp_amplitude,
     idle_pulse,
@@ -65,7 +66,7 @@ def test_ac005_mouth_opens_with_amplitude_and_closes_at_zero(canvas: Any) -> Non
 
 
 def test_ac005_mouth_offset_is_proportional_to_amplitude() -> None:
-    node = FaceNode(x=0.5, y=0.66 - 0.05, group="mouth")
+    node = FaceNode(x=0.5, y=MOUTH_CENTER_Y - MOUTH_HALF_HEIGHT_NORM, group="mouth")
 
     full = mouth_offset(node, 1.0)
     half = mouth_offset(node, 0.5)

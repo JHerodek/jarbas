@@ -343,6 +343,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F1-T05 | Autenticação do Claude Agent SDK | Login da assinatura do Claude Code, via SDK, sem `ANTHROPIC_API_KEY` (resposta livre do usuário: "rode em background o Claude Code via prompt e use o login de assinatura"). Risco: a página legal da Anthropic indica API key para produtos distribuídos com o SDK; conferir antes de distribuir o .exe |
 | 2026-12-10 | F1-T06 | Integração asyncio + Qt | `qasync` (resposta livre do usuário: "qasync"); PySide6 passa a ser dependência de execução |
 | 2026-12-10 | F2-T02 | Técnica para desenhar o rosto | Primeiro: ShaderEffect/OpenGL. Revisto na mesma tarefa, porque o shader por pixel não cabe em 60 fps com 300 nós e ~700 conexões: QSGGeometry em OpenGL (resposta do usuário, recomendada) |
+| 2026-12-10 | F2-T02 | Aparência e técnica do rosto (pedido do usuário, com imagem de referência) | Malha densa de cabeça com orelhas, olhos com íris, nariz e lábios (344 nós no normal, 117 no leve; tetos 500 e 160). Desenho com `QQuickPaintedItem`/`QPainter`: no PySide6 os nós de `QSGGeometry` criados em Python eram apagados pelo Qt e o rosto não aparecia |
 | 2026-12-10 | Git | Estratégia de branches | `feat/<ID>-<slug>` empilhadas, um PR por tarefa (resposta do usuário; sobrescreve a branch única da sessão para este projeto) |
 
 ## 8. Estratégia de testes
