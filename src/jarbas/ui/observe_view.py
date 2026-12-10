@@ -151,6 +151,15 @@ class ObserveController(QObject):
         self.changed.emit()
         return reply
 
+    def shutdown(self) -> None:
+        """App fechando: grava o que falta e fecha a sessão, sem depender do loop asyncio."""
+        self._timer.stop()
+        if not self._session.active:
+            return
+        if self._runner is not None:
+            self._runner.finish_now()
+        self._session.stop()
+
     def _begin(self) -> None:
         if self._runner is not None:
             self._runner.begin()

@@ -129,12 +129,13 @@ class ObservationRunner:
         usable = self._usable_folders(tuple(current))
         if len(usable) == len(current):
             return
+        if usable:
+            # Solta só as pastas que saíram: recriar o watchdog perderia eventos das outras.
+            self._files.drop_folders([f for f in current if f not in usable])
+            return
         self._files.drain()
         self._files.stop_watching()
         self._files = None
-        if usable:
-            self._files = FilesCollector(self._session, usable, self._allowed)
-            self._files.start_watching()
 
     async def run(self, stop: asyncio.Event, step: float = 1.0) -> None:
         """Laço assíncrono da interface: chama `tick` a cada `step` segundos até `stop`."""
@@ -151,6 +152,19 @@ class ObservationRunner:
             self._files.stop_watching()
         if self._browser is not None and "navegador" in self._session.sources:
             await self._browser.collect()
+        self._reset()
+
+    def finish_now(self) -> None:
+        """Ao fechar o app: grava janela e arquivos pendentes sem esperar o navegador.
+
+        O loop asyncio já está parando, então a leitura do histórico do navegador (em outra
+        thread) fica para a próxima sessão.
+        """
+        if self._windows is not None:
+            self._windows.finish()
+        if self._files is not None:
+            self._files.drain()
+            self._files.stop_watching()
         self._reset()
 
     def abort(self) -> None:

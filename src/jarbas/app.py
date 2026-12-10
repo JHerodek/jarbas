@@ -96,6 +96,21 @@ def build_registry(
     return registry
 
 
+def wire_history(
+    registry: ToolRegistry, history: JarbasHistoryCollector, dispatcher: UiDispatcher
+) -> None:
+    """Grava as ações do registro no histórico da observação, sempre na thread da interface.
+
+    Automações e voz chamam o registro em outra thread (`asyncio.to_thread`), mas a conexão
+    SQLite só pode ser usada na thread que a criou.
+    """
+
+    def record(name: str, ok: bool) -> None:
+        dispatcher.call(history.record_action, name, ok)
+
+    registry.add_listener(record)
+
+
 def _direct_call(fn: Callable[..., Any], *args: Any) -> Any:
     return fn(*args)
 
@@ -226,7 +241,7 @@ def run() -> int:
     observation = ObservationSession(ObserveRepository(conn))
     history = JarbasHistoryCollector(observation)
     registry = build_registry(config, panel, dispatcher.call)
-    registry.add_listener(history.record_action)
+    wire_history(registry, history, dispatcher)
     widget_bridge = WidgetPanelBridge(panel)
     widget_views = WidgetViewsBridge(panel, save_pomodoro)
     engine = build_engine(config, load_persona(), gemini_key, registry)
@@ -334,6 +349,7 @@ def run() -> int:
 
     app.aboutToQuit.connect(voice.shutdown)
     app.aboutToQuit.connect(automation_scheduler.stop)
+    app.aboutToQuit.connect(observe.shutdown)
     # O agendador precisa do loop rodando: liga na primeira volta (recupera as perdidas).
     loop.call_soon(automation_scheduler.start)
     app.aboutToQuit.connect(speaker.shutdown)
