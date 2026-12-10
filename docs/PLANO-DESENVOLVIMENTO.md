@@ -262,6 +262,30 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: "abra o pomodoro", "feche todos os widgets" e equivalentes como ferramentas do registro.
   - Aceite: testes com transcrição simulada abrem e fecham widgets.
 
+Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao fechar F5-T08): até F5-T08 os widgets têm só a lógica testada, sem tela e sem ligação no app.
+
+- [ ] **F5-T09** — Ligar o painel e os widgets no app · P0 · [PREENCHER] · deps: F5-T08, F4-T06
+  - Arquivos: `src/jarbas/app.py`, `src/jarbas/voice/commands.py`, `src/jarbas/tools/widgets.py`, `src/jarbas/widgets/pomodoro.py`, `tests/test_app_widgets.py`.
+  - Fazer: `app.py` cria um único `WidgetPanel` com o banco do usuário e o passa a `build_registry`, que chama `build_widget_tools` (o mesmo registro serve à voz e aos três motores); o `announce` do pomodoro chama o `Speaker` existente, fora da thread da interface; as ferramentas de `UI_TOOLS`, quando chamadas fora da thread da interface (motor rodando em outra thread ou em `asyncio.to_thread`), passam para a thread da interface por sinal Qt ou `QMetaObject.invokeMethod` com conexão em fila, e o resultado volta a quem chamou.
+  - Aceite: teste pytest-qt com o app montado (motor, voz e banco simulados, banco em `tmp_path`) confere que "abre o pomodoro" e "feche todos os widgets" mudam o painel; teste chama `open_widget` de uma thread de trabalho e confere que o painel só é alterado na thread da interface; teste confere que o fim de uma etapa do pomodoro gera uma fala no `Speaker` simulado (AC002 da spec do pomodoro).
+- [ ] **F5-T10** — Tela do painel em QML · P0 · [PREENCHER] · deps: F5-T09
+  - Arquivos: `src/jarbas/ui/qml/WidgetPanel.qml`, `src/jarbas/ui/qml/Main.qml`, `src/jarbas/ui/widget_panel.py` (ponte Python↔QML, se preciso), `tests/ui/test_widget_panel_ui.py`.
+  - Fazer: lista de widgets para abrir por clique; cartões com botão de fechar e arrasto pelo título; posição gravada no SQLite ao soltar, pelo `WidgetPanel` existente; posição fora da área visível ajustada.
+  - Aceite: teste pytest-qt offscreen cobre, pela tela, AC001 a AC006 da spec do painel: clicar na lista abre, clicar em fechar fecha, arrastar grava e um painel novo no mesmo banco restaura a posição.
+- [ ] **F5-T11** — Tela de cada widget · P1 · [PREENCHER] · deps: F5-T10
+  - Arquivos: `src/jarbas/ui/qml/widgets/ClockWidget.qml`, `CalculatorWidget.qml`, `PomodoroWidget.qml`, `MarkdownEditorWidget.qml`, `TerminalWidget.qml`, as pontes necessárias em `src/jarbas/widgets/`, `tests/ui/test_widget_views.py`.
+  - Fazer: relógio mostra a hora; calculadora com campo de expressão, Enter calcula e mostra o resultado ou o erro; pomodoro com tempo restante, etapa atual e botões iniciar, pausar, retomar e reiniciar; editor Markdown com edição, pré-visualização, abrir e salvar (só pastas permitidas); terminal com área de saída e campo de digitação, Enter envia a linha ao PowerShell. A tela só chama a lógica já existente: nenhuma regra nova no QML.
+  - Aceite: teste pytest-qt offscreen por widget: relógio simulado mostra a hora certa; Enter na calculadora com `2+3*4` mostra `14` e expressão maliciosa mostra erro; pomodoro com relógio simulado troca de etapa na tela; editor abre e salva em `tmp_path` permitido; terminal com processo simulado recebe a linha digitada e mostra a saída.
+- [ ] **F5-T12** — Configuração do pomodoro · P1 · [PREENCHER] · deps: F5-T11
+  - Arquivos: `src/jarbas/config.py`, `src/jarbas/widgets/pomodoro.py`, `src/jarbas/ui/qml/widgets/PomodoroWidget.qml`, `tests/test_config.py`, `tests/widgets/test_pomodoro.py`.
+  - Fazer: tempos de foco, pausa curta, pausa longa e focos até a pausa longa lidos e gravados no `config.toml` (padrões 25, 5, 15 e 4); edição no próprio widget, como pede a spec; valores inválidos (zero, negativos, texto) rejeitados com aviso na tela.
+  - Aceite: teste grava tempos novos num `config.toml` em `tmp_path`, recarrega e o pomodoro usa os novos tempos; teste de valor inválido mantém o anterior; teste pytest-qt edita um tempo no widget e confere a gravação.
+- [ ] **F5-T13** — Terminal confirmado no Windows · P2 · [PREENCHER] · deps: F5-T11
+  - Arquivos: `src/jarbas/widgets/terminal.py`, `tests/widgets/test_terminal.py`.
+  - Fazer: rodar no Windows os testes marcados `windows` (hoje nunca rodaram); confirmar a codificação da saída do PowerShell com acentos (ex.: `Write-Output "ação"`) e, se vier errada, forçar UTF-8 na inicialização do shell (ex.: `[Console]::OutputEncoding = [Text.Encoding]::UTF8`) ou ajustar a decodificação.
+  - Exige uma máquina Windows: na nuvem (Linux) a tarefa fica `BLOQUEADA` até o usuário rodar `uv run pytest -m windows` no Windows e colar o resultado.
+  - Aceite: `uv run pytest -m windows tests/widgets/test_terminal.py` passa no Windows, com um teste novo que confere texto acentuado na saída; resultado registrado no PR.
+
 ### F6 — Automações agendadas
 
 - [ ] **F6-T01** — Spec das automações · P0 · [PREENCHER] · deps: F1-T02
@@ -387,6 +411,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F4-T08 | Voz padrão numa instalação nova | faber (resposta do usuário, não a recomendada, que era a voz do Windows até a escolha). Até ser baixada, a fala cai na voz do Windows |
 | 2026-12-10 | F5-T01 | Como os widgets aparecem na tela | Painel dentro da janela principal, com cartões arrastáveis (Recomendado; resposta do usuário). Sem janelas flutuantes separadas do Qt |
 | 2026-12-10 | F5-T07 | Shell do terminal embutido | PowerShell (Recomendado; resposta do usuário). Só o teclado do usuário escreve nele; voz e motores não |
+| 2026-12-10 | F5 | Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano`) | Novas tarefas F5-T09 a F5-T13 (pedido do usuário): ligação no app com thread da interface, tela do painel, tela de cada widget, configuração do pomodoro e terminal confirmado no Windows |
 
 ## 8. Estratégia de testes
 
