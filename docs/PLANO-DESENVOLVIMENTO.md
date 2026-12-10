@@ -226,7 +226,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/voice/commands.py`, `tests/voice/test_commands.py`.
   - Fazer: frases da tabela da spec acionam ferramentas do registro sem passar pelo motor (script antes de LLM); o resto vai ao motor como conversa; nada transcrito vira comando de shell.
   - Aceite: testes cobrem "que horas são" → `get_time` sem motor, frase desconhecida → motor, e texto com comando de shell nunca chegando a `subprocess`.
-- [ ] **F4-T06** — Conversa completa por voz · P1 · [PREENCHER] · deps: F4-T04, F4-T05, F2-T04
+- [x] **F4-T06** — Conversa completa por voz · P1 · [PREENCHER] · deps: F4-T04, F4-T05, F2-T04
   - Arquivos: `src/jarbas/ui/main_window.py`, `tests/ui/test_voice_flow.py`.
   - Fazer: falar → transcrever → responder → falar, com o rosto em `speaking` seguindo a amplitude.
   - Aceite: teste pytest-qt com captura, transcritor, motor e voz simulados confere a sequência completa.
@@ -370,6 +370,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F4-T02 | Escopo: botão e atalho | Sim, ligar botão e atalho agora (Recomendado; resposta do usuário). A tarefa listava só `capture.py`; a tela (`Main.qml`), `app.py` e o `pyproject.toml` (dependência `sounddevice`) também mudaram |
 | 2026-12-10 | F4-T03 | Biblioteca de fala→texto | faster-whisper (Recomendado; resposta do usuário). Modelo carregado só de `models/` (sem download na transcrição); download por chamada explícita `download_model`. Tamanho padrão `small`, escolha minha: ajustável |
 | 2026-12-10 | F4-T04 | Mecanismo de voz (texto→fala) | pyttsx3 com vozes do Windows (Recomendado; resposta do usuário). Voz pt-BR escolhida entre as instaladas; sem voz pt-BR, a fala usa a padrão e o backend avisa. Amplitude para o rosto vem do ritmo das palavras, não do áudio |
+| 2026-12-10 | F4-T06 | Onde ligar a conversa por voz | Em `chat.py` e `Main.qml` (Recomendado; resposta do usuário). `ui/main_window.py` não existe e o `ChatController` já faz o papel da janela |
 
 ## 8. Estratégia de testes
 
