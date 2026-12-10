@@ -127,7 +127,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `jarbas.spec`, `tests/test_build.py` (marcado `windows`).
   - Fazer: spec do PyInstaller incluindo QML e assets; sem segredos embutidos.
   - Aceite (Windows): `uv run pyinstaller jarbas.spec --noconfirm` gera `dist/jarbas/jarbas.exe`, e `dist/jarbas/jarbas.exe --version` imprime a versão.
-- [ ] **F1-T09** — Opção de iniciar com o Windows · P2 · [PREENCHER] · deps: F1-T08
+- [x] **F1-T09** — Opção de iniciar com o Windows · P2 · [PREENCHER] · deps: F1-T08
   - Arquivos: `src/jarbas/startup.py`, `tests/test_startup.py`.
   - Fazer: opção nas configurações, desligada por padrão, que cria/remove um atalho na pasta Inicializar do usuário (sem registro do Windows). A pasta é injetável para teste.
   - Aceite: teste com pasta em `tmp_path` cria e remove o atalho.

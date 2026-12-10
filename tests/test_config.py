@@ -42,6 +42,17 @@ def test_load_reads_existing_file(tmp_path: Path) -> None:
     assert config.low_power is True
 
 
+def test_start_with_windows_defaults_to_off(tmp_path: Path) -> None:
+    assert ConfigStore(tmp_path).load().start_with_windows is False
+
+
+def test_start_with_windows_round_trip(tmp_path: Path) -> None:
+    store = ConfigStore(tmp_path)
+    store.save(Config(start_with_windows=True))
+
+    assert store.load().start_with_windows is True
+
+
 def test_missing_keys_use_defaults(tmp_path: Path) -> None:
     (tmp_path / "config.toml").write_text('engine = "claude"\n', encoding="utf-8")
 

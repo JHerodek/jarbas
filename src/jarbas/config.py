@@ -34,12 +34,14 @@ class Config:
     engine: Engine = "auto"
     allowed_folders: list[str] = field(default_factory=list)
     low_power: bool = False
+    start_with_windows: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "engine": self.engine,
             "allowed_folders": list(self.allowed_folders),
             "low_power": self.low_power,
+            "start_with_windows": self.start_with_windows,
         }
 
     @classmethod
@@ -56,10 +58,15 @@ class Config:
         if not isinstance(low_power, bool):
             raise ConfigError("low_power deve ser verdadeiro ou falso")
 
+        start_with_windows = data.get("start_with_windows", False)
+        if not isinstance(start_with_windows, bool):
+            raise ConfigError("start_with_windows deve ser verdadeiro ou falso")
+
         return cls(
             engine=cast(Engine, engine),
             allowed_folders=list(folders),
             low_power=low_power,
+            start_with_windows=start_with_windows,
         )
 
 
