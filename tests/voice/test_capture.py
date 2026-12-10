@@ -202,3 +202,27 @@ def test_talk_key_maps_to_qt_function_key(qtbot: QtBot) -> None:
     assert VoiceCapture(talk_key="F4").talkKey == Qt.Key.Key_F4.value
     assert VoiceCapture(talk_key="F12").talkKey == Qt.Key.Key_F12.value
     assert VoiceCapture(talk_key="F9").talkKeyName == "F9"
+
+
+class PortAudioLikeError(Exception):
+    """Como o `sounddevice.PortAudioError`: herda de Exception, não de OSError."""
+
+
+class StreamThatFailsToStart(FakeStream):
+    def start(self) -> None:
+        raise PortAudioLikeError("Error querying device -1")
+
+
+def test_portaudio_error_becomes_microphone_error_and_closes_the_stream() -> None:
+    streams: list[StreamThatFailsToStart] = []
+
+    def factory(on_block):  # type: ignore[no-untyped-def]
+        stream = StreamThatFailsToStart(on_block, [])
+        streams.append(stream)
+        return stream
+
+    capture = MicrophoneCapture(stream_factory=factory)
+    with pytest.raises(MicrophoneError, match="device -1"):
+        capture.start()
+    assert not capture.listening
+    assert streams[0].closed
