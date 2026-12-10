@@ -13,6 +13,7 @@ from pytestqt.qtbot import QtBot
 from jarbas.storage.db import Database
 from jarbas.ui.dispatch import UiDispatcher  # noqa: F401  (mantém a ordem de importação do app)
 from jarbas.ui.widget_panel import WidgetPanelBridge
+from jarbas.ui.widget_views import WidgetViewsBridge
 from jarbas.widgets.assembly import build_widget_panel
 from jarbas.widgets.panel import WidgetPanel
 
@@ -33,6 +34,7 @@ Window {
         anchors.fill: parent
         anchors.margins: 12
         bridge: widgets
+        views: widgetViews
     }
 }
 """
@@ -60,6 +62,9 @@ def montar(qtbot: QtBot, tmp_path: Path) -> Iterator[Any]:
         bridge = WidgetPanelBridge(panel)
         qml = QQmlApplicationEngine()
         qml.rootContext().setContextProperty("widgets", bridge)
+        views = WidgetViewsBridge(panel)
+        views.setParent(qml)  # vive enquanto a janela existir
+        qml.rootContext().setContextProperty("widgetViews", views)
         qml.loadData(HARNESS_QML.encode("utf-8"), QUrl.fromLocalFile(str(QML_DIR / "harness.qml")))
         roots = qml.rootObjects()
         assert roots, "a tela do painel não carregou"

@@ -29,6 +29,7 @@ from jarbas.ui.dispatch import UiDispatcher
 from jarbas.ui.settings import SettingsController
 from jarbas.ui.voice_settings import PREVIEW_TEXT, VoiceSettingsController
 from jarbas.ui.widget_panel import WidgetPanelBridge
+from jarbas.ui.widget_views import WidgetViewsBridge
 from jarbas.voice.capture import VoiceCapture
 from jarbas.voice.commands import VoiceRouter
 from jarbas.voice.stt import WhisperTranscriber
@@ -157,6 +158,7 @@ def run() -> int:
     panel = build_widget_panel(_folders(config), conn, speaker)
     registry = build_registry(config, panel, dispatcher.call)
     widget_bridge = WidgetPanelBridge(panel)
+    widget_views = WidgetViewsBridge(panel)
     engine = build_engine(config, load_persona(), gemini_key, registry)
     voice_services = VoiceServices(
         transcriber=WhisperTranscriber(models_dir),
@@ -226,6 +228,7 @@ def run() -> int:
     qml.rootContext().setContextProperty("voiceSettings", voice_settings)
     qml.rootContext().setContextProperty("wake", wake)
     qml.rootContext().setContextProperty("widgets", widget_bridge)
+    qml.rootContext().setContextProperty("widgetViews", widget_views)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
     if not qml.rootObjects():
         print("Não foi possível carregar a tela do Jarbas.", file=sys.stderr)
