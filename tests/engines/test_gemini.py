@@ -84,7 +84,7 @@ def test_resposta_de_texto_termina_com_done(tmp_path: Path) -> None:
 
     assert events == [TextDelta("Boa noite, senhor."), Done()]
     call = client.models.calls[0]
-    assert call["model"] == "Gemini 4 Hydrogen"
+    assert call["model"] == "Gemini 3.8 Flash"
     assert call["config"].system_instruction == PERSONA
     assert call["config"].automatic_function_calling.disable is True
 
