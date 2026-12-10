@@ -173,12 +173,19 @@ class PomodoroView(QObject):
     def saveSettings(  # noqa: N802 - nome usado pela tela
         self, focus: str, short: str, long: str, count: str
     ) -> None:
-        """Valida os quatro campos, grava no config.toml e só então troca os tempos do widget."""
+        """Valida os quatro campos, troca os tempos do widget e só então grava no config.toml."""
         try:
             settings = parse_settings(focus, short, long, count)
-            if self._save_settings is not None:
-                self._save_settings(settings)
+            # Primeiro o widget (recusa com o pomodoro rodando), depois o config.toml: assim a
+            # configuração nunca fica com tempos que o widget recusou.
+            previous = self._widget.settings
             self._widget.set_settings(settings)
+            if self._save_settings is not None:
+                try:
+                    self._save_settings(settings)
+                except OSError:
+                    self._widget.set_settings(previous)
+                    raise
             self._settings_error = ""
         except PomodoroError as error:
             self._settings_error = str(error)

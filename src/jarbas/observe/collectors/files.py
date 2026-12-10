@@ -8,6 +8,7 @@ Detalhe guardado: operação, nome da pasta observada e extensão. Nunca o camin
 nome do arquivo (ver specs/features/observe/spec.md, seção Segurança e privacidade).
 """
 
+import contextlib
 import queue
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,7 @@ from watchdog.events import (
     FileSystemEventHandler,
 )
 from watchdog.observers import Observer
-from watchdog.observers.api import BaseObserver
+from watchdog.observers.api import BaseObserver, ObservedWatch
 
 from jarbas.observe.session import ObservationSession
 
@@ -68,6 +69,7 @@ class FilesCollector:
         self._session = session
         self._pending: queue.SimpleQueue[tuple[str, Path, str]] = queue.SimpleQueue()
         self._observer: BaseObserver | None = None
+        self._watches: dict[Path, ObservedWatch] = {}
 
     @property
     def folders(self) -> list[Path]:
@@ -79,9 +81,22 @@ class FilesCollector:
             return
         observer = Observer()
         for folder in self._folders:
-            observer.schedule(_FolderHandler(folder, self._pending), str(folder), recursive=True)
+            self._watches[folder] = observer.schedule(
+                _FolderHandler(folder, self._pending), str(folder), recursive=True
+            )
         observer.start()
         self._observer = observer
+
+    def drop_folders(self, folders: list[Path]) -> None:
+        """Para de observar só estas pastas; as outras seguem sem perder eventos."""
+        for folder in folders:
+            if folder in self._folders:
+                self._folders.remove(folder)
+            watch = self._watches.pop(folder, None)
+            if watch is not None and self._observer is not None:
+                # A pasta pode já ter sumido, e o sistema já ter soltado a vigilância dela.
+                with contextlib.suppress(KeyError, OSError):
+                    self._observer.unschedule(watch)
 
     def stop_watching(self) -> None:
         if self._observer is None:
@@ -89,6 +104,7 @@ class FilesCollector:
         self._observer.stop()
         self._observer.join()
         self._observer = None
+        self._watches.clear()
 
     def drain(self) -> int:
         """Grava na sessão o que foi visto desde a última vez. Devolve quantos eventos entraram."""

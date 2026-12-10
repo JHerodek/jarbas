@@ -174,3 +174,33 @@ def test_create_without_suggestion_says_what_to_do(qapp: Any, conn: Any) -> None
     )
 
     assert asyncio.run(controller.handle_text("criar automação")) == NO_SUGGESTION_REPLY
+
+
+def test_fechar_o_app_grava_a_janela_aberta_e_fecha_a_sessao(
+    qapp: Any, conn: Any, tmp_path: Path
+) -> None:
+    from jarbas.observe.collectors.windows_activity import WindowSample
+    from jarbas.observe.runner import ObservationRunner
+
+    class Janela:
+        def sample(self) -> WindowSample:
+            return WindowSample(process="notepad.exe", title="nota")
+
+    agora = [1000.0]
+    repo = ObserveRepository(conn)
+    session = ObservationSession(repo)
+    runner = ObservationRunner(session, Janela(), [tmp_path], clock=lambda: agora[0])
+    controller = ObserveController(session, repo, runner=runner)
+    controller.startWith(["apps"], [])
+    asyncio.run(runner.tick())
+    agora[0] += 30
+
+    controller.shutdown()  # o app fecha sem o loop asyncio rodar o desligamento normal
+
+    assert not session.active
+    rows = conn.execute("SELECT source, duration_s FROM observe_events").fetchall()
+    assert rows == [("apps", 30.0)]
+    assert (
+        conn.execute("SELECT COUNT(*) FROM observe_sessions WHERE ended_at IS NULL").fetchone()[0]
+        == 0
+    )

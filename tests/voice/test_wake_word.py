@@ -175,3 +175,25 @@ def test_microphone_failure_is_reported(qtbot: QtBot) -> None:
 def test_vosk_factory_never_downloads(tmp_path: Path) -> None:
     with pytest.raises(WakeWordModelMissing, match="alphacephei.com"):
         vosk_recognizer_factory(tmp_path / "vosk")()
+
+
+def test_portaudio_error_is_reported_and_stream_closed(qtbot: QtBot) -> None:
+    class PortAudioLikeError(Exception):
+        pass
+
+    streams: list[FakeStream] = []
+
+    class Failing(FakeStream):
+        def start(self) -> None:
+            raise PortAudioLikeError("Error querying device -1")
+
+    def stream_factory(on_block: Any) -> FakeStream:
+        stream = Failing(on_block, [])
+        streams.append(stream)
+        return stream
+
+    listener = WakeWordListener(recognizer_factory=FakeRecognizer, stream_factory=stream_factory)
+    asyncio.run(listener.start())
+    assert "microfone" in listener.error
+    assert not listener.active
+    assert streams[0].closed

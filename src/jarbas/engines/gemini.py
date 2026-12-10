@@ -129,6 +129,10 @@ class GeminiEngine:
             if exc.code == _QUOTA_CODE:
                 raise EngineQuotaExceeded("Gemini sem cota no plano gratuito") from exc
             raise EngineUnavailable(f"Gemini indisponível (código {exc.code})") from exc
+        except Exception as exc:
+            # Sem rede o SDK lança erro de transporte (httpx), que não é `APIError`: sem isto o
+            # roteador não tentaria o Gemma.
+            raise EngineUnavailable("Gemini fora do alcance: confira a conexão") from exc
 
     def _run_call(self, name: str, args: dict[str, Any]) -> types.Part:
         """Executa uma chamada de ferramenta pelo registro e devolve o resultado ao modelo."""

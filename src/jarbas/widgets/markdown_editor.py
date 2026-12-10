@@ -98,7 +98,15 @@ class MarkdownEditorWidget(Widget):
             raise EditorError(NOT_MARKDOWN)
         if not target.is_file():
             raise EditorError(f"Arquivo não encontrado: {raw_path}")
-        self.text = target.read_text(encoding="utf-8")
+        try:
+            text = target.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            raise EditorError(
+                "O arquivo não está em UTF-8; salve-o em UTF-8 e tente de novo."
+            ) from None
+        except OSError:
+            raise EditorError(f"Não foi possível ler o arquivo: {raw_path}") from None
+        self.text = text
         self._document = _Document(target, target.stat().st_mtime_ns)
 
     def edit(self, text: str) -> None:
@@ -112,7 +120,12 @@ class MarkdownEditorWidget(Widget):
         changed = target.exists() and target.stat().st_mtime_ns != self._document.loaded_mtime_ns
         if changed and not confirm_overwrite:
             raise EditorError(CHANGED_ON_DISK)
-        target.write_text(self.text, encoding="utf-8")
+        try:
+            target.write_text(self.text, encoding="utf-8")
+        except OSError:
+            raise EditorError(
+                "Não foi possível gravar o arquivo (somente leitura ou em uso)."
+            ) from None
         self._document.loaded_mtime_ns = target.stat().st_mtime_ns
 
     def _resolve(self, raw_path: str) -> Path:

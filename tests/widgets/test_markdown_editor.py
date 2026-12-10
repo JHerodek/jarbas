@@ -121,3 +121,30 @@ def test_salvar_arquivo_alterado_no_disco_pede_confirmacao(pastas: tuple[Path, P
 
     editor.save(confirm_overwrite=True)
     assert nota.read_text(encoding="utf-8") == "minha versão"
+
+
+def test_arquivo_fora_de_utf8_vira_mensagem_na_tela(pastas: tuple[Path, Path]) -> None:
+    permitida, _ = pastas
+    nota = permitida / "latin1.md"
+    nota.write_bytes("# Ação\n".encode("latin-1"))
+    editor = MarkdownEditorWidget([permitida])
+
+    with pytest.raises(EditorError, match="UTF-8"):
+        editor.open_file(str(nota))
+
+
+def test_falha_ao_gravar_vira_mensagem_na_tela(
+    pastas: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    permitida, _ = pastas
+    nota = permitida / "nota.md"
+    nota.write_text("# Oi\n", encoding="utf-8")
+    editor = MarkdownEditorWidget([permitida])
+    editor.open_file(str(nota))
+
+    def recusa(*_args: object, **_kwargs: object) -> int:
+        raise PermissionError("arquivo em uso")  # somente leitura ou aberto em outro programa
+
+    monkeypatch.setattr(Path, "write_text", recusa)
+    with pytest.raises(EditorError, match="gravar"):
+        editor.save()
