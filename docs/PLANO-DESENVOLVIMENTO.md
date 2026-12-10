@@ -244,20 +244,20 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 - [x] **F5-T01** — Spec do painel de widgets e apps · P0 · [PREENCHER] · deps: F1-T02
   - Arquivos: `specs/widgets/panel/spec.md` e uma spec curta por widget (via `/nova-spec`).
   - Aceite: specs com critérios AC.
-- [ ] **F5-T02** — Painel de widgets · P0 · [PREENCHER] · deps: F5-T01, F1-T06, F1-T07
+- [x] **F5-T02** — Painel de widgets · P0 · [PREENCHER] · deps: F5-T01, F1-T06, F1-T07
   - Arquivos: `src/jarbas/widgets/base.py`, `src/jarbas/widgets/panel.py`, `tests/widgets/test_panel.py`.
   - Fazer: abrir, fechar e posicionar widgets; posições salvas no SQLite (nova migração).
   - Aceite: teste abre, fecha e restaura a posição de um widget de teste.
-- [ ] **F5-T03** — Relógio · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/clock.py`, `tests/widgets/test_clock.py` · Aceite: com relógio simulado, mostra a hora certa.
-- [ ] **F5-T04** — Calculadora · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/calculator.py`, `tests/widgets/test_calculator.py` · Fazer: avaliação por parser próprio ou `ast` restrito, nunca `eval` · Aceite: testes de operações e de expressão maliciosa rejeitada.
-- [ ] **F5-T05** — Pomodoro · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/pomodoro.py`, `tests/widgets/test_pomodoro.py` · Fazer: ciclos configuráveis, aviso falado ao fim, histórico no SQLite · Aceite: com relógio simulado, ciclo completo registrado.
-- [ ] **F5-T06** — Editor Markdown · P1 · [PREENCHER] · deps: F5-T02, F3-T02 · Arquivos: `src/jarbas/widgets/markdown_editor.py`, `tests/widgets/test_markdown_editor.py` · Fazer: editar e pré-visualizar `.md` só em pastas permitidas · Aceite: abre, edita e salva em `tmp_path` permitido; recusa pasta não permitida.
-- [ ] **F5-T07** — Terminal embutido · P2 · [PREENCHER] · deps: F5-T02
+- [x] **F5-T03** — Relógio · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/clock.py`, `tests/widgets/test_clock.py` · Aceite: com relógio simulado, mostra a hora certa.
+- [x] **F5-T04** — Calculadora · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/calculator.py`, `tests/widgets/test_calculator.py` · Fazer: avaliação por parser próprio ou `ast` restrito, nunca `eval` · Aceite: testes de operações e de expressão maliciosa rejeitada.
+- [x] **F5-T05** — Pomodoro · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/pomodoro.py`, `tests/widgets/test_pomodoro.py` · Fazer: ciclos configuráveis, aviso falado ao fim, histórico no SQLite · Aceite: com relógio simulado, ciclo completo registrado.
+- [x] **F5-T06** — Editor Markdown · P1 · [PREENCHER] · deps: F5-T02, F3-T02 · Arquivos: `src/jarbas/widgets/markdown_editor.py`, `tests/widgets/test_markdown_editor.py` · Fazer: editar e pré-visualizar `.md` só em pastas permitidas · Aceite: abre, edita e salva em `tmp_path` permitido; recusa pasta não permitida.
+- [x] **F5-T07** — Terminal embutido · P2 · [PREENCHER] · deps: F5-T02
   - Arquivos: `src/jarbas/widgets/terminal.py`, `tests/widgets/test_terminal.py`.
   - Fazer: terminal só para o usuário digitar; voz e motores não escrevem nele.
   - **Pergunta (F5-T07):** qual shell? Opções: "PowerShell (Recomendado: padrão atual do Windows)"; "cmd (mais simples, menos recursos)".
   - Aceite: teste confere que nenhuma ferramenta do registro tem acesso ao terminal e que a entrada digitada chega ao processo do shell (marcado `windows`).
-- [ ] **F5-T08** — Widgets por voz · P1 · [PREENCHER] · deps: F5-T02, F4-T05
+- [x] **F5-T08** — Widgets por voz · P1 · [PREENCHER] · deps: F5-T02, F4-T05
   - Arquivos: `src/jarbas/voice/commands.py`, `tests/voice/test_widget_commands.py`.
   - Fazer: "abra o pomodoro", "feche todos os widgets" e equivalentes como ferramentas do registro.
   - Aceite: testes com transcrição simulada abrem e fecham widgets.
@@ -386,6 +386,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F4-T08 | Como os modelos chegam ao computador | Botão "Baixar" nas configurações (Recomendado; resposta do usuário). Revisão fixa do `rhasspy/piper-voices` e SHA-256 conferido; nada vem no `.exe` |
 | 2026-12-10 | F4-T08 | Voz padrão numa instalação nova | faber (resposta do usuário, não a recomendada, que era a voz do Windows até a escolha). Até ser baixada, a fala cai na voz do Windows |
 | 2026-12-10 | F5-T01 | Como os widgets aparecem na tela | Painel dentro da janela principal, com cartões arrastáveis (Recomendado; resposta do usuário). Sem janelas flutuantes separadas do Qt |
+| 2026-12-10 | F5-T07 | Shell do terminal embutido | PowerShell (Recomendado; resposta do usuário). Só o teclado do usuário escreve nele; voz e motores não |
 
 ## 8. Estratégia de testes
 

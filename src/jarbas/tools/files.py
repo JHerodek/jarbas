@@ -10,7 +10,7 @@ from pathlib import Path
 from jarbas.tools.registry import ToolError, ToolRegistry
 
 
-def _scoped_path(raw: str, roots: Sequence[Path]) -> Path:
+def scoped_path(raw: str, roots: Sequence[Path]) -> Path:
     """Devolve o caminho resolvido, ou levanta `ToolError` se ficar fora das pastas permitidas."""
     if not roots:
         raise ToolError("nenhuma pasta permitida na configuração")
@@ -29,21 +29,21 @@ def build_file_tools(registry: ToolRegistry, allowed_folders: Sequence[Path]) ->
 
     def list_dir(path: str) -> list[str]:
         """Lista os nomes de uma pasta permitida."""
-        target = _scoped_path(path, roots)
+        target = scoped_path(path, roots)
         if not target.is_dir():
             raise ToolError(f"não é uma pasta: {path}")
         return sorted(entry.name for entry in target.iterdir())
 
     def read_file(path: str) -> str:
         """Lê um arquivo de texto de uma pasta permitida."""
-        target = _scoped_path(path, roots)
+        target = scoped_path(path, roots)
         if not target.is_file():
             raise ToolError(f"arquivo não encontrado: {path}")
         return target.read_text(encoding="utf-8")
 
     def write_file(path: str, content: str) -> str:
         """Grava um arquivo de texto em uma pasta permitida, substituindo o conteúdo."""
-        target = _scoped_path(path, roots)
+        target = scoped_path(path, roots)
         if target.is_dir():
             raise ToolError(f"é uma pasta, não um arquivo: {path}")
         target.parent.mkdir(parents=True, exist_ok=True)
