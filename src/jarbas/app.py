@@ -40,6 +40,7 @@ from jarbas.tools.registry import ToolRegistry
 from jarbas.tools.widgets import build_widget_tools
 from jarbas.ui.automations_view import AutomationsController
 from jarbas.ui.chat import ChatController, VoiceServices
+from jarbas.ui.claude_login import open_claude_login
 from jarbas.ui.dispatch import UiDispatcher
 from jarbas.ui.observe_view import ObserveController
 from jarbas.ui.settings import SettingsController
@@ -291,6 +292,7 @@ def run() -> int:
         on_save=save_settings,
         gemma_model=config.gemma_model,
         on_save_gemma=save_gemma,
+        on_claude_login=open_claude_login,
     )
 
     def save_voice(voice: str) -> None:

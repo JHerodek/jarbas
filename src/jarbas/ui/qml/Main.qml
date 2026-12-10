@@ -426,6 +426,21 @@ ApplicationWindow {
                 text: "Claude: " + settings.claudeAuth
             }
 
+            Button {
+                objectName: "claudeLogin"
+                text: "Entrar no Claude"
+                onClicked: settings.openClaudeLogin()
+            }
+
+            Label {
+                objectName: "claudeLoginMessage"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: text.length > 0
+                color: "#9fd3ff"
+                text: settings.claudeLoginMessage
+            }
+
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 Button {
