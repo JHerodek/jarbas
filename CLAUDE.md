@@ -1,6 +1,6 @@
 # Jarbas
 
-Assistente pessoal em pt-BR que recebe comandos por texto ou voz e executa automações recorrentes com o Claude, como relatórios enviados por e-mail. É um app desktop para Windows, com um rosto Matrix (chuva de código) como interface, e usa o Gemini (API gratuita) como motor reserva quando o Claude esgota ou quando o usuário escolhe, e o Gemma 4 local (pelo Ollama) como último recurso offline. Projeto solo, repositório **público**: `JHerodek/jarbas`.
+Assistente pessoal em pt-BR que recebe comandos por texto ou voz e executa automações recorrentes com o Claude, como relatórios enviados por e-mail. É um app desktop para Windows, com um rosto em rede neural como interface, e usa o Gemini (API gratuita) como motor reserva quando o Claude esgota ou quando o usuário escolhe, e o Gemma 4 local (pelo Ollama) como último recurso offline. Projeto solo, repositório **público**: `JHerodek/jarbas`.
 
 ## Stack
 
@@ -30,7 +30,7 @@ Todos **não verificados**: o código ainda não existe; a tarefa F1-T01 do plan
 ```
 src/jarbas/
   app.py          # entrada: cria a janela Qt e o loop asyncio
-  ui/             # janelas, QML, rosto Matrix (face/)
+  ui/             # janelas, QML, rosto em rede neural (qml/NeuralFace.qml)
   engines/        # interface comum, ClaudeEngine, GeminiEngine, GemmaEngine, roteador com troca automática
   tools/          # registro único de ferramentas (lista fechada), usado pelos três motores
   voice/          # fala→texto (Whisper local), texto→fala, tabela de comandos de voz

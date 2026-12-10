@@ -1,4 +1,4 @@
-# Rosto do Jarbas (Matrix) — spec
+# Rosto em rede neural — spec
 
 - **Tipo:** feature
 - **Status:** rascunho
@@ -6,83 +6,83 @@
 
 ## Objetivo
 
-Dar ao Jarbas um rosto visível e vivo: uma chuva de código no estilo do filme *Matrix* em que o rosto surge da própria chuva, mostrando se o Jarbas está ocioso, pensando ou falando. Assim o usuário sabe o estado do assistente sem ler a tela.
+Dar ao Jarbas um rosto visível e vivo: neurônios e sinapses luminosos que formam uma cabeça, com olhos digitais e boca articulada, mudando de cor e de movimento conforme o Jarbas está em repouso, escutando, pensando ou falando. Assim o usuário sabe o estado do assistente sem ler a tela.
 
 ## Escopo
 
-- **Dentro:** aparência do rosto; estados `idle`, `thinking` e `speaking`; abertura da boca seguindo a amplitude da fala (0 a 1); modo leve para computadores intermediários; reação aos eventos do chat.
+- **Dentro:** aparência do rosto; estados `idle`, `listening`, `thinking` e `speaking`; boca e olhos seguindo o volume (0 a 1); modo leve para computadores intermediários; reação aos eventos do chat.
 - **Fora:** voz (captura e síntese), motores de IA, expressões faciais além dos três estados, personalização de cores pelo usuário, emoções inferidas do texto.
 
 ## Histórias de usuário
 
-- Como usuário, quero ver o rosto parado e pulsando quando o Jarbas aguarda, para saber que ele está disponível.
-- Como usuário, quero ver ondas nas conexões enquanto o Jarbas pensa, para saber que a resposta está a caminho.
+- Como usuário, quero ver o rosto pulsando devagar quando o Jarbas aguarda, para saber que ele está disponível.
+- Como usuário, quero ver o rosto mudar de cor e reagir à minha voz enquanto o microfone grava, para saber que ele está me escutando.
+- Como usuário, quero ver a rede pulsar mais rápido enquanto o Jarbas pensa, para saber que a resposta está a caminho.
 - Como usuário, quero ver a boca abrir e fechar conforme a fala, para acompanhar a resposta falada.
-- Como usuário em computador mais fraco, quero um modo leve que reduza o rosto, para o chat continuar fluido.
+- Como usuário em computador mais fraco, quero um modo leve, para o chat continuar fluido.
 
 ## Comportamento
 
 ### Aparência
 
-- O rosto é uma **chuva de código** densa (referência: a cena do filme *Matrix* em que uma figura é formada pela própria chuva; imagens fornecidas pelo usuário). Não há contorno nem traços desenhados por cima: o rosto aparece porque o código fica mais forte onde a luz bate nele.
-- A tela é uma grade de glifos pequenos. Em cada coluna, duas gotas descem em velocidades próprias: a **cabeça** é quase branca e deixa um **rastro** verde que apaga; ao passar do fundo, a gota volta ao topo depois de uma pausa própria.
-- A figura é um **mordomo idoso** (traços inspirados numa foto de referência do usuário, sem copiá-la nem reproduzir uma pessoa real): rosto alongado com maxilar estreito, cabelo grisalho penteado para trás com fios visíveis, orelhas, sobrancelhas grossas, **óculos redondos** (aros, ponte e hastes acesos, lentes mais escuras com reflexo), nariz longo, rugas na testa, sulcos do nariz à boca, **meio sorriso**, colarinho branco, gravata preta e smoking.
-- A figura é um relevo 3D iluminado de frente e um pouco de cima e da esquerda, com cor própria por parte (camisa clara, paletó escuro, gravata quase preta, aros dos óculos acesos). Dentro da figura, todo glifo fica aceso na proporção da luz e mais forte onde passa um rastro; as partes mais iluminadas ganham realce quase branco. Por baixo dos glifos, um brilho suave acompanha a luz da figura, para o rosto ter corpo (só com os traços finos dos glifos ele perde contraste). Fora da figura, só a chuva de fundo, fraca.
-- Os glifos são katakana de meia largura (parte deles espelhada, como no filme), dígitos e alguns símbolos. Cada célula troca de glifo em ritmo próprio; algumas trocam rápido.
-- Brilho difuso ("bloom"): a imagem do quadro é somada por cima de si mesma, reduzida e ampliada.
-- Cores em verde Matrix sobre fundo preto.
-- A geração é determinística: a mesma configuração sempre produz a mesma figura, e o mesmo instante, o mesmo quadro.
+Desenho do usuário (código QML enviado por ele), adaptado ao Jarbas.
+
+- 22 **neurônios** (nós) e 39 **sinapses** (conexões) fixos formam a cabeça: contorno, testa, sobrancelhas, nariz e bochechas. Cada nó tem núcleo branco e halo na cor do estado; cada sinapse pulsa de brilho em fase própria.
+- Dois **olhos digitais**: anel, pupila na cor do estado e ponto branco no centro.
+- **Boca articulada**: lábio de cima e de baixo em curvas, que abrem conforme o volume.
+- **Halo** de energia atrás da cabeça, na cor do estado.
+- O desenho mantém a proporção original (500 x 460) e se ajusta ao espaço da tela sem deformar.
+- A troca de cor entre estados dura 400 ms.
 
 ### Estados
 
-| Estado | Comportamento visual |
-|---|---|
-| `idle` | Chuva na velocidade normal; o brilho geral pulsa devagar. Boca fechada (uma linha de sombra). |
-| `thinking` | Chuva acelera até 1,8 vez e uma onda de brilho percorre as colunas. Boca fechada. |
-| `speaking` | A sombra da boca (que segue a curva do meio sorriso) fica mais alta e mais larga conforme a amplitude; o resto segue `idle`. |
+| Estado | Cor | Comportamento visual |
+|---|---|---|
+| `idle` (repouso) | ciano `#00d4ff` | Sinapses pulsam devagar. Boca fechada. |
+| `listening` (escutando) | verde `#00ff88` | Microfone gravando (botão Falar ou palavra "Jarbas"). Anéis dos olhos abrem e acompanham o volume do microfone; boca mexe pouco, com linha de frequência. |
+| `thinking` (pensando) | roxo `#a855f7` | A rede pulsa mais rápido. Boca fechada. |
+| `speaking` (falando) | rosa `#ff007f` | Boca abre conforme o volume da fala; nós e pupilas crescem com a voz; linha de frequência na boca. |
 
-- A transição entre estados dura 300 ms e não corta bruscamente; a aceleração da chuva não faz as colunas saltarem.
-- Estado desconhecido não é aceito: o componente mantém o último estado válido e registra o erro sem travar.
+- A cor muda em 400 ms e o volume é suavizado (90 ms): nada corta bruscamente.
+- Estado desconhecido aparece como repouso, sem erro.
 
-### Amplitude da fala
+### Volume
 
-- Entrada: valor real entre 0 e 1, recebido de quem controla a fala. Valores fora do intervalo são limitados (`clamp`).
-- A abertura da boca acompanha a amplitude com suavização (não passa de uma mudança de quadro para o outro).
-- Com amplitude 0, a boca volta a fechar.
+- Entrada `amplitude`: valor real entre 0 e 1. Valores fora do intervalo são limitados; `NaN` vira 0.
+- Em `speaking`, é o volume da fala do Jarbas; em `listening`, o volume do microfone. Nos outros estados, é ignorado.
+- Com volume 0, a boca volta a fechar.
 
 ### Modo leve
 
-- Configuração `low_power` (padrão `false`). Quando `true`, o rosto usa menos colunas e linhas (glifos maiores, mesma proporção) e menor taxa de quadros.
+- Configuração `low_power` (padrão `false`). Quando `true`, o rosto desenha a 30 quadros por segundo (em vez de 60) e sem o halo.
 - A troca de modo não reinicia o estado atual.
 
-### Reação ao chat
+### Reação ao chat e ao microfone
 
-- Mensagem enviada pelo usuário → estado `thinking`.
+- Microfone começa a gravar (botão Falar ou palavra "Jarbas") com o rosto em repouso → `listening`; para de gravar → `idle`. Se o Jarbas estiver pensando ou falando, o microfone não interrompe o estado.
+- Mensagem enviada pelo usuário → `thinking`.
 - Resposta começando a ser falada → `speaking`.
 - Fim da resposta → `idle`.
 - Erro de motor → `idle`, sem deixar o rosto preso em `thinking`.
 
 ## Critérios de aceite
 
-- **AC001:** o componente carrega offscreen sem erros de QML e exibe o número de colunas definido para o modo normal — verificado por `tests/ui/test_face.py`.
-- **AC002:** com `low_power = true`, o número de colunas e de células é menor que no modo normal, e a taxa de quadros alvo é menor — verificado por `tests/ui/test_face_low_power.py`.
-- **AC003:** a geração é determinística: duas gerações com a mesma configuração têm a mesma figura e o mesmo quadro no mesmo instante — verificado por `tests/ui/test_face.py`.
-- **AC004:** a mudança para cada um dos estados `idle`, `thinking` e `speaking` atualiza a propriedade de estado do componente — verificado por `tests/ui/test_face_states.py`.
-- **AC005:** em `speaking`, a abertura da boca é proporcional à amplitude e escurece a região da boca; em amplitude 0, ou fora de `speaking`, a boca fica fechada — verificado por `tests/ui/test_face_states.py`.
-- **AC006:** amplitude fora de 0 a 1 é limitada ao intervalo — verificado por `tests/ui/test_face_states.py`.
-- **AC007:** estado inválido não altera o estado atual e não lança exceção — verificado por `tests/ui/test_face_states.py`.
-- **AC008:** a sequência de eventos do chat (envio → `thinking`, fala → `speaking`, fim → `idle`, erro → `idle`) é respeitada — verificado por `tests/ui/test_face_chat.py` com `FakeEngine`.
-- **AC009:** o componente não importa nem chama motores, voz ou disco — verificado por revisão do `code-reviewer` e por teste de importação em `tests/ui/test_face.py`.
+- **AC001:** o componente carrega offscreen sem erros de QML, desenha e tem 22 nós e 39 conexões — verificado por `tests/ui/test_face.py`.
+- **AC002:** com `low_power = true`, a taxa de quadros alvo é menor — verificado por `tests/ui/test_face_low_power.py`.
+- **AC003:** o desenho é determinístico: nós e conexões são dados fixos, dentro da área do rosto — verificado por `tests/ui/test_face.py`.
+- **AC004:** cada um dos estados `idle`, `listening`, `thinking` e `speaking` é mostrado com cor própria, com transição suave — verificado por `tests/ui/test_face_states.py`.
+- **AC005:** em `speaking`, a abertura da boca acompanha o volume; em `listening`, mexe pouco; em `idle` e `thinking`, fica fechada — verificado por `tests/ui/test_face_states.py`.
+- **AC006:** volume fora de 0 a 1 (e `NaN`) é limitado — verificado por `tests/ui/test_face_states.py`.
+- **AC007:** estado desconhecido aparece como repouso, sem erro — verificado por `tests/ui/test_face_states.py`.
+- **AC008:** a sequência de eventos do chat e do microfone (gravando → `listening`, envio → `thinking`, fala → `speaking`, fim → `idle`, erro → `idle`; microfone não interrompe resposta) é respeitada — verificado por `tests/ui/test_face_chat.py` com `FakeEngine`.
+- **AC009:** o componente só recebe estado, volume e modo leve; não acessa chat, voz nem motores — verificado por `tests/ui/test_face.py`.
 
 ## Desempenho
 
-- **Modo normal:** grade de **128 x 56** glifos (células de 5 x 8 pixels, imagem interna de 640 x 448) e **60 quadros por segundo** alvo.
-- **Modo leve (`low_power = true`):** grade de **80 x 32** glifos (células de 8 x 14, mesma imagem interna) e **30 quadros por segundo** alvo.
-- O desenho usa `QQuickPaintedItem` com `QPainter`, mas os glifos são compostos com **numpy**: um atlas de máscaras (cada glifo desenhado 4 vezes maior e reduzido, para ficar nítido) é indexado pela grade, tingido pelo brilho de cada célula em aritmética inteira e entregue como uma `QImage` só. Depois, quatro `drawImage` por quadro (o brilho da figura, os glifos e duas camadas de brilho difuso). Em ponto flutuante a composição levava ~10 ms; em inteiros, ~3 ms. `drawPixmapFragments` foi descartado porque a ligação do PySide6 aceita um fragmento só. Medido: cerca de 8 ms por quadro nos dois modos, a 456 x 280, em CPU de teste.
-- `numpy` é dependência direta (já vinha com o `faster-whisper`).
-- Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e amplitude por propriedade.
-- A chuva está sempre em movimento, então o rosto redesenha a cada quadro enquanto está visível; escondido, o relógio de quadros para.
-- Teste de desempenho automatizado não é exigido; a verificação é manual no Windows, registrada no PR quando a tarefa de desenho for entregue.
+- **Modo normal:** 60 quadros por segundo alvo. **Modo leve:** 30 quadros por segundo, sem o halo.
+- O desenho é um `Canvas` 2D do QML (`NeuralFace.qml`), com 22 nós e 39 conexões: leve para qualquer computador.
+- Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e volume por propriedade. O volume do microfone chega da thread de áudio por sinal enfileirado.
+- Teste de desempenho automatizado não é exigido; a verificação é manual no Windows.
 
 ## Motores e ferramentas
 
@@ -101,5 +101,5 @@ Nenhum dado novo. Nenhuma migração.
 
 ## Questões em aberto
 
-- Conferir no Windows os quadros por segundo e a fonte dos katakana (MS Gothic, Yu Gothic ou Meiryo, de fábrica no Windows).
+- A cor do estado `thinking` (roxo) não estava no desenho original, que só tinha repouso, escutando e falando; foi escolhida para combinar com as outras. Ajustável.
 - Nenhuma outra questão aberta nesta spec.
