@@ -292,26 +292,31 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `specs/features/automations/spec.md` (via `/nova-spec`).
   - Fazer: modelo de automação (passos de script registrado ou pedido ao motor), agenda, regras de negócio fixas, segredos por variável de ambiente, execução perdida.
   - Aceite: spec com critérios AC.
-- [ ] **F6-T02** — Modelo e armazenamento de automações · P0 · [PREENCHER] · deps: F6-T01, F1-T07
+- [x] **F6-T02** — Modelo e armazenamento de automações · P0 · [PREENCHER] · deps: F6-T01, F1-T07
   - Arquivos: `src/jarbas/automations/model.py`, nova migração, `tests/automations/test_model.py`.
   - Aceite: teste cria, lê, pausa e apaga automações; migração com `up`/`down` testada.
-- [ ] **F6-T03** — Executor de automações · P0 · [PREENCHER] · deps: F6-T02, F3-T03, F3-T06
+- [x] **F6-T03** — Executor de automações · P0 · [PREENCHER] · deps: F6-T02, F3-T03, F3-T06
   - Arquivos: `src/jarbas/automations/runner.py`, `tests/automations/test_runner.py`.
   - Fazer: executar passos em ordem pelo registro de ferramentas e pelo roteador de motores; registrar log de cada execução.
   - Aceite: testes com fakes cobrem sucesso, falha de passo e troca para o motor reserva no meio da execução.
-- [ ] **F6-T04** — Agendador interno · P0 · [PREENCHER] · deps: F6-T03
+- [x] **F6-T04** — Agendador interno · P0 · [PREENCHER] · deps: F6-T03
   - Arquivos: `src/jarbas/automations/scheduler.py`, `tests/automations/test_scheduler.py`.
   - Fazer: disparar automações no horário enquanto o Jarbas está aberto; ao iniciar, executar as perdidas conforme a regra da spec.
   - **Pergunta (F6-T04):** como agendar? Opções: "APScheduler dentro do app (Recomendado: biblioteca madura; roda com o Jarbas aberto, combinado com F1-T09)"; "Agendador próprio simples (menos dependências, mais código)"; "Também registrar no Agendador de Tarefas do Windows pelo próprio app (roda com o Jarbas fechado, mas mexe no sistema)".
   - Aceite: testes com relógio simulado cobrem disparo no horário e recuperação de execução perdida.
-- [ ] **F6-T05** — Interface de automações · P1 · [PREENCHER] · deps: F6-T04, F1-T06
+- [x] **F6-T05** — Interface de automações · P1 · [PREENCHER] · deps: F6-T04, F1-T06
   - Arquivos: `src/jarbas/ui/automations_view.py`, `tests/ui/test_automations_view.py`.
   - Fazer: listar, criar, pausar, rodar agora e ver log.
   - Aceite: teste pytest-qt cobre cada ação.
-- [ ] **F6-T06** — Automação de exemplo · P1 · [PREENCHER] · deps: F6-T04
+- [x] **F6-T06** — Automação de exemplo · P1 · [PREENCHER] · deps: F6-T04
   - **Pergunta (F6-T06):** qual automação de exemplo entregar? Opções: "Relatório semanal salvo em pasta local (Recomendado: respeita o local primeiro e não exige credencial)"; "Relatório semanal por e-mail no Gmail com senha de app, como no vídeo de referência (usa rede e credencial em variável de ambiente; desligada por padrão)"; "Nenhuma".
   - Arquivos: `src/jarbas/automations/examples/`, `tests/automations/test_example.py`.
   - Aceite: teste com dados sintéticos gera o relatório esperado (e-mail simulado, se escolhido).
+
+- [x] **F6-T07** — Fechar a F6: automações no app, tela em QML e fuso local · P0 · [PREENCHER] · deps: F6-T06 (pedido do usuário: "termine a f06")
+  - Arquivos: `src/jarbas/app.py`, `src/jarbas/automations/scheduler.py`, `src/jarbas/ui/automations_view.py`, `src/jarbas/ui/qml/AutomationsPopup.qml`, `src/jarbas/ui/qml/Main.qml`, `pyproject.toml`, `tests/test_app_automations.py`, `tests/ui/test_automations_screen.py`, `tests/automations/test_scheduler.py`.
+  - Feito: `build_automations` liga executor, agendador e controlador ao mesmo registro e roteador do chat; o agendador liga com o app (recupera as perdidas) e desliga ao sair; botão "Automações" abre a tela (listar, criar, aprovar, pausar, rodar agora, log); agenda no fuso do Windows (antes o relógio padrão era UTC) com horário inexistente do horário de verão indo para a primeira hora válida.
+  - Aceite: AC008 a AC010 e AC013 da spec pelo app montado e pela tela; `uv run pytest` passa.
 
 ### F7 — Mapeamento de ações e sugestões
 
@@ -396,6 +401,9 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F6-T01 | Execução perdida | Rodar todas as perdidas em sequência, na ordem do horário, marcadas `perdida` no log (resposta do usuário) |
 | 2026-12-10 | F6-T01 | Agenda | Diária, semanal, mensal ou por intervalo; 1 a 3 horários por dia nas três formas de horário fixo (resposta livre do usuário: "diária, semanal, mensal ou em intervalos; deve permitir configurar 2 ou 3 vezes no dia") |
 | 2026-12-10 | F6-T01 | Passos de gravação e script em automação agendada | Aprovar na criação; qualquer mudança nos passos pede nova aprovação na tela; execuções agendadas não pedem confirmação (resposta do usuário, recomendada) |
+| 2026-12-10 | F6-T04 | Como agendar | APScheduler dentro do app, enquanto o Jarbas está aberto (resposta do usuário, recomendada). Sem Agendador do Windows: a regra 8 da constituição continua valendo |
+| 2026-12-10 | F6-T06 | Automação de exemplo | Relatório semanal salvo em pasta local, segunda às 8h, sem rede nem credencial (resposta do usuário, recomendada) |
+| 2026-12-10 | F6-T07 | Fechar a F6 | Pedido do usuário ("termine a f06"): ligar as automações ao app, fazer a tela em QML e tratar fuso local e horário de verão. Os PRs empilhados #51 a #55 foram mergeados cada um na branch anterior e não chegaram à `main`; esta tarefa traz toda a cadeia para a `main` |
 | 2026-12-10 | F3-T04 | Claude usa só o registro do Jarbas ou também ferramentas nativas? | Registro do Jarbas + nativas do Claude Code (resposta do usuário, não a recomendada; o CLAUDE.md diz 'mesmas regras para os dois motores', e o Gemini não terá as nativas) |
 | 2026-12-10 | F3-T04 | Quais nativas liberar | Read, Glob, Grep, Edit, Write e Bash (resposta do usuário, marcadas as seis; Bash executa shell fora da lista fechada). Pré-aprovadas, sem pergunta de permissão |
 | 2026-12-10 | F3-T05 | Modelo do Gemini no plano gratuito | Gemini 3.8 Flash (trocado de Gemini 4 Hydrogen pelo usuário durante F3-T07; resposta do usuário, em texto livre; não consegui consultar ai.google.dev para confirmar o id da API, que precisa ser verificado antes do uso real) |
