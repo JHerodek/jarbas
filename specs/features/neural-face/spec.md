@@ -25,23 +25,26 @@ Dar ao Jarbas um rosto visível e vivo: neurônios e sinapses luminosos que form
 
 ### Aparência
 
-Desenho do usuário (código QML enviado por ele), adaptado ao Jarbas.
+Receita do usuário (script com NumPy e Matplotlib), refeita em `faceMesh.js` e desenhada em `NeuralFace.qml`.
 
-- 22 **neurônios** (nós) e 39 **sinapses** (conexões) fixos formam a cabeça: contorno, testa, sobrancelhas, nariz e bochechas. Cada nó tem núcleo branco e halo na cor do estado; cada sinapse pulsa de brilho em fase própria.
-- Dois **olhos digitais**: anel, pupila na cor do estado e ponto branco no centro.
-- **Boca articulada**: lábio de cima e de baixo em curvas, que abrem conforme o volume.
+- **Malha neural:** 481 neurônios ao todo, sendo 90 no contorno oval (que afina no queixo), 22 no contorno de cada olho mais a pupila, 10 em cada sobrancelha, 15 no nariz e 54 na boca (linha central e lábios), além de nós internos sorteados dentro da elipse do rosto. Nós a menos de 0,92 unidade se ligam como **sinapses** (7848 ao todo); quanto mais perto, mais forte a linha.
+- A semente do sorteio é fixa (42), então o rosto é o mesmo em toda execução.
+- Cada neurônio tem brilho externo na cor do estado e núcleo branco. As pupilas são maiores.
+- **Onda de brilho** percorrendo as sinapses: sai do centro em repouso, do alto da cabeça ao pensar e da boca ao falar, e entra no rosto ao escutar.
+- **Boca:** os lábios se afastam conforme o volume (o de baixo mais que o de cima), os cantos ficam no lugar, o queixo acompanha e o interior da boca brilha.
+- **Olhos:** piscam a cada 4,5 s (menos ao escutar). Ao escutar, abrem conforme o volume e as sobrancelhas sobem. Ao pensar, a ponta de dentro das sobrancelhas desce.
 - **Halo** de energia atrás da cabeça, na cor do estado.
-- O desenho mantém a proporção original (500 x 460) e se ajusta ao espaço da tela sem deformar.
+- O desenho mantém a proporção (8,4 x 10,4 unidades) e se ajusta ao espaço da tela sem deformar.
 - A troca de cor entre estados dura 400 ms.
 
 ### Estados
 
 | Estado | Cor | Comportamento visual |
 |---|---|---|
-| `idle` (repouso) | ciano `#00d4ff` | Sinapses pulsam devagar. Boca fechada. |
-| `listening` (escutando) | verde `#00ff88` | Microfone gravando (botão Falar ou palavra "Jarbas"). Anéis dos olhos abrem e acompanham o volume do microfone; boca mexe pouco, com linha de frequência. |
-| `thinking` (pensando) | roxo `#a855f7` | A rede pulsa mais rápido. Boca fechada. |
-| `speaking` (falando) | rosa `#ff007f` | Boca abre conforme o volume da fala; nós e pupilas crescem com a voz; linha de frequência na boca. |
+| `idle` (repouso) | ciano `#00f0ff` | Onda lenta saindo do centro. Boca fechada; olhos piscam. |
+| `listening` (escutando) | verde `#00ff88` | Microfone gravando (botão Falar ou palavra "Jarbas"). Olhos abrem e sobrancelhas sobem com o volume do microfone; a onda entra no rosto; boca mexe pouco. |
+| `thinking` (pensando) | roxo `#a855f7` | Onda rápida saindo do alto da cabeça; sobrancelhas franzem. Boca fechada. |
+| `speaking` (falando) | rosa `#ff007f` | Boca e queixo abrem conforme o volume da fala; a onda sai da boca; neurônios e pupilas crescem com a voz. |
 
 - A cor muda em 400 ms e o volume é suavizado (90 ms): nada corta bruscamente.
 - Estado desconhecido aparece como repouso, sem erro.
@@ -67,9 +70,9 @@ Desenho do usuário (código QML enviado por ele), adaptado ao Jarbas.
 
 ## Critérios de aceite
 
-- **AC001:** o componente carrega offscreen sem erros de QML, desenha e tem 22 nós e 39 conexões — verificado por `tests/ui/test_face.py`.
+- **AC001:** o componente carrega offscreen sem erros de QML, desenha e tem 481 neurônios e 7848 sinapses — verificado por `tests/ui/test_face.py`.
 - **AC002:** com `low_power = true`, a taxa de quadros alvo é menor — verificado por `tests/ui/test_face_low_power.py`.
-- **AC003:** o desenho é determinístico: nós e conexões são dados fixos, dentro da área do rosto — verificado por `tests/ui/test_face.py`.
+- **AC003:** a malha é determinística (duas gerações dão o mesmo resultado) e fica dentro da área do rosto — verificado por `tests/ui/test_face.py`.
 - **AC004:** cada um dos estados `idle`, `listening`, `thinking` e `speaking` é mostrado com cor própria, com transição suave — verificado por `tests/ui/test_face_states.py`.
 - **AC005:** em `speaking`, a abertura da boca acompanha o volume; em `listening`, mexe pouco; em `idle` e `thinking`, fica fechada — verificado por `tests/ui/test_face_states.py`.
 - **AC006:** volume fora de 0 a 1 (e `NaN`) é limitado — verificado por `tests/ui/test_face_states.py`.
@@ -80,7 +83,7 @@ Desenho do usuário (código QML enviado por ele), adaptado ao Jarbas.
 ## Desempenho
 
 - **Modo normal:** 60 quadros por segundo alvo. **Modo leve:** 30 quadros por segundo, sem o halo.
-- O desenho é um `Canvas` 2D do QML (`NeuralFace.qml`), com 22 nós e 39 conexões: leve para qualquer computador.
+- O desenho é um `Canvas` 2D do QML (`NeuralFace.qml`) com desenho em thread própria (`Canvas.Threaded`), para a tela não travar. A malha é gerada uma vez ao carregar; a cada quadro só os nós da boca, olhos e sobrancelhas se movem, e as sinapses são desenhadas em 8 traços (um por intensidade). Medido em teste offscreen (software, 4 núcleos): 60 quadros por segundo.
 - Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e volume por propriedade. O volume do microfone chega da thread de áudio por sinal enfileirado.
 - Teste de desempenho automatizado não é exigido; a verificação é manual no Windows.
 
@@ -101,5 +104,6 @@ Nenhum dado novo. Nenhuma migração.
 
 ## Questões em aberto
 
-- A cor do estado `thinking` (roxo) não estava no desenho original, que só tinha repouso, escutando e falando; foi escolhida para combinar com as outras. Ajustável.
+- O script original usa o sorteio do NumPy; o `faceMesh.js` usa o próprio gerador com a mesma semente, então os nós internos não caem nos mesmos lugares do script, mas a receita é a mesma.
+- A cor do estado `thinking` (roxo) foi escolhida para combinar com as outras. Ajustável.
 - Nenhuma outra questão aberta nesta spec.

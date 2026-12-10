@@ -1,7 +1,9 @@
 import QtQuick
+import "faceMesh.js" as FaceMesh
 
-// Rosto em rede neural (desenho do usuário): neurônios e sinapses formam a cabeça, com olhos
-// digitais e boca articulada. Só recebe estado e volume; não conhece motores nem voz.
+// Rosto em rede neural (receita do usuário): centenas de neurônios no contorno, olhos,
+// sobrancelhas, nariz e boca, ligados aos vizinhos mais próximos como sinapses (faceMesh.js).
+// Só recebe estado e volume; não conhece motores nem voz.
 //   faceState: "idle" (repouso), "listening" (escutando), "thinking" (pensando), "speaking" (falando)
 //   amplitude: volume de 0 a 1 (a voz do Jarbas ao falar; a do microfone ao escutar)
 Item {
@@ -13,8 +15,8 @@ Item {
 
     // 60 quadros por segundo no modo normal; 30 no modo leve (spec: Desempenho).
     readonly property int frameIntervalMs: lowPower ? 33 : 16
-    readonly property int nodeCount: canvas.nos.length
-    readonly property int edgeCount: canvas.conexoes.length
+    readonly property int nodeCount: FaceMesh.mesh.xs.length
+    readonly property int edgeCount: FaceMesh.mesh.ea.length
     readonly property alias paintCount: canvas.paintCount
 
     // Estado desconhecido aparece como repouso, sem erro.
@@ -33,22 +35,24 @@ Item {
     readonly property color stateColor: shownState === "listening" ? "#00ff88"
         : shownState === "speaking" ? "#ff007f"
         : shownState === "thinking" ? "#a855f7"
-        : "#00d4ff"
+        : "#00f0ff"
     property color neuralColor: stateColor
     Behavior on neuralColor { ColorAnimation { duration: 400 } }
 
-    // Proporção do desenho original (500 x 460); o desenho se ajusta sem deformar.
-    implicitWidth: 500
-    implicitHeight: 460
+    // Proporção do desenho (8.4 x 10.4 unidades); o desenho se ajusta sem deformar.
+    implicitWidth: 420
+    implicitHeight: 520
 
     Timer {
         interval: face.frameIntervalMs
         repeat: true
         running: face.visible
         onTriggered: {
-            // Pulso da rede: mais rápido enquanto pensa.
-            var speed = face.shownState === "thinking" ? 4.0 : 1.6
-            canvas.fasePulso += speed * interval / 1000
+            var dt = interval / 1000
+            canvas.tempo += dt
+            // Onda que percorre a rede: mais rápida enquanto pensa.
+            var speed = face.shownState === "thinking" ? 2.6 : face.shownState === "idle" ? 1.0 : 1.8
+            canvas.fase += speed * dt
             canvas.requestPaint()
         }
     }
@@ -56,41 +60,70 @@ Item {
     Canvas {
         id: canvas
         anchors.fill: parent
+        renderStrategy: Canvas.Threaded
 
-        property real fasePulso: 0.0
+        property real tempo: 0.0
+        property real fase: 0.0
         property int paintCount: 0
-
-        // Nós (neurônios) que formam a estrutura do rosto, em coordenadas de 0 a 1.
-        readonly property var nos: [
-            // Contorno da cabeça
-            {x: 0.50, y: 0.12}, {x: 0.30, y: 0.18}, {x: 0.70, y: 0.18},
-            {x: 0.20, y: 0.35}, {x: 0.80, y: 0.35}, {x: 0.22, y: 0.58},
-            {x: 0.78, y: 0.58}, {x: 0.34, y: 0.78}, {x: 0.66, y: 0.78},
-            {x: 0.50, y: 0.86},
-            // Testa / córtex
-            {x: 0.40, y: 0.25}, {x: 0.60, y: 0.25}, {x: 0.50, y: 0.30},
-            // Sobrancelhas
-            {x: 0.28, y: 0.34}, {x: 0.42, y: 0.35},
-            {x: 0.58, y: 0.35}, {x: 0.72, y: 0.34},
-            // Nariz
-            {x: 0.50, y: 0.44}, {x: 0.46, y: 0.55}, {x: 0.54, y: 0.55},
-            // Bochechas
-            {x: 0.30, y: 0.52}, {x: 0.70, y: 0.52}
-        ]
-
-        // Conexões (sinapses) entre os índices dos nós acima.
-        readonly property var conexoes: [
-            [0,1], [0,2], [1,3], [2,4], [3,5], [4,6], [5,7], [6,8], [7,9], [8,9],
-            [0,10], [0,11], [1,10], [2,11], [10,12], [11,12], [10,11],
-            [10,14], [11,15], [3,13], [4,16], [13,14], [15,16],
-            [12,17], [14,17], [15,17], [17,18], [17,19], [18,19],
-            [3,20], [5,20], [18,20], [4,21], [6,21], [19,21],
-            [20,7], [21,8], [18,7], [19,8]
-        ]
+        // Posições do quadro atual (a malha deformada pela boca, olhos e sobrancelhas).
+        property var px: []
+        property var py: []
 
         function rgba(c, a) {
             return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + ","
                 + Math.round(c.b * 255) + "," + a + ")"
+        }
+
+        // Piscar: a cada 4,5 s, os olhos fecham e abrem em 0,18 s (não pisca ao escutar).
+        function blink() {
+            if (face.shownState === "listening") return 1.0
+            var p = tempo % 4.5
+            return p < 0.18 ? Math.max(0.08, Math.abs(Math.cos(p / 0.18 * Math.PI))) : 1.0
+        }
+
+        // Move os nós da boca, do queixo, dos olhos e das sobrancelhas conforme o estado.
+        function deform() {
+            var m = FaceMesh.mesh
+            var n = m.xs.length
+            var open = face.mouthLevel
+            var listening = face.shownState === "listening"
+            var thinking = face.shownState === "thinking"
+            var eyeScale = listening ? 1.0 + 0.3 * face.smoothLevel : 1.0
+            var eyeOpen = blink() * eyeScale
+            for (var i = 0; i < n; i++) {
+                var x = m.xs[i], y = m.ys[i], kind = m.kinds[i]
+                // Cantos da boca ficam no lugar; o centro abre mais.
+                var taper = Math.max(0, Math.cos(x / 1.25 * Math.PI / 2))
+                if (kind === FaceMesh.KIND_LOWER_LIP) y -= 0.62 * open * taper
+                else if (kind === FaceMesh.KIND_MOUTH_CENTER) y -= 0.30 * open * taper
+                else if (kind === FaceMesh.KIND_UPPER_LIP) y += 0.12 * open * taper
+                else if (kind === FaceMesh.KIND_EYE) {
+                    var cx = m.sides[i] * FaceMesh.EYE_X
+                    x = cx + (x - cx) * eyeScale
+                    y = FaceMesh.EYE_Y + (y - FaceMesh.EYE_Y) * eyeOpen
+                } else if (kind === FaceMesh.KIND_BROW) {
+                    // Sobe ao escutar; a ponta de dentro desce um pouco ao pensar.
+                    if (listening) y += 0.18 * face.smoothLevel + 0.06
+                    if (thinking) y -= 0.10 * Math.max(0, 1 - (Math.abs(x) - 0.65) / 1.4)
+                } else if (y < FaceMesh.MOUTH_Y - 0.3) {
+                    // Queixo acompanha a boca aberta.
+                    y -= 0.30 * open * Math.max(0, 1 - Math.abs(x) / 3.2)
+                }
+                px[i] = x
+                py[i] = y
+            }
+        }
+
+        // Onda de brilho: sai do centro em repouso, do "cérebro" ao pensar, da boca ao falar,
+        // e entra no rosto ao escutar. Devolve [origem x, origem y, raio, intensidade].
+        function wave() {
+            var r = (fase * 2.2) % 7.0
+            switch (face.shownState) {
+            case "thinking": return [0, 2.6, (fase * 2.4) % 5.5, 0.9]
+            case "speaking": return [0, FaceMesh.MOUTH_Y, r, 0.35 + 0.65 * face.smoothLevel]
+            case "listening": return [0, 0.5, 7.0 - r, 0.4 + 0.6 * face.smoothLevel]
+            default: return [0, 0.5, r, 0.45]
+            }
         }
 
         onPaint: {
@@ -98,103 +131,110 @@ Item {
             ctx.clearRect(0, 0, width, height)
             paintCount += 1
 
-            // Maior caixa com a proporção do desenho, centralizada; k é a escala dos tamanhos.
-            var w = Math.min(width, height * 500 / 460)
-            var h = w * 460 / 500
-            var ox = (width - w) / 2
-            var oy = (height - h) / 2
-            var k = w / 500
+            var m = FaceMesh.mesh
+            deform()
+
+            // Maior caixa com a proporção do desenho, centralizada; s = pixels por unidade.
+            var w = Math.min(width, height * 8.4 / 10.4)
+            var s = w / 8.4
+            var cx = width / 2
+            var cy = height / 2
+            var k = w / 420
             var cor = face.neuralColor
-            var estado = face.shownState
-            var ativo = estado !== "idle"
+            var i, a, b
 
             // 1. Halo de energia atrás da cabeça (fica de fora no modo leve).
             if (!face.lowPower) {
-                var grad = ctx.createRadialGradient(ox + w * 0.5, oy + h * 0.48, 20 * k,
-                                                    ox + w * 0.5, oy + h * 0.48, 210 * k)
-                grad.addColorStop(0, rgba(cor, 0.22 + 0.15 * face.smoothLevel))
+                var grad = ctx.createRadialGradient(cx, cy, 0.3 * s, cx, cy, 5.0 * s)
+                grad.addColorStop(0, rgba(cor, 0.16 + 0.14 * face.smoothLevel))
                 grad.addColorStop(1, rgba(cor, 0))
                 ctx.fillStyle = grad
                 ctx.fillRect(0, 0, width, height)
             }
 
-            // 2. Conexões sinápticas, com brilho que pulsa.
-            ctx.lineWidth = (ativo ? 2.0 : 1.2) * k
-            for (var i = 0; i < conexoes.length; i++) {
-                var a = nos[conexoes[i][0]]
-                var b = nos[conexoes[i][1]]
-                ctx.strokeStyle = rgba(cor, 0.35 + 0.25 * Math.sin(fasePulso + i))
+            // 2. Sinapses, agrupadas por intensidade (um traço por grupo).
+            ctx.lineWidth = Math.max(0.6, 0.9 * k)
+            for (var lv = 0; lv < FaceMesh.ALPHA_LEVELS; lv++) {
+                var group = m.groups[lv]
                 ctx.beginPath()
-                ctx.moveTo(ox + a.x * w, oy + a.y * h)
-                ctx.lineTo(ox + b.x * w, oy + b.y * h)
+                for (var e = 0; e < group.length; e++) {
+                    a = m.ea[group[e]]; b = m.eb[group[e]]
+                    ctx.moveTo(cx + px[a] * s, cy - py[a] * s)
+                    ctx.lineTo(cx + px[b] * s, cy - py[b] * s)
+                }
+                ctx.strokeStyle = rgba(cor, ((lv + 0.5) / FaceMesh.ALPHA_LEVELS * 0.65).toFixed(3))
                 ctx.stroke()
             }
 
-            // 3. Nós neurais: núcleo branco e halo na cor do estado.
-            for (var j = 0; j < nos.length; j++) {
-                var n = nos[j]
-                var raio = 3.2 + Math.sin(fasePulso * 1.5 + j) * 1.2
-                if (ativo) raio += face.smoothLevel * 2.5
-                raio *= k
-                ctx.fillStyle = "#ffffff"
+            // 3. Onda de brilho percorrendo as sinapses.
+            var wv = wave()
+            ctx.beginPath()
+            for (i = 0; i < m.ea.length; i++) {
+                a = m.ea[i]; b = m.eb[i]
+                var mx = (px[a] + px[b]) / 2 - wv[0]
+                var my = (py[a] + py[b]) / 2 - wv[1]
+                if (Math.abs(Math.sqrt(mx * mx + my * my) - wv[2]) < 0.3) {
+                    ctx.moveTo(cx + px[a] * s, cy - py[a] * s)
+                    ctx.lineTo(cx + px[b] * s, cy - py[b] * s)
+                }
+            }
+            ctx.lineWidth = Math.max(0.8, 1.3 * k)
+            ctx.strokeStyle = rgba(cor, (0.8 * wv[3]).toFixed(3))
+            ctx.stroke()
+
+            // 4. Interior da boca: brilha quando ela abre.
+            if (face.mouthLevel > 0.02) {
                 ctx.beginPath()
-                ctx.arc(ox + n.x * w, oy + n.y * h, raio * 0.5, 0, Math.PI * 2)
-                ctx.fill()
-                ctx.fillStyle = rgba(cor, 0.7)
-                ctx.beginPath()
-                ctx.arc(ox + n.x * w, oy + n.y * h, raio, 0, Math.PI * 2)
+                for (i = 0; i < m.upper.length; i++) {
+                    a = m.upper[i]
+                    if (i === 0) ctx.moveTo(cx + px[a] * s, cy - py[a] * s)
+                    else ctx.lineTo(cx + px[a] * s, cy - py[a] * s)
+                }
+                for (i = m.lower.length - 1; i >= 0; i--) {
+                    a = m.lower[i]
+                    ctx.lineTo(cx + px[a] * s, cy - py[a] * s)
+                }
+                ctx.closePath()
+                ctx.fillStyle = rgba(cor, (0.12 + 0.35 * face.mouthLevel).toFixed(3))
                 ctx.fill()
             }
 
-            // 4. Olhos digitais.
-            desenharOlho(ctx, ox + w * 0.36, oy + h * 0.42, k, cor)
-            desenharOlho(ctx, ox + w * 0.64, oy + h * 0.42, k, cor)
-
-            // 5. Boca articulada: abre conforme o volume.
-            var bocaX = ox + w * 0.50
-            var bocaY = oy + h * 0.67
-            var larguraBoca = (68 + face.mouthLevel * 14) * k
-            var aberturaBoca = (4 + face.mouthLevel * 36) * k
-            ctx.strokeStyle = rgba(cor, 1)
-            ctx.lineWidth = 3 * k
-            ctx.fillStyle = rgba(cor, 0.25)
+            // 5. Neurônios: brilho externo e núcleo branco.
+            var glow = 0.075 * s * (1 + 0.3 * face.smoothLevel)
             ctx.beginPath()
-            ctx.moveTo(bocaX - larguraBoca / 2, bocaY)
-            ctx.quadraticCurveTo(bocaX, bocaY - aberturaBoca * 0.6, bocaX + larguraBoca / 2, bocaY)
-            ctx.quadraticCurveTo(bocaX, bocaY + aberturaBoca, bocaX - larguraBoca / 2, bocaY)
-            ctx.closePath()
-            ctx.fill()
-            ctx.stroke()
-
-            // Linha de frequência vocal enquanto fala ou escuta.
-            if (estado === "speaking" || estado === "listening") {
-                ctx.strokeStyle = "#ffffff"
-                ctx.lineWidth = 1.5 * k
-                ctx.beginPath()
-                ctx.moveTo(bocaX - larguraBoca * 0.35, bocaY)
-                ctx.lineTo(bocaX + larguraBoca * 0.35, bocaY)
-                ctx.stroke()
+            for (i = 0; i < px.length; i++) {
+                ctx.moveTo(cx + px[i] * s + glow, cy - py[i] * s)
+                ctx.arc(cx + px[i] * s, cy - py[i] * s, glow, 0, Math.PI * 2)
             }
-        }
-
-        function desenharOlho(ctx, cx, cy, k, cor) {
-            // Ao escutar, o anel do olho se abre e acompanha a voz de quem fala.
-            var pulsoOlho = face.shownState === "listening" ? 4 + 6 * face.smoothLevel : 0
-            ctx.strokeStyle = rgba(cor, 1)
-            ctx.lineWidth = 2.5 * k
-            ctx.beginPath()
-            ctx.arc(cx, cy, (18 + pulsoOlho) * k, 0, Math.PI * 2)
-            ctx.stroke()
-
-            ctx.fillStyle = rgba(cor, 1)
-            ctx.beginPath()
-            ctx.arc(cx, cy, (7 + face.smoothLevel * 4) * k, 0, Math.PI * 2)
+            ctx.fillStyle = rgba(cor, 0.2)
             ctx.fill()
 
+            var core = Math.max(0.9, 0.028 * s)
+            ctx.beginPath()
+            for (i = 0; i < px.length; i++) {
+                ctx.moveTo(cx + px[i] * s + core, cy - py[i] * s)
+                ctx.arc(cx + px[i] * s, cy - py[i] * s, core, 0, Math.PI * 2)
+            }
             ctx.fillStyle = "#ffffff"
-            ctx.beginPath()
-            ctx.arc(cx, cy, 3 * k, 0, Math.PI * 2)
             ctx.fill()
+
+            // 6. Pupilas: núcleo maior, que cresce com a voz.
+            var pupil = (0.13 + 0.07 * face.smoothLevel) * s * blink()
+            for (i = 0; i < px.length; i++) {
+                if (m.kinds[i] !== FaceMesh.KIND_PUPIL) continue
+                ctx.beginPath()
+                ctx.arc(cx + px[i] * s, cy - py[i] * s, pupil * 1.8, 0, Math.PI * 2)
+                ctx.fillStyle = rgba(cor, 0.25)
+                ctx.fill()
+                ctx.beginPath()
+                ctx.arc(cx + px[i] * s, cy - py[i] * s, pupil, 0, Math.PI * 2)
+                ctx.fillStyle = rgba(cor, 1)
+                ctx.fill()
+                ctx.beginPath()
+                ctx.arc(cx + px[i] * s, cy - py[i] * s, pupil * 0.4, 0, Math.PI * 2)
+                ctx.fillStyle = "#ffffff"
+                ctx.fill()
+            }
         }
     }
 }
