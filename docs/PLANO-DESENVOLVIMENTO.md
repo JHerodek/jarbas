@@ -299,7 +299,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `src/jarbas/automations/runner.py`, `tests/automations/test_runner.py`.
   - Fazer: executar passos em ordem pelo registro de ferramentas e pelo roteador de motores; registrar log de cada execução.
   - Aceite: testes com fakes cobrem sucesso, falha de passo e troca para o motor reserva no meio da execução.
-- [ ] **F6-T04** — Agendador interno · P0 · [PREENCHER] · deps: F6-T03
+- [x] **F6-T04** — Agendador interno · P0 · [PREENCHER] · deps: F6-T03
   - Arquivos: `src/jarbas/automations/scheduler.py`, `tests/automations/test_scheduler.py`.
   - Fazer: disparar automações no horário enquanto o Jarbas está aberto; ao iniciar, executar as perdidas conforme a regra da spec.
   - **Pergunta (F6-T04):** como agendar? Opções: "APScheduler dentro do app (Recomendado: biblioteca madura; roda com o Jarbas aberto, combinado com F1-T09)"; "Agendador próprio simples (menos dependências, mais código)"; "Também registrar no Agendador de Tarefas do Windows pelo próprio app (roda com o Jarbas fechado, mas mexe no sistema)".
@@ -396,6 +396,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F6-T01 | Execução perdida | Rodar todas as perdidas em sequência, na ordem do horário, marcadas `perdida` no log (resposta do usuário) |
 | 2026-12-10 | F6-T01 | Agenda | Diária, semanal, mensal ou por intervalo; 1 a 3 horários por dia nas três formas de horário fixo (resposta livre do usuário: "diária, semanal, mensal ou em intervalos; deve permitir configurar 2 ou 3 vezes no dia") |
 | 2026-12-10 | F6-T01 | Passos de gravação e script em automação agendada | Aprovar na criação; qualquer mudança nos passos pede nova aprovação na tela; execuções agendadas não pedem confirmação (resposta do usuário, recomendada) |
+| 2026-12-10 | F6-T04 | Como agendar | APScheduler dentro do app, enquanto o Jarbas está aberto (resposta do usuário, recomendada). Sem Agendador do Windows: a regra 8 da constituição continua valendo |
 | 2026-12-10 | F3-T04 | Claude usa só o registro do Jarbas ou também ferramentas nativas? | Registro do Jarbas + nativas do Claude Code (resposta do usuário, não a recomendada; o CLAUDE.md diz 'mesmas regras para os dois motores', e o Gemini não terá as nativas) |
 | 2026-12-10 | F3-T04 | Quais nativas liberar | Read, Glob, Grep, Edit, Write e Bash (resposta do usuário, marcadas as seis; Bash executa shell fora da lista fechada). Pré-aprovadas, sem pergunta de permissão |
 | 2026-12-10 | F3-T05 | Modelo do Gemini no plano gratuito | Gemini 3.8 Flash (trocado de Gemini 4 Hydrogen pelo usuário durante F3-T07; resposta do usuário, em texto livre; não consegui consultar ai.google.dev para confirmar o id da API, que precisa ser verificado antes do uso real) |
