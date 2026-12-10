@@ -123,3 +123,15 @@ def test_fechar_termina_o_powershell_real(tmp_path: Path) -> None:
     widget.close()
 
     assert not sessao.running
+
+
+@pytest.mark.windows
+def test_saida_com_acentos_chega_intacta(tmp_path: Path) -> None:
+    """Texto acentuado do PowerShell precisa voltar sem caracteres quebrados (F5-T13)."""
+    widget = TerminalWidget([tmp_path])
+    widget.open()
+    widget.send('Write-Output "ação"')
+    widget.send("exit")
+    widget.close()
+
+    assert any("ação" in linha for linha in widget.lines)

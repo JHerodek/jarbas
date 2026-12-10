@@ -280,7 +280,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `src/jarbas/config.py`, `src/jarbas/widgets/pomodoro.py`, `src/jarbas/ui/qml/widgets/PomodoroWidget.qml`, `tests/test_config.py`, `tests/widgets/test_pomodoro.py`.
   - Fazer: tempos de foco, pausa curta, pausa longa e focos até a pausa longa lidos e gravados no `config.toml` (padrões 25, 5, 15 e 4); edição no próprio widget, como pede a spec; valores inválidos (zero, negativos, texto) rejeitados com aviso na tela.
   - Aceite: teste grava tempos novos num `config.toml` em `tmp_path`, recarrega e o pomodoro usa os novos tempos; teste de valor inválido mantém o anterior; teste pytest-qt edita um tempo no widget e confere a gravação.
-- [ ] **F5-T13** — Terminal confirmado no Windows · P2 · [PREENCHER] · deps: F5-T11
+- [ ] **F5-T13** — Terminal confirmado no Windows · P2 · [PREENCHER] · deps: F5-T11 · BLOQUEADA: precisa de máquina Windows; o teste novo `test_saida_com_acentos_chega_intacta` ainda não rodou. Rodar `uv run pytest -m windows tests/widgets/test_terminal.py` no Windows e colar o resultado.
   - Arquivos: `src/jarbas/widgets/terminal.py`, `tests/widgets/test_terminal.py`.
   - Fazer: rodar no Windows os testes marcados `windows` (hoje nunca rodaram); confirmar a codificação da saída do PowerShell com acentos (ex.: `Write-Output "ação"`) e, se vier errada, forçar UTF-8 na inicialização do shell (ex.: `[Console]::OutputEncoding = [Text.Encoding]::UTF8`) ou ajustar a decodificação.
   - Exige uma máquina Windows: na nuvem (Linux) a tarefa fica `BLOQUEADA` até o usuário rodar `uv run pytest -m windows` no Windows e colar o resultado.
