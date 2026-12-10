@@ -213,12 +213,35 @@ class AutomationScheduler:
         due = occurrences_between(auto.schedule, start, now)
         if not due:
             return 0
-        for occurrence in due:
+        ran = 0
+        for index, occurrence in enumerate(due):
+            # Pausada, apagada ou com agenda nova no meio da fila: as que faltam não rodam
+            # (pausar e editar já rearmaram o próximo horário).
+            if not self._still_armed(auto):
+                return ran
             origin: Origin = "perdida" if occurrence < now - LATE_AFTER else "agendada"
             await self._runner.run(auto.id, origin)
-        following = _next_after_due(auto.schedule, due[-1], now)
-        self._repo.set_next_run(auto.id, following.isoformat(timespec="seconds"))
-        return len(due)
+            ran += 1
+            if not self._still_armed(auto):
+                return ran
+            # Grava o progresso a cada execução: se o app fechar no meio da fila, as que já
+            # rodaram não rodam de novo na próxima abertura.
+            if index + 1 < len(due):
+                following = due[index + 1]
+            else:
+                following = _next_after_due(auto.schedule, occurrence, now)
+            self._repo.set_next_run(auto.id, following.isoformat(timespec="seconds"))
+        return ran
+
+    def _still_armed(self, auto: Automation) -> bool:
+        """A automação ainda existe, está ligada e aprovada, e com a mesma agenda."""
+        current = self._repo.get(auto.id)
+        return (
+            current is not None
+            and current.active
+            and current.approved
+            and current.schedule == auto.schedule
+        )
 
     # --- APScheduler -------------------------------------------------------
 
