@@ -4,12 +4,13 @@
 
 ## 1. Objetivo e escopo
 
-**Objetivo:** lançar o MVP do Jarbas, um assistente pessoal em pt-BR para Windows que recebe comandos por texto ou voz, aparece como um rosto em rede neural e executa automações recorrentes com o Claude, usando o Gemini gratuito como motor reserva.
+**Objetivo:** lançar o MVP do Jarbas, um assistente pessoal em pt-BR para Windows que recebe comandos por texto ou voz, aparece como um rosto em rede neural e executa automações recorrentes com o Claude, usando o Gemini gratuito como motor reserva e o Gemma 4, rodando no próprio PC, como último recurso offline.
 
 **Dentro do escopo:**
 - Núcleo: app desktop PySide6 com chat de texto usando o Claude (Agent SDK).
 - Rosto em rede neural: nós e conexões luminosos formando um rosto que pulsa e mexe a boca quando o Jarbas fala.
 - Motor reserva Gemini (API gratuita do AI Studio), com troca automática quando o Claude esgota ou por escolha nas configurações, com os mesmos poderes do Claude.
+- Motor local Gemma 4 (família aberta do Google, licença Apache 2.0) rodando no PC pelo Ollama: último recurso do modo `auto` (Claude → Gemini → Gemma) e opção de motor único nas configurações. Funciona offline e não envia dados para fora do PC; tem os mesmos poderes e as mesmas restrições dos outros motores.
 - Voz: fala→texto com Whisper local, texto→fala, tabela de comandos de voz.
 - Widgets e apps: relógio, calculadora, pomodoro, editor Markdown, terminal.
 - Automações agendadas pelo agendador interno.
@@ -17,14 +18,14 @@
 
 **Fora do escopo:** macOS e Linux.
 
-**Fora do escopo por não ter sido pedido** (só entram com nova decisão): WhatsApp, Instagram, Meta Ads, PayPal, postagem em redes sociais, controle pelo celular, execução em VPS, LLMs locais.
+**Fora do escopo por não ter sido pedido** (só entram com nova decisão): WhatsApp, Instagram, Meta Ads, PayPal, postagem em redes sociais, controle pelo celular, execução em VPS, outros LLMs locais além do Gemma 4.
 
 ## 2. Premissas e restrições
 
 - **Prazo:** sem prazo fixo. **Equipe:** 1 pessoa (solo). Estimativas: [PREENCHER].
-- **Stack:** Python + uv, PySide6/Qt (QML), Claude Agent SDK, `google-genai`, SQLite, pytest + pytest-qt, Ruff, mypy, PyInstaller.
+- **Stack:** Python + uv, PySide6/Qt (QML), Claude Agent SDK, `google-genai`, `ollama` (cliente Python do Ollama), SQLite, pytest + pytest-qt, Ruff, mypy, PyInstaller.
 - **Sistema-alvo:** Windows. Desenvolvimento com o Claude Code rodando localmente no Windows.
-- **Dependências externas:** conta do Claude (Agent SDK) e chave gratuita do Google AI Studio para o Gemini, ambas em variáveis de ambiente.
+- **Dependências externas:** conta do Claude (Agent SDK) e chave gratuita do Google AI Studio para o Gemini, ambas em variáveis de ambiente. Opcional: Ollama instalado no PC com o modelo Gemma 4 baixado; sem ele, o motor local fica indisponível e o Jarbas segue com os outros dois.
 - **Restrições:** local e offline primeiro; script antes de LLM; voz nunca vira shell; spec antes do código (`specs/`). Veja `.claude/rules/security.md`.
 
 ## 3. Arquitetura e decisões técnicas
@@ -37,11 +38,13 @@ flowchart TB
     STT --> VC{Tabela de comandos de voz}
     VC -->|ação conhecida| TOOLS
     VC -->|conversa| ROUTER
-    UI --> ROUTER[EngineRouter<br/>claude / gemini / auto]
+    UI --> ROUTER[EngineRouter<br/>claude / gemini / gemma / auto]
     ROUTER -->|principal| CLAUDE[ClaudeEngine<br/>Agent SDK]
     ROUTER -->|reserva: limite ou escolha| GEMINI[GeminiEngine<br/>google-genai]
     CLAUDE -->|MCP em processo| TOOLS[Registro de ferramentas<br/>lista fechada]
     GEMINI -->|function calling| TOOLS
+    ROUTER -->|último recurso: offline ou escolha| GEMMA[GemmaEngine<br/>Ollama local · Gemma 4]
+    GEMMA -->|tool calling| TOOLS
     TOOLS --> FS[Arquivos em pastas permitidas]
     TOOLS --> SCRIPTS[Scripts registrados]
     TOOLS --> WID[Widgets e apps]
@@ -79,7 +82,7 @@ flowchart TB
 |---|---|---|---|---|
 | F1 Fundação | Algo que roda de ponta a ponta | Janela com chat de texto respondendo pelo Claude, configuração, SQLite, build .exe | `uv run jarbas` abre a janela e responde; testes, lint e tipos passam | [PREENCHER] |
 | F2 Rosto | Interface com o rosto em rede neural | Rosto animado reagindo ao chat | Estados idle/thinking/speaking testados | [PREENCHER] |
-| F3 Motores | Ferramentas e motor reserva | Registro de ferramentas, Gemini, troca automática | Testes simulando limite do Claude trocam para o Gemini com as mesmas ferramentas | [PREENCHER] |
+| F3 Motores | Ferramentas e motores reserva | Registro de ferramentas, Gemini, Gemma local, troca automática | Testes simulando limite do Claude trocam para o Gemini e, com o Gemini esgotado, para o Gemma, com as mesmas ferramentas | [PREENCHER] |
 | F4 Voz | Conversa por voz | Push-to-talk, Whisper, fala, comandos de voz | Fluxo falar→responder→falar testado com dados sintéticos | [PREENCHER] |
 | F5 Widgets | Widgets e apps | Relógio, calculadora, pomodoro, editor Markdown, terminal | Cada widget abre, funciona e fecha por clique e por voz | [PREENCHER] |
 | F6 Automações | Tarefas recorrentes | Agendador interno, runner, interface | Automação agendada roda e registra log; execuções perdidas são recuperadas | [PREENCHER] |
@@ -156,7 +159,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: `low_power` da configuração reduz nós e taxa de quadros conforme a spec.
   - Aceite: teste confere menos nós com `low_power = true`.
 
-### F3 — Ferramentas e motor reserva
+### F3 — Ferramentas e motores reserva
 
 - [x] **F3-T01** — Registro de ferramentas (lista fechada) · P0 · [PREENCHER] · deps: F1-T03
   - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/tools/basic.py`, `tests/tools/test_registry.py`.
@@ -180,13 +183,17 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: implementar `Engine` com `google-genai`, chave em `GEMINI_API_KEY`; converter o registro em declarações de função; laço de chamada de ferramenta; erro de cota (HTTP 429) vira `EngineQuotaExceeded`.
   - **Pergunta (F3-T05):** qual modelo do Gemini usar? Opções montadas na hora a partir dos modelos que o plano gratuito do Google AI Studio oferece naquele momento (confira a documentação do Google; não fixe nome de memória), com o mais capaz do plano gratuito recomendado.
   - Aceite: testes com cliente simulado cobrem resposta, chamada de ferramenta e erro de cota. Sem chamada real.
-- [ ] **F3-T06** — Roteador de motores com troca automática · P0 · [PREENCHER] · deps: F3-T05, F1-T05
+- [ ] **F3-T08** — `GemmaEngine` local pelo Ollama · P0 · [PREENCHER] · deps: F3-T01, F1-T04
+  - Arquivos: `src/jarbas/engines/gemma.py`, `src/jarbas/config.py`, `tests/engines/test_gemma.py`, `tests/test_config.py`.
+  - Fazer: implementar `Engine` com o pacote `ollama` (cliente assíncrono), falando só com o Ollama em `localhost`; converter o registro de ferramentas no formato de ferramentas do Ollama; laço de chamada de ferramenta; persona de `specs/context.md` como system prompt. Ollama fora do ar, modelo não baixado ou modelo sem suporte a ferramentas viram `EngineUnavailable`, com mensagem em pt-BR dizendo o que fazer (ex.: "rode `ollama pull gemma4:e4b`"). Na configuração: `engine` passa a aceitar `gemma`; novas chaves `gemma_model` (padrão `gemma4:e4b`; aceita qualquer tag do Ollama, como `gemma4:e2b`, `gemma4:26b`, `gemma4:31b`) e `ollama_url` (padrão `http://localhost:11434`; endereço que não seja `localhost`/`127.0.0.1` é rejeitado, para os dados não saírem do PC). Confira os nomes das tags na biblioteca do Ollama ao implementar; não fixe de memória.
+  - Aceite: testes com cliente simulado cobrem resposta em streaming, chamada de ferramenta, Ollama fora do ar e modelo ausente (`EngineUnavailable`), além de `engine = "gemma"`, `gemma_model` padrão e `ollama_url` remoto rejeitado na configuração. Sem Ollama real.
+- [ ] **F3-T06** — Roteador de motores com troca automática · P0 · [PREENCHER] · deps: F3-T05, F3-T08, F1-T05
   - Arquivos: `src/jarbas/engines/router.py`, `tests/engines/test_router.py`.
-  - Fazer: modos `claude`, `gemini` e `auto`; em `auto`, `EngineQuotaExceeded` do Claude troca para o Gemini e tenta o Claude de novo após um intervalo configurável; o histórico da conversa passa para o motor ativo.
-  - Aceite: testes com `FakeEngine` cobrem os três modos, a troca, a volta ao Claude e o caso de os dois estarem esgotados (mensagem clara ao usuário).
+  - Fazer: modos `claude`, `gemini`, `gemma` e `auto`; em `auto`, a ordem é Claude → Gemini → Gemma: `EngineQuotaExceeded` ou `EngineUnavailable` de um motor passa para o próximo, e o roteador tenta o Claude de novo após um intervalo configurável; o histórico da conversa passa para o motor ativo.
+  - Aceite: testes com `FakeEngine` cobrem os quatro modos, a troca Claude → Gemini, a troca Gemini → Gemma (Gemini esgotado ou sem chave), a volta ao Claude e o caso de os três estarem indisponíveis (mensagem clara ao usuário).
 - [ ] **F3-T07** — Motor ativo na interface · P1 · [PREENCHER] · deps: F3-T06, F1-T06
   - Arquivos: `src/jarbas/ui/`, `tests/ui/test_engine_indicator.py`.
-  - Fazer: indicador do motor ativo; seleção de modo nas configurações; aviso quando houver troca automática.
+  - Fazer: indicador do motor ativo (Claude, Gemini ou Gemma local); seleção de modo e do modelo do Gemma nas configurações; aviso quando houver troca automática, dizendo que o Gemma local tende a responder pior e mais devagar.
   - Aceite: teste pytest-qt simula a troca e confere indicador e aviso.
 
 ### F4 — Voz
@@ -323,7 +330,6 @@ Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tar
 
 Ideias que não entram no backlog sem decisão do usuário:
 - Cache de respostas repetidas para economizar tokens.
-- LLM local como terceiro motor (o vídeo de referência testou e achou o resultado fraco).
 - Integrações de mensagens (WhatsApp, Telegram) e controle pelo celular.
 
 ## 7. Decisões tomadas
@@ -344,6 +350,10 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F1-T06 | Integração asyncio + Qt | `qasync` (resposta livre do usuário: "qasync"); PySide6 passa a ser dependência de execução |
 | 2026-12-10 | F2-T02 | Técnica para desenhar o rosto | Primeiro: ShaderEffect/OpenGL. Revisto na mesma tarefa, porque o shader por pixel não cabe em 60 fps com 300 nós e ~700 conexões: QSGGeometry em OpenGL (resposta do usuário, recomendada) |
 | 2026-12-10 | F2-T02 | Aparência e técnica do rosto (pedido do usuário, com imagem de referência) | Malha densa de cabeça com orelhas, olhos com íris, nariz e lábios (344 nós no normal, 117 no leve; tetos 500 e 160). Desenho com `QQuickPaintedItem`/`QPainter`: no PySide6 os nós de `QSGGeometry` criados em Python eram apagados pelo Qt e o rosto não aparecia |
+| 2026-12-10 | setup | Terceiro motor (pedido do usuário) | Gemma 4 local (família aberta do Google, licença Apache 2.0) como terceiro motor, com os mesmos poderes e restrições dos outros |
+| 2026-12-10 | F3-T08 | Como rodar o Gemma 4 no PC | Ollama (Recomendado): app separado com API local e chamada de ferramentas; o modelo não entra no .exe |
+| 2026-12-10 | F3-T06 | Papel do Gemma no modo `auto` | Último recurso (Recomendado): Claude → Gemini → Gemma; também pode ser o motor único escolhido nas configurações |
+| 2026-12-10 | F3-T08 | Tamanho padrão do Gemma | E4B, configurável (Recomendado): roda em notebook comum; E2B, 26B ou 31B pelo `gemma_model` |
 | 2026-12-10 | Git | Estratégia de branches | `feat/<ID>-<slug>` empilhadas, um PR por tarefa (resposta do usuário; sobrescreve a branch única da sessão para este projeto) |
 
 ## 8. Estratégia de testes
@@ -352,7 +362,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 |---|---|---|
 | F1 | Configuração, motores (SDK simulado), chat, migrações, build | Unidade, pytest-qt, build (Windows) |
 | F2 | Grafo de nós, estados, reação ao chat | pytest-qt offscreen |
-| F3 | Registro, escopo de arquivos, scripts, Gemini simulado, troca de motor | Unidade, segurança (caminhos e argumentos maliciosos) |
+| F3 | Registro, escopo de arquivos, scripts, Gemini e Ollama simulados, troca de motor | Unidade, segurança (caminhos e argumentos maliciosos) |
 | F4 | Captura, transcrição, voz, comandos, fluxo completo | Unidade com fakes; integração `model` com Whisper |
 | F5 | Cada widget e comandos por voz | pytest-qt |
 | F6 | Modelo, executor, agendador com relógio simulado | Unidade |
@@ -366,6 +376,8 @@ Sem meta de cobertura: cada tarefa entrega o teste do seu critério de aceite. T
 |---|---|---|---|
 | Custo de tokens / limite do Claude esgotado | Alto | Alta | Script antes de LLM; troca automática para o Gemini (F3-T06) |
 | Limites e termos do Gemini gratuito (cota baixa; dados podem ser usados pelo Google) | Médio | Alta | Indicador do motor ativo; mapeamento envia só resumo; conferir os termos atuais do Google |
+| Gemma local fraco ou lento em PC comum (o vídeo de referência testou um LLM local e achou o resultado fraco) | Médio | Alta | Só entra como último recurso; padrão E4B, configurável para 26B/31B com placa de vídeo; aviso na interface ao trocar para ele |
+| Ollama não instalado, parado ou sem o modelo | Baixo | Alta | `EngineUnavailable` com instrução em pt-BR; o roteador segue com os outros motores |
 | Termos de uso do Agent SDK com login da assinatura | Médio | Incerta | Decisão explícita em F1-T05; conferir a documentação da Anthropic |
 | Hardware intermediário com Whisper e rosto animado | Médio | Média | Modelos de voz pequenos; modo leve (F2-T05) |
 | Pouca experiência em Rust | — | — | Não se aplica mais: a stack mudou para Python |

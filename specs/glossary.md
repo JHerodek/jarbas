@@ -2,11 +2,11 @@
 
 Termos usados no código, nas specs e na interface.
 
-- **Motor**: quem raciocina e responde. Há dois: o **motor principal** (Claude, pelo Agent SDK) e o **motor reserva** (Gemini, pela API do Google AI Studio). Ambos atrás da mesma interface em `src/jarbas/engines/`.
+- **Motor**: quem raciocina e responde. Há três: o **motor principal** (Claude, pelo Agent SDK), o **motor reserva** (Gemini, pela API do Google AI Studio) e o **motor local** (Gemma 4, rodando no PC pelo Ollama). Todos atrás da mesma interface em `src/jarbas/engines/`.
 - **Motor ativo**: o motor que responde no momento. Aparece na interface.
-- **Roteador de motores**: escolhe o motor conforme o modo (`claude`, `gemini` ou `auto`).
+- **Roteador de motores**: escolhe o motor conforme o modo (`claude`, `gemini`, `gemma` ou `auto`); em `auto`, a ordem é Claude → Gemini → Gemma.
 - **Troca automática**: passagem do motor principal para o reserva quando o principal esgota a cota.
-- **Ferramenta**: ação que o Jarbas sabe executar (ex.: `get_time`, `list_dir`, `run_script`). Registrada uma vez, usada pelos dois motores.
+- **Ferramenta**: ação que o Jarbas sabe executar (ex.: `get_time`, `list_dir`, `run_script`). Registrada uma vez, usada por todos os motores.
 - **Registro de ferramentas**: conjunto fechado de ferramentas disponíveis. Ver **lista fechada**.
 - **Lista fechada**: o conjunto fixo de ferramentas do registro. Nada fora dela é executado, nem por voz, nem por motor.
 - **Comando de voz**: frase transcrita que casa com a tabela de comandos e aciona uma ferramenta sem passar pelo motor.
