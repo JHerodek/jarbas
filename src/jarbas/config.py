@@ -30,6 +30,11 @@ VOICE_ACTIVATIONS: tuple[VoiceActivation, ...] = ("push_to_talk", "wake_word")
 # Tecla de push-to-talk: só teclas de função, que não digitam texto no chat.
 TALK_KEYS: tuple[str, ...] = tuple(f"F{n}" for n in range(1, 13))
 DEFAULT_TALK_KEY = "F4"
+# Voz de fala: uma das vozes Piper (baixadas pelas configurações) ou a voz do Windows, que é
+# também a reserva quando o modelo Piper escolhido ainda não foi baixado.
+WINDOWS_VOICE = "windows"
+TTS_VOICES: tuple[str, ...] = ("faber", "cadu", "jeff", "edresson", WINDOWS_VOICE)
+DEFAULT_TTS_VOICE = "faber"
 
 
 class ConfigError(ValueError):
@@ -64,6 +69,7 @@ class Config:
     ollama_url: str = DEFAULT_OLLAMA_URL
     voice_activation: VoiceActivation = "push_to_talk"
     talk_key: str = DEFAULT_TALK_KEY
+    tts_voice: str = DEFAULT_TTS_VOICE
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -76,6 +82,7 @@ class Config:
             "ollama_url": self.ollama_url,
             "voice_activation": self.voice_activation,
             "talk_key": self.talk_key,
+            "tts_voice": self.tts_voice,
         }
 
     @classmethod
@@ -120,6 +127,12 @@ class Config:
         if talk_key not in TALK_KEYS:
             raise ConfigError(f"talk_key inválida: {talk_key!r}; use uma tecla de F1 a F12")
 
+        tts_voice = data.get("tts_voice", DEFAULT_TTS_VOICE)
+        if tts_voice not in TTS_VOICES:
+            raise ConfigError(
+                f"tts_voice inválida: {tts_voice!r}; use uma de {', '.join(TTS_VOICES)}"
+            )
+
         return cls(
             engine=cast(Engine, engine),
             allowed_folders=list(folders),
@@ -130,6 +143,7 @@ class Config:
             ollama_url=ollama_url,
             voice_activation=cast(VoiceActivation, voice_activation),
             talk_key=talk_key,
+            tts_voice=tts_voice,
         )
 
 

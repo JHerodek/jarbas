@@ -23,10 +23,11 @@ from jarbas.tools.files import build_file_tools
 from jarbas.tools.registry import ToolRegistry
 from jarbas.ui.chat import ChatController, VoiceServices
 from jarbas.ui.settings import SettingsController
+from jarbas.ui.voice_settings import PREVIEW_TEXT, VoiceSettingsController
 from jarbas.voice.capture import VoiceCapture
 from jarbas.voice.commands import VoiceRouter
 from jarbas.voice.stt import WhisperTranscriber
-from jarbas.voice.tts import Speaker
+from jarbas.voice.tts import Speaker, VoiceSelector
 from jarbas.voice.wake_word import (
     VOSK_MODEL_DIRNAME,
     WakeWordListener,
@@ -121,10 +122,12 @@ def run() -> int:
     settings = SettingsRepository(conn)
     gemini_key = settings.get(GEMINI_API_KEY) or env_key
     engine = build_engine(config, load_persona(), gemini_key)
-    # Modelo de voz fica na pasta de dados do usuário, fora do repositório.
-    speaker = Speaker()
+    # Modelos de voz ficam na pasta de dados do usuário, fora do repositório.
+    models_dir = store.data_dir / "models"
+    selector = VoiceSelector(models_dir, config.tts_voice)
+    speaker = Speaker(selector)
     voice_services = VoiceServices(
-        transcriber=WhisperTranscriber(store.data_dir / "models"),
+        transcriber=WhisperTranscriber(models_dir),
         router=VoiceRouter(build_registry(config)),
         speaker=speaker,
     )
@@ -159,6 +162,21 @@ def run() -> int:
         gemma_model=config.gemma_model,
         on_save_gemma=save_gemma,
     )
+
+    def save_voice(voice: str) -> None:
+        config.tts_voice = voice
+        store.save(config)
+        selector.voice = voice
+
+    def preview_voice(voice: str) -> None:
+        task = asyncio.ensure_future(speaker.say(PREVIEW_TEXT, voice=voice))
+        preview_tasks.add(task)  # mantém a tarefa viva até terminar
+        task.add_done_callback(preview_tasks.discard)
+
+    preview_tasks: set[asyncio.Future[None]] = set()
+    voice_settings = VoiceSettingsController(
+        models_dir, config.tts_voice, on_save=save_voice, on_preview=preview_voice
+    )
     # Edit, Write e Bash pedem confirmação na tela antes de rodar.
     if isinstance(engine.primary, ClaudeEngine):
         engine.primary.confirm = controller.request_confirmation
@@ -167,13 +185,13 @@ def run() -> int:
     # Palavra "Jarbas": só com a opção ligada na configuração (microfone sempre aberto).
     wake: WakeWordListener | None = None
     if config.voice_activation == "wake_word":
-        models_dir = store.data_dir / "models"
         wake = WakeWordListener(vosk_recognizer_factory(models_dir / VOSK_MODEL_DIRNAME))
         wake.captureFinished.connect(controller.handleVoiceAudio)
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)
     qml.rootContext().setContextProperty("settings", settings_controller)
     qml.rootContext().setContextProperty("voice", voice)
+    qml.rootContext().setContextProperty("voiceSettings", voice_settings)
     qml.rootContext().setContextProperty("wake", wake)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
     if not qml.rootObjects():

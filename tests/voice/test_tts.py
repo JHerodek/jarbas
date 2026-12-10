@@ -4,17 +4,21 @@ import asyncio
 import threading
 import time
 from collections.abc import Callable
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from jarbas.config import WINDOWS_VOICE
+from jarbas.voice.piper_voices import config_path, model_path, piper_voice
 from jarbas.voice.tts import (
     FLAT_AMPLITUDE,
     WORD_AMPLITUDE,
     Pyttsx3Backend,
     Speaker,
     SpeechError,
+    VoiceSelector,
 )
 
 
@@ -168,3 +172,76 @@ def test_pyttsx3_engine_is_created_lazily() -> None:
     assert created == []
     backend.speak("oi", lambda: None)
     assert len(created) == 1
+
+
+class _RecordingBackend:
+    def __init__(self, name: str, level: float | None = None) -> None:
+        self.name = name
+        self.level = level
+        self.spoken: list[str] = []
+
+    def speak(self, text: str, on_word: Any) -> None:
+        self.spoken.append(text)
+        if self.level is None:
+            on_word()
+        else:
+            on_word(self.level)
+
+
+def _download(models_dir: Path, voice_id: str) -> None:
+    voice = piper_voice(voice_id)
+    model_path(models_dir, voice).parent.mkdir(parents=True, exist_ok=True)
+    model_path(models_dir, voice).write_bytes(b"modelo")
+    config_path(models_dir, voice).write_bytes(b"{}")
+
+
+def _selector(models_dir: Path, voice: str) -> tuple[VoiceSelector, _RecordingBackend, list[str]]:
+    windows = _RecordingBackend("windows")
+    created: list[str] = []
+
+    def piper(path: Path, voice_id: str) -> _RecordingBackend:
+        created.append(voice_id)
+        return _RecordingBackend(voice_id, level=0.3)
+
+    return VoiceSelector(models_dir, voice, fallback=windows, piper_factory=piper), windows, created
+
+
+def test_selector_falls_back_to_windows_voice_when_piper_is_not_downloaded(
+    tmp_path: Path,
+) -> None:
+    selector, windows, created = _selector(tmp_path, "faber")
+
+    assert selector.resolve()[0] == WINDOWS_VOICE
+    selector.speak("oi", lambda level=WORD_AMPLITUDE: None)
+    assert windows.spoken == ["oi"] and created == []
+
+
+def test_selector_uses_downloaded_piper_voice_and_follows_changes(tmp_path: Path) -> None:
+    _download(tmp_path, "faber")
+    _download(tmp_path, "cadu")
+    selector, windows, created = _selector(tmp_path, "faber")
+
+    assert selector.resolve()[0] == "faber"
+    selector.voice = "cadu"
+    assert selector.resolve()[0] == "cadu"
+    selector.voice = WINDOWS_VOICE
+    assert selector.resolve()[1] is windows
+    selector.voice = "cadu"
+    selector.resolve()
+    assert created == ["faber", "cadu"]  # cada voz é carregada uma vez só
+
+
+def test_speaker_passes_audio_level_and_one_time_voice(tmp_path: Path) -> None:
+    _download(tmp_path, "jeff")
+    selector, windows, _created = _selector(tmp_path, WINDOWS_VOICE)
+    values: list[float] = []
+    speaker = Speaker(backend=selector, on_amplitude=values.append)
+
+    asyncio.run(speaker.say("amostra", voice="jeff"))
+    asyncio.run(speaker.say("normal"))
+
+    assert values[:3] == [FLAT_AMPLITUDE, 0.3, 0.0]  # nível vindo do áudio Piper
+    assert values[3:] == [FLAT_AMPLITUDE, WORD_AMPLITUDE, 0.0]
+    assert windows.spoken == ["normal"]
+    assert selector.voice == WINDOWS_VOICE  # "Ouvir" não troca a voz salva
+    speaker.shutdown()

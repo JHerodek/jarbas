@@ -4,6 +4,8 @@
 
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_data_files
+
 ROOT = Path(SPECPATH)
 
 a = Analysis(
@@ -13,6 +15,8 @@ a = Analysis(
     datas=[
         (str(ROOT / "src" / "jarbas" / "ui" / "qml"), "jarbas/ui/qml"),
         (str(ROOT / "specs" / "context.md"), "specs"),
+        # Dados de pronúncia do espeak-ng usados pelas vozes Piper (pacote piper-tts, GPL-3.0).
+        *collect_data_files("piper_tts"),
     ],
     hiddenimports=[],
     hookspath=[],

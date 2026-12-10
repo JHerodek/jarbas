@@ -10,6 +10,7 @@ dependencies = [
     "google-genai>=3.9.0",
     "httpx>=0.29.0",
     "ollama>=0.6.5",
+    "piper-tts>=1.9,<2",
     "platformdirs>=4.3",
     "pyside6>=6.8",
     "pyttsx3>=2.99",
@@ -60,5 +61,5 @@ testpaths = ["tests"]
 addopts = "--strict-markers -ra"
 markers = [
     "windows: só roda no Windows (janela ativa, build com PyInstaller)",
-    "model: exige modelo de voz baixado (Whisper)",
+    "model: exige modelo de voz baixado (Whisper, Vosk ou Piper)",
 ]
