@@ -27,7 +27,9 @@ from jarbas.ui.chat import ChatController
 DATABASE_FILENAME = "jarbas.sqlite3"
 
 QML_MAIN = Path(__file__).resolve().parent / "ui" / "qml" / "Main.qml"
-CONTEXT_FILE = Path(__file__).resolve().parents[2] / "specs" / "context.md"
+# No executável (PyInstaller) os dados ficam em `sys._MEIPASS`; no código-fonte, na raiz.
+_RESOURCE_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
+CONTEXT_FILE = _RESOURCE_ROOT / "specs" / "context.md"
 DEFAULT_PERSONA = (
     "Você é Jarbas, um mordomo formal que responde em português do Brasil, "
     "com respostas curtas e humor discreto."

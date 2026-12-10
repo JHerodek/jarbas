@@ -123,7 +123,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/storage/db.py`, `src/jarbas/storage/migrations/0001_init.py`, `tests/storage/test_migrations.py`.
   - Fazer: executor de migrações numeradas com `up` e `down` e tabela de versão; migração 0001 com `conversations` e `messages`; histórico do chat salvo no banco do diretório de dados.
   - Aceite: teste aplica e desfaz todas as migrações num banco em `tmp_path`; mensagem enviada aparece no banco.
-- [ ] **F1-T08** — Empacotamento com PyInstaller · P1 · [PREENCHER] · deps: F1-T06
+- [x] **F1-T08** — Empacotamento com PyInstaller · P1 · [PREENCHER] · deps: F1-T06
   - Arquivos: `jarbas.spec`, `tests/test_build.py` (marcado `windows`).
   - Fazer: spec do PyInstaller incluindo QML e assets; sem segredos embutidos.
   - Aceite (Windows): `uv run pyinstaller jarbas.spec --noconfirm` gera `dist/jarbas/jarbas.exe`, e `dist/jarbas/jarbas.exe --version` imprime a versão.
