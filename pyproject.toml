@@ -12,6 +12,7 @@ dependencies = [
     "ollama>=0.6.5",
     "platformdirs>=4.3",
     "pyside6>=6.8",
+    "pyttsx3>=2.99",
     "qasync>=0.28.0",
     "sounddevice>=0.5.6",
     "tomli-w>=1.1",
@@ -49,8 +50,8 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-# qasync, sounddevice e faster-whisper não trazem tipos (py.typed).
-module = ["qasync", "qasync.*", "sounddevice", "sounddevice.*", "faster_whisper", "faster_whisper.*"]
+# qasync, sounddevice, faster-whisper e pyttsx3 não trazem tipos (py.typed).
+module = ["qasync", "qasync.*", "sounddevice", "sounddevice.*", "faster_whisper", "faster_whisper.*", "pyttsx3", "pyttsx3.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
