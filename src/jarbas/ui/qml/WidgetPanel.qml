@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 // Painel de widgets: lista para abrir, cartões com fechar e arrastar. Só chama a ponte
@@ -7,7 +7,7 @@ import QtQuick.Layouts
 ColumnLayout {
     id: panel
     objectName: "widgetPanel"
-    spacing: 6
+    spacing: Theme.s2
 
     // A ponte Python (WidgetPanelBridge) entra por propriedade, não pelo contexto.
     required property var bridge
@@ -32,48 +32,68 @@ ColumnLayout {
     })
     function sourceFor(widgetId: string): string { return viewSources[widgetId] || "" }
 
+    // Abrir widgets: um botão por widget; o já aberto fica marcado.
     RowLayout {
         Layout.fillWidth: true
-        spacing: 6
+        spacing: Theme.s2
 
-        Repeater {
-            model: panel.snapshot.widgets
-            delegate: Button {
-                required property var modelData
-                objectName: "openButton-" + modelData.id
-                text: modelData.title
-                enabled: !modelData.open
-                onClicked: panel.openWidget(modelData.id)
+        Flow {
+            Layout.fillWidth: true
+            spacing: Theme.s1 + 2
+
+            Repeater {
+                model: panel.snapshot.widgets
+                delegate: AppButton {
+                    required property var modelData
+                    objectName: "openButton-" + modelData.id
+                    text: modelData.title
+                    compact: true
+                    variant: modelData.open ? "ghost" : "secondary"
+                    enabled: !modelData.open
+                    onClicked: panel.openWidget(modelData.id)
+                }
             }
         }
 
-        Item { Layout.fillWidth: true }
-
-        Button {
+        AppButton {
             objectName: "closeAllButton"
+            Layout.alignment: Qt.AlignTop
             text: "Fechar todos"
+            compact: true
+            variant: "ghost"
             onClicked: bridge.closeAll()
         }
     }
 
-    Label {
+    Banner {
         objectName: "widgetError"
         Layout.fillWidth: true
-        visible: panel.snapshot.error.length > 0
+        kind: "danger"
         text: panel.snapshot.error
-        color: "#ffb4a8"
-        wrapMode: Text.WordWrap
     }
 
     Item {
         id: area
         objectName: "widgetArea"
         Layout.fillWidth: true
-        Layout.preferredHeight: 380
+        Layout.fillHeight: true
+        Layout.minimumHeight: 380
         clip: true
 
         onWidthChanged: if (bridge) bridge.setArea(width, height)
         onHeightChanged: if (bridge) bridge.setArea(width, height)
+
+        Text {
+            anchors.centerIn: parent
+            width: parent.width - Theme.s6
+            visible: panel.snapshot.widgets.filter(function (w) { return w.open }).length === 0
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: "Abra um widget acima. Arraste o cartão pela barra do título para mudar a posição."
+            color: Theme.textFaint
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSm
+        }
 
         Repeater {
             model: panel.snapshot.widgets.filter(function (w) { return w.open })
@@ -81,44 +101,36 @@ ColumnLayout {
                 id: card
                 required property var modelData
                 objectName: "card-" + modelData.id
-                width: modelData.width
+                width: Math.min(modelData.width, area.width)
                 height: modelData.height
                 x: modelData.x * area.width
                 y: modelData.y * area.height
-                radius: 8
-                color: "#141b24"
-                border.color: "#2c3a4b"
+                radius: Theme.rLg
+                color: Theme.surface
+                border.color: dragArea.drag.active ? Theme.accent : Theme.border
 
-                Rectangle {
+                Item {
                     id: titleBar
                     objectName: "titleBar-" + modelData.id
                     width: parent.width
-                    height: 28
-                    radius: 8
-                    color: "#1d2733"
+                    height: 34
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
-                        anchors.leftMargin: 8
+                        anchors.leftMargin: Theme.s3
                         text: modelData.title
-                        color: "#e6edf3"
-                        font.pixelSize: 13
-                    }
-
-                    Button {
-                        objectName: "closeButton-" + modelData.id
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 28
-                        height: 24
-                        text: "×"
-                        onClicked: panel.closeWidget(modelData.id)
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSm + 1
+                        font.weight: Font.DemiBold
                     }
 
                     MouseArea {
+                        id: dragArea
                         anchors.fill: parent
-                        anchors.rightMargin: 32
+                        anchors.rightMargin: 36
+                        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                         drag.target: card
                         drag.axis: Drag.XAndYAxis
                         drag.minimumX: 0
@@ -126,6 +138,24 @@ ColumnLayout {
                         drag.minimumY: 0
                         drag.maximumY: Math.max(0, area.height - card.height)
                         onReleased: panel.moveTo(modelData.id, card.x / Math.max(1, area.width), card.y / Math.max(1, area.height))
+                    }
+
+                    IconButton {
+                        objectName: "closeButton-" + modelData.id
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.s1
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 26
+                        iconName: "close"
+                        text: "Fechar " + modelData.title
+                        onClicked: panel.closeWidget(modelData.id)
+                    }
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: 1
+                        color: Theme.border
                     }
                 }
 
@@ -136,7 +166,7 @@ ColumnLayout {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.margins: 8
+                    anchors.margins: Theme.s3
                     Component.onCompleted: setSource(panel.sourceFor(modelData.id),
                                                      { "view": panel.views.viewFor(modelData.id) })
                 }

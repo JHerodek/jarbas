@@ -1,449 +1,595 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
+// Janela principal: barra lateral (navegação e conversas), conversa ao centro com o rosto,
+// painel de widgets à direita. A tela só descreve; a lógica fica nos controladores Python.
 ApplicationWindow {
     id: root
     objectName: "mainWindow"
-    width: 480
-    height: 640
+    width: 1180
+    height: 760
+    minimumWidth: 640
+    minimumHeight: 520
     visible: true
-    title: "Jarbas"
-    color: "#0b0f14"
+    title: chat.conversationTitle.length > 0 ? chat.conversationTitle + " — Jarbas" : "Jarbas"
+    color: Theme.bg
+    font.family: Theme.fontFamily
+    font.pixelSize: Theme.fontMd
+
+    // Cores dos controles padrão (widgets, menus, dicas) no tema escuro.
+    palette {
+        window: Theme.surface
+        windowText: Theme.text
+        base: Theme.bg
+        alternateBase: Theme.surface
+        text: Theme.text
+        button: Theme.surfaceRaised
+        buttonText: Theme.text
+        highlight: Theme.accent
+        highlightedText: Theme.accentText
+        placeholderText: Theme.textFaint
+        toolTipBase: Theme.surfaceRaised
+        toolTipText: Theme.text
+        light: Theme.surfaceHover
+        midlight: Theme.surfaceRaised
+        mid: Theme.borderStrong
+        dark: Theme.border
+        shadow: "#000000"
+        link: Theme.accent
+        brightText: "#ffffff"
+    }
+
+    readonly property bool hasVoice: typeof voice !== "undefined" && voice !== null
+    readonly property bool hasWake: typeof wake !== "undefined" && wake !== null
+    readonly property bool hasObserve: typeof observe !== "undefined"
+    readonly property bool hasWidgets: typeof widgets !== "undefined" && typeof widgetViews !== "undefined"
+    readonly property bool compact: width < 900
+    readonly property bool chatEmpty: history.count === 0
+
     property bool showWidgets: false
+    property bool sidebarOpen: width >= 900
+    onCompactChanged: sidebarOpen = !compact
 
     onActiveChanged: {
         // Se a janela perde o foco, a tecla pode ser solta sem avisar: encerra a gravação.
-        if (!active) voice.stopListening()
+        if (!active && hasVoice) voice.stopListening()
     }
 
-    ColumnLayout {
-        id: layout
+    // Atalhos globais.
+    Shortcut { sequence: "Ctrl+N"; onActivated: { chat.newConversation(); composer.focusInput() } }
+    Shortcut { sequence: "Ctrl+B"; onActivated: root.sidebarOpen = !root.sidebarOpen }
+    Shortcut { sequence: "Ctrl+J"; enabled: root.hasWidgets; onActivated: root.showWidgets = !root.showWidgets }
+    Shortcut { sequence: "Ctrl+L"; onActivated: composer.focusInput() }
+    Shortcut { sequence: "Ctrl+,"; onActivated: settingsPopup.open() }
+    Shortcut { sequence: "Esc"; enabled: chat.busy; onActivated: chat.stop() }
+
+    // Push-to-talk: segurar a tecla da configuração (padrão F4) grava, soltar encerra.
+    // As teclas não usadas pelos campos sobem até aqui.
+    FocusScope {
+        id: content
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
-        // Push-to-talk: segurar a tecla da configuração (padrão F4) grava, soltar encerra.
         focus: true
+
         Keys.onPressed: function (event) {
-            if (event.key === voice.talkKey && !event.isAutoRepeat) {
+            if (root.hasVoice && event.key === voice.talkKey && !event.isAutoRepeat) {
                 voice.startListening()
                 event.accepted = true
             }
         }
         Keys.onReleased: function (event) {
-            if (event.key === voice.talkKey && !event.isAutoRepeat) {
+            if (root.hasVoice && event.key === voice.talkKey && !event.isAutoRepeat) {
                 voice.stopListening()
                 event.accepted = true
             }
         }
 
-        NeuralFace {
-            id: face
-            objectName: "face"
-            Layout.fillWidth: true
-            Layout.preferredHeight: 220
-            faceState: chat.faceState
-            amplitude: chat.amplitude
-            lowPower: chat.lowPower
-        }
-
         RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
+            anchors.fill: parent
+            spacing: 0
 
-            Label {
-                objectName: "engineLabel"
-                text: chat.engineLabel
-                color: "#9fd3ff"
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Label {
-                objectName: "observeIndicator"
-                visible: typeof observe !== "undefined" && observe.active
-                text: typeof observe !== "undefined" ? observe.indicator : ""
-                color: "#ff6b6b"
-            }
-
-            Button {
-                objectName: "observeToggle"
-                visible: typeof observe !== "undefined"
-                text: typeof observe !== "undefined" && observe.active ? "Parar observação" : "Observar"
-                onClicked: {
-                    if (observe.active) { observe.toggle() } else { observePopup.open() }
+            Sidebar {
+                id: sidebar
+                Layout.fillHeight: true
+                Layout.preferredWidth: root.sidebarOpen ? Theme.sidebarWidth : 0
+                visible: Layout.preferredWidth > 0
+                clip: true
+                widgetsOpen: root.showWidgets
+                onCollapseRequested: root.sidebarOpen = false
+                onOpenAutomations: automationsPopup.open()
+                onToggleWidgets: root.showWidgets = !root.showWidgets
+                onOpenObserve: observePopup.open()
+                onOpenSettings: settingsPopup.open()
+                onDeleteRequested: function (conversationId, title) {
+                    deleteConfirm.conversationId = conversationId
+                    deleteConfirm.conversationTitle = title
+                    deleteConfirm.open()
+                }
+                Behavior on Layout.preferredWidth {
+                    NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic }
                 }
             }
 
-            Button {
-                objectName: "observeClear"
-                visible: typeof observe !== "undefined"
-                text: "Apagar observação"
-                onClicked: observeConfirm.open()
-            }
-
-            Button {
-                objectName: "widgetsToggle"
-                text: root.showWidgets ? "Ocultar widgets" : "Widgets"
-                onClicked: root.showWidgets = !root.showWidgets
-            }
-
-            Button {
-                objectName: "automationsButton"
-                text: "Automações"
-                visible: typeof automations !== "undefined"
-                onClicked: automationsPopup.open()
-            }
-
-            Button {
-                objectName: "settingsButton"
-                text: "Configurações"
-                onClicked: settingsPopup.open()
-            }
-
-            ComboBox {
-                id: modeBox
-                objectName: "modeBox"
-                model: ["auto", "claude", "gemini", "gemma"]
-                currentIndex: Math.max(0, model.indexOf(chat.engineMode))
-                onActivated: chat.setEngineMode(currentText)
-            }
-        }
-
-        Popup {
-            id: observePopup
-            objectName: "observePopup"
-            modal: true
-            anchors.centerIn: Overlay.overlay
+            // Conversa.
             ColumnLayout {
-                spacing: 6
-                Label { text: "O que observar" ; font.bold: true }
-                CheckBox { id: srcHistorico; objectName: "observeSource_historico"; text: "Histórico do Jarbas"; checked: true }
-                CheckBox { id: srcApps; objectName: "observeSource_apps"; text: "Apps e janelas (Windows)" }
-                CheckBox { id: srcArquivos; objectName: "observeSource_arquivos"; text: "Arquivos e pastas" }
-                CheckBox { id: srcNavegador; objectName: "observeSource_navegador"; text: "Navegador (Chrome)" }
-                Label {
-                    visible: srcArquivos.checked && folderRepeater.count > 0
-                    text: "Pastas (só as permitidas)"
-                }
-                Repeater {
-                    id: folderRepeater
-                    model: typeof observe !== "undefined" ? observe.allowedFolders : []
-                    CheckBox { objectName: "observeFolder"; text: modelData; checked: false }
-                }
-                Button {
-                    objectName: "observeStartConfirm"
-                    text: "Começar a observar"
-                    onClicked: {
-                        var sources = []
-                        if (srcHistorico.checked) sources.push("historico")
-                        if (srcApps.checked) sources.push("apps")
-                        if (srcArquivos.checked) sources.push("arquivos")
-                        if (srcNavegador.checked) sources.push("navegador")
-                        var folders = []
-                        for (var i = 0; i < folderRepeater.count; i++) {
-                            var box = folderRepeater.itemAt(i)
-                            if (box && box.checked) folders.push(box.text)
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                // Cabeçalho: título da conversa e estado (observação, motor).
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 52
+                    Layout.leftMargin: Theme.s3
+                    Layout.rightMargin: Theme.s3
+                    spacing: Theme.s2
+
+                    IconButton {
+                        objectName: "sidebarOpen"
+                        visible: !root.sidebarOpen
+                        iconName: "sidebar"
+                        text: "Mostrar a barra lateral"
+                        shortcut: "Ctrl+B"
+                        onClicked: root.sidebarOpen = true
+                    }
+                    IconButton {
+                        visible: !root.sidebarOpen
+                        iconName: "plus"
+                        text: "Nova conversa"
+                        shortcut: "Ctrl+N"
+                        onClicked: { chat.newConversation(); composer.focusInput() }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.s2
+                        text: chat.conversationTitle.length > 0 ? chat.conversationTitle : "Nova conversa"
+                        color: chat.conversationTitle.length > 0 ? Theme.text : Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontMd
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    // Indicador da observação: sempre visível enquanto ela grava.
+                    Rectangle {
+                        visible: root.hasObserve && observe.active
+                        implicitHeight: 28
+                        implicitWidth: observeRow.implicitWidth + Theme.s3 * 2
+                        radius: 14
+                        color: Theme.dangerSoft
+                        border.color: Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.4)
+                        RowLayout {
+                            id: observeRow
+                            anchors.centerIn: parent
+                            spacing: Theme.s2
+                            Rectangle {
+                                width: 8; height: 8; radius: 4
+                                color: Theme.danger
+                                SequentialAnimation on opacity {
+                                    running: root.hasObserve && observe.active
+                                    loops: Animation.Infinite
+                                    NumberAnimation { from: 1; to: 0.35; duration: 900 }
+                                    NumberAnimation { from: 0.35; to: 1; duration: 900 }
+                                }
+                            }
+                            Text {
+                                objectName: "observeIndicator"
+                                visible: root.hasObserve && observe.active
+                                text: root.hasObserve ? observe.indicator : ""
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSm
+                            }
                         }
-                        observe.startWith(sources, folders)
-                        observePopup.close()
+                    }
+
+                    // Motor que respondeu por último.
+                    Rectangle {
+                        implicitHeight: 28
+                        implicitWidth: engineRow.implicitWidth + Theme.s3 * 2
+                        radius: 14
+                        color: Theme.surface
+                        border.color: Theme.border
+                        RowLayout {
+                            id: engineRow
+                            anchors.centerIn: parent
+                            spacing: Theme.s2
+                            Rectangle { width: 7; height: 7; radius: 3.5; color: Theme.success }
+                            Text {
+                                objectName: "engineLabel"
+                                text: chat.engineLabel
+                                color: Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSm
+                            }
+                        }
+                    }
+
+                    IconButton {
+                        visible: root.hasWidgets
+                        iconName: "grid"
+                        active: root.showWidgets
+                        text: root.showWidgets ? "Ocultar widgets" : "Mostrar widgets"
+                        shortcut: "Ctrl+J"
+                        onClicked: root.showWidgets = !root.showWidgets
+                    }
+                }
+
+                // Rosto: grande no começo da conversa, compacto depois.
+                NeuralFace {
+                    id: face
+                    objectName: "face"
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: root.chatEmpty ? Theme.s6 : 0
+                    Layout.preferredHeight: root.chatEmpty ? Math.min(240, root.height * 0.3) : 84
+                    Layout.preferredWidth: Layout.preferredHeight * 5 / 6
+                    faceState: chat.faceState
+                    amplitude: chat.amplitude
+                    lowPower: chat.lowPower
+                    Behavior on Layout.preferredHeight {
+                        NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic }
+                    }
+                }
+
+                EmptyState {
+                    visible: root.chatEmpty
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Theme.contentMaxWidth
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: Theme.s4
+                    Layout.leftMargin: Theme.s5
+                    Layout.rightMargin: Theme.s5
+                    onSuggestionPicked: function (text) {
+                        composer.text = text
+                        composer.focusInput()
+                    }
+                }
+
+                // Histórico da conversa aberta.
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    ListView {
+                        id: history
+                        objectName: "history"
+                        anchors.fill: parent
+                        visible: count > 0
+                        clip: true
+                        spacing: Theme.s5
+                        topMargin: Theme.s4
+                        bottomMargin: Theme.s4
+                        // De baixo para cima: a mensagem mais nova fica presa ao fim da tela,
+                        // mesmo quando a altura das respostas muda durante a chegada do texto.
+                        model: chat.messages.slice().reverse()
+                        verticalLayoutDirection: ListView.BottomToTop
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                        delegate: Item {
+                            id: row
+                            required property var modelData
+                            required property int index
+                            width: history.width
+                            implicitHeight: message.implicitHeight
+                            height: implicitHeight
+
+                            MessageItem {
+                                id: message
+                                modelData: row.modelData
+                                index: row.index
+                                streaming: chat.busy && row.index === 0
+                                width: Math.min(Theme.contentMaxWidth, row.width - Theme.s5 * 2)
+                                anchors.horizontalCenter: parent.horizontalCenter
+                            }
+                        }
+                    }
+
+                    // Volta ao fim quando o usuário rolou para cima.
+                    IconButton {
+                        objectName: "scrollToEnd"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Theme.s3
+                        visible: history.visible && history.contentHeight > history.height
+                                 && !history.atYEnd
+                        iconName: "arrowDown"
+                        text: "Ir para a última mensagem"
+                        iconColor: Theme.text
+                        background: Rectangle {
+                            radius: width / 2
+                            color: Theme.surfaceRaised
+                            border.color: Theme.borderStrong
+                        }
+                        onClicked: history.positionViewAtBeginning()
+                    }
+                }
+
+                // Avisos e confirmações, logo acima da caixa de mensagem.
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: false
+                    Layout.maximumWidth: Theme.contentMaxWidth
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.leftMargin: Theme.s5
+                    Layout.rightMargin: Theme.s5
+                    spacing: Theme.s2
+
+                    Banner {
+                        objectName: "observeNotice"
+                        Layout.fillWidth: true
+                        text: root.hasObserve ? observe.notice : ""
+                    }
+                    Banner {
+                        objectName: "notice"
+                        Layout.fillWidth: true
+                        text: chat.notice
+                        dismissible: true
+                        onDismissed: chat.dismissNotice()
+                    }
+                    Banner {
+                        objectName: "voiceError"
+                        Layout.fillWidth: true
+                        text: root.hasVoice ? voice.error : ""
+                    }
+                    // Modo mãos livres: o microfone fica aberto enquanto este aviso aparece.
+                    Banner {
+                        objectName: "wakeIndicator"
+                        Layout.fillWidth: true
+                        kind: root.hasWake && wake.error.length > 0 ? "warning" : "info"
+                        visible: root.hasWake && (wake.active || wake.error.length > 0)
+                        text: !root.hasWake ? ""
+                              : wake.error.length > 0 ? wake.error
+                              : wake.listening ? "Ouvindo o comando…"
+                              : "Microfone aberto: diga “Jarbas” para falar."
+                    }
+
+                    // Confirmação pedida por voz: vale o "sim" falado ou o botão.
+                    Rectangle {
+                        objectName: "voicePromptRow"
+                        Layout.fillWidth: true
+                        visible: chat.voicePrompt.length > 0
+                        implicitHeight: promptRow.implicitHeight + Theme.s3 * 2
+                        radius: Theme.rLg
+                        color: Theme.surface
+                        border.color: Theme.borderStrong
+
+                        RowLayout {
+                            id: promptRow
+                            anchors.fill: parent
+                            anchors.margins: Theme.s3
+                            anchors.leftMargin: Theme.s4
+                            spacing: Theme.s2
+                            Icon { name: "mic"; size: 16; color: Theme.accent }
+                            Text {
+                                objectName: "voicePromptText"
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontMd
+                                text: chat.voicePrompt
+                            }
+                            AppButton {
+                                objectName: "voiceNoButton"
+                                text: "Não"
+                                compact: true
+                                onClicked: chat.cancelVoice()
+                            }
+                            AppButton {
+                                objectName: "voiceYesButton"
+                                text: "Sim"
+                                variant: "primary"
+                                compact: true
+                                onClicked: chat.confirmVoice()
+                            }
+                        }
+                    }
+                }
+
+                Composer {
+                    id: composer
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Theme.contentMaxWidth
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: Theme.s2
+                    Layout.leftMargin: Theme.s5
+                    Layout.rightMargin: Theme.s5
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: Theme.s2
+                    Layout.bottomMargin: Theme.s3
+                    Layout.leftMargin: Theme.s5
+                    Layout.rightMargin: Theme.s5
+                    Layout.maximumWidth: Theme.contentMaxWidth
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: "O Jarbas pode errar. Ações que mudam arquivos ou rodam comandos pedem a sua confirmação."
+                    color: Theme.textFaint
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontXs
+                }
+            }
+
+            // Painel de widgets à direita.
+            Rectangle {
+                visible: root.showWidgets && root.hasWidgets
+                Layout.fillHeight: true
+                Layout.preferredWidth: Math.min(480, Math.max(440, root.width * 0.4))
+                color: Theme.sidebar
+
+                Rectangle { width: 1; height: parent.height; color: Theme.border }
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: Theme.s3
+                    anchors.leftMargin: Theme.s3 + 1
+                    spacing: Theme.s2
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 28
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Theme.s1
+                            text: "Widgets"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontMd
+                            font.weight: Font.DemiBold
+                        }
+                        IconButton {
+                            iconName: "close"
+                            text: "Ocultar widgets"
+                            shortcut: "Ctrl+J"
+                            onClicked: root.showWidgets = false
+                        }
+                    }
+
+                    Loader {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        active: root.hasWidgets
+                        sourceComponent: WidgetPanel {
+                            id: widgetPanel
+                            bridge: widgets
+                            views: widgetViews
+                        }
                     }
                 }
             }
         }
-
-        Label {
-            objectName: "observeNotice"
-            Layout.fillWidth: true
-            visible: typeof observe !== "undefined" && observe.notice.length > 0
-            wrapMode: Text.WordWrap
-            color: "#f0b400"
-            text: typeof observe !== "undefined" ? observe.notice : ""
-        }
-
-        Dialog {
-            id: observeConfirm
-            objectName: "observeConfirm"
-            title: "Apagar tudo o que foi observado?"
-            modal: true
-            standardButtons: Dialog.Yes | Dialog.No
-            anchors.centerIn: Overlay.overlay
-            onAccepted: observe.clearAll()
-            Label {
-                text: "Apaga os eventos, os resumos e as sessões, e desliga a observação. Não dá para desfazer."
-                wrapMode: Text.WordWrap
-                width: 360
-            }
-        }
-
-        Label {
-            objectName: "notice"
-            Layout.fillWidth: true
-            visible: text.length > 0
-            wrapMode: Text.WordWrap
-            color: "#f0b400"
-            text: chat.notice
-        }
-
-        WidgetPanel {
-            id: widgetPanel
-            bridge: widgets
-            views: widgetViews
-            visible: root.showWidgets
-            Layout.fillWidth: true
-        }
-
-        ListView {
-            id: history
-            objectName: "history"
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            spacing: 6
-            model: chat.messages
-            delegate: Text {
-                required property var modelData
-                width: history.width
-                wrapMode: Text.WordWrap
-                color: modelData.role === "user" ? "#9fd3ff" : "#e6edf3"
-                text: (modelData.role === "user" ? "Você: " : "Jarbas: ") + modelData.content
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            TextField {
-                id: input
-                objectName: "input"
-                Layout.fillWidth: true
-                placeholderText: "Digite uma mensagem"
-                onAccepted: sendButton.clicked()
-            }
-
-            Button {
-                id: talkButton
-                objectName: "talkButton"
-                text: voice.listening ? "Ouvindo…" : "Falar (" + voice.talkKeyName + ")"
-                enabled: !chat.busy
-                onPressed: voice.startListening()
-                onReleased: voice.stopListening()
-            }
-
-            Button {
-                id: sendButton
-                objectName: "sendButton"
-                text: "Enviar"
-                enabled: !chat.busy && input.text.trim().length > 0
-                onClicked: {
-                    chat.send(input.text)
-                    input.text = ""
-                }
-            }
-        }
-
-        Label {
-            objectName: "voiceError"
-            Layout.fillWidth: true
-            visible: voice.error.length > 0
-            text: voice.error
-            color: "#f0b400"
-            wrapMode: Text.WordWrap
-        }
-
-        // Confirmação pedida por voz: vale o "sim" falado ou o botão.
-        RowLayout {
-            objectName: "voicePromptRow"
-            Layout.fillWidth: true
-            visible: chat.voicePrompt.length > 0
-            spacing: 8
-
-            Label {
-                objectName: "voicePromptText"
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                color: "#e6edf3"
-                text: chat.voicePrompt
-            }
-            Button {
-                objectName: "voiceNoButton"
-                text: "Não"
-                onClicked: chat.cancelVoice()
-            }
-            Button {
-                objectName: "voiceYesButton"
-                text: "Sim"
-                onClicked: chat.confirmVoice()
-            }
-        }
-
-        // Modo mãos livres: o microfone fica aberto enquanto este aviso aparece.
-        Label {
-            objectName: "wakeIndicator"
-            Layout.fillWidth: true
-            visible: wake !== null && (wake.active || wake.error.length > 0)
-            color: wake !== null && wake.error.length > 0 ? "#f0b400" : "#9fd3ff"
-            wrapMode: Text.WordWrap
-            text: wake === null ? ""
-                : wake.error.length > 0 ? wake.error
-                : wake.listening ? "Ouvindo o comando…"
-                : "Microfone aberto: diga \u201cJarbas\u201d para falar."
-        }
     }
 
-    Popup {
+    // Pedido de permissão de uma ferramenta (Edit, Write, Bash).
+    AppDialog {
         id: confirmPopup
         objectName: "confirmPopup"
-        anchors.centerIn: Overlay.overlay
-        modal: true
+        title: "Permitir esta ação?"
+        subtitle: "O motor de IA pediu para executar uma ação no seu computador."
+        dialogWidth: 480
         closePolicy: Popup.NoAutoClose
-        visible: chat.pendingConfirm.length > 0
-        padding: 16
+        // Abre com o pedido e fecha com a resposta; fechar pelo X vale como "Recusar".
+        Connections {
+            target: chat
+            function onConfirmChanged() {
+                if (chat.pendingConfirm.length > 0) confirmPopup.open()
+                else confirmPopup.close()
+            }
+        }
+        onClosed: if (chat.pendingConfirm.length > 0) chat.answerConfirmation(false)
 
-        ColumnLayout {
-            spacing: 12
-            Label {
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: confirmText.implicitHeight + Theme.s3 * 2
+            radius: Theme.rMd
+            color: Theme.bg
+            border.color: Theme.border
+            Text {
+                id: confirmText
                 objectName: "confirmText"
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: chat.pendingConfirm + "\n\nPermitir?"
+                anchors.fill: parent
+                anchors.margins: Theme.s3
+                wrapMode: Text.WrapAnywhere
+                text: chat.pendingConfirm
+                color: Theme.text
+                font.family: Theme.monoFamily
+                font.pixelSize: Theme.fontSm
             }
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                Button {
-                    objectName: "denyButton"
-                    text: "Recusar"
-                    onClicked: chat.answerConfirmation(false)
-                }
-                Button {
-                    objectName: "allowButton"
-                    text: "Permitir"
-                    onClicked: chat.answerConfirmation(true)
+        }
+
+        actions: [
+            AppButton {
+                objectName: "denyButton"
+                text: "Recusar"
+                onClicked: chat.answerConfirmation(false)
+            },
+            AppButton {
+                objectName: "allowButton"
+                text: "Permitir"
+                variant: "primary"
+                onClicked: chat.answerConfirmation(true)
+            }
+        ]
+    }
+
+    // Apagar uma conversa: confirmação com o nome dela.
+    AppDialog {
+        id: deleteConfirm
+        objectName: "deleteConfirm"
+        property int conversationId: 0
+        property string conversationTitle: ""
+        title: "Apagar a conversa?"
+        dialogWidth: 440
+
+        Text {
+            Layout.fillWidth: true
+            text: "“" + deleteConfirm.conversationTitle + "” será apagada deste computador. "
+                  + "Não dá para desfazer."
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontMd
+            wrapMode: Text.WordWrap
+        }
+
+        actions: [
+            AppButton { text: "Cancelar"; variant: "ghost"; onClicked: deleteConfirm.close() },
+            AppButton {
+                objectName: "deleteConversationConfirm"
+                text: "Apagar conversa"
+                variant: "danger"
+                onClicked: {
+                    chat.deleteConversation(deleteConfirm.conversationId)
+                    deleteConfirm.close()
                 }
             }
+        ]
+    }
+
+    // Apagar tudo o que foi observado.
+    AppDialog {
+        id: observeConfirm
+        objectName: "observeConfirm"
+        title: "Apagar tudo o que foi observado?"
+        dialogWidth: 440
+
+        Text {
+            Layout.fillWidth: true
+            text: "Apaga os eventos, os resumos e as sessões, e desliga a observação. Não dá para desfazer."
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontMd
+            wrapMode: Text.WordWrap
+        }
+
+        actions: [
+            AppButton { text: "Cancelar"; variant: "ghost"; onClicked: observeConfirm.close() },
+            AppButton {
+                objectName: "observeClearConfirm"
+                text: "Apagar dados observados"
+                variant: "danger"
+                onClicked: {
+                    observe.clearAll()
+                    observeConfirm.close()
+                }
+            }
+        ]
+    }
+
+    ObserveDialog { id: observePopup }
+
+    SettingsDialog {
+        id: settingsPopup
+        onClearObserveRequested: {
+            settingsPopup.close()
+            observeConfirm.open()
         }
     }
 
     AutomationsPopup {
         id: automationsPopup
         controller: typeof automations === "undefined" ? null : automations
-    }
-
-    Popup {
-        id: settingsPopup
-        objectName: "settingsPopup"
-        // Controlador da voz; ausente em telas de teste que não o registram.
-        readonly property var vs: typeof voiceSettings === "undefined" ? null : voiceSettings
-        anchors.centerIn: Overlay.overlay
-        modal: true
-        padding: 16
-        width: 420
-
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 10
-
-            Label { text: "Modelo do Gemini (id da API)" }
-            TextField {
-                id: modelField
-                objectName: "modelField"
-                Layout.fillWidth: true
-                placeholderText: "defina o id do modelo"
-                text: settings.geminiModel
-            }
-
-            Label {
-                text: "Chave da API do Gemini: " + (settings.geminiKeySaved ? "guardada" : "não definida")
-            }
-            TextField {
-                id: keyField
-                objectName: "keyField"
-                Layout.fillWidth: true
-                echoMode: TextInput.Password
-                placeholderText: "cole a chave (deixe vazio para manter a atual)"
-            }
-
-            Label { text: "Modelo do Gemma local (tag do Ollama)" }
-            TextField {
-                id: gemmaField
-                objectName: "gemmaField"
-                Layout.fillWidth: true
-                placeholderText: "ex.: gemma4:e4b"
-                text: settings.gemmaModel
-            }
-
-            Label { text: "Voz do Jarbas" }
-            RowLayout {
-                Layout.fillWidth: true
-                ComboBox {
-                    id: voiceBox
-                    objectName: "voiceBox"
-                    Layout.fillWidth: true
-                    model: settingsPopup.vs ? settingsPopup.vs.voiceOptions : []
-                    textRole: "label"
-                    valueRole: "id"
-                    Component.onCompleted: if (settingsPopup.vs) currentIndex = indexOfValue(settingsPopup.vs.ttsVoice)
-                }
-                Button {
-                    objectName: "voiceDownloadButton"
-                    text: "Baixar"
-                    // Só para voz Piper ainda não baixada, e um download por vez.
-                    visible: settingsPopup.vs !== null
-                             && settingsPopup.vs.downloadedVoices.indexOf(voiceBox.currentValue) < 0
-                    enabled: settingsPopup.vs !== null && settingsPopup.vs.downloadingVoice === ""
-                    onClicked: settingsPopup.vs.downloadVoice(voiceBox.currentValue)
-                }
-                Button {
-                    objectName: "voicePreviewButton"
-                    text: "Ouvir"
-                    onClicked: settingsPopup.vs.previewVoice(voiceBox.currentValue)
-                }
-            }
-            Label {
-                objectName: "voiceStatus"
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                visible: text.length > 0
-                color: "#9fd3ff"
-                // Relê ao trocar a voz, ao terminar um download e ao mudar a mensagem.
-                text: {
-                    if (!settingsPopup.vs) return ""
-                    settingsPopup.vs.downloadedVoices
-                    settingsPopup.vs.downloadingVoice
-                    var parts = [settingsPopup.vs.statusOf(voiceBox.currentValue)]
-                    var option = settingsPopup.vs.voiceOptions[voiceBox.currentIndex]
-                    if (option && option.credit) parts.push(option.credit)
-                    if (settingsPopup.vs.message) parts.push(settingsPopup.vs.message)
-                    return parts.filter(function (p) { return p.length > 0 }).join(" ")
-                }
-            }
-
-            Label {
-                objectName: "claudeAuth"
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: "Claude: " + settings.claudeAuth
-            }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                Button {
-                    text: "Fechar"
-                    onClicked: settingsPopup.close()
-                }
-                Button {
-                    objectName: "saveSettings"
-                    text: "Salvar"
-                    onClicked: {
-                        settings.save(modelField.text, keyField.text)
-                        settings.saveGemma(gemmaField.text)
-                        if (settingsPopup.vs) settingsPopup.vs.saveVoice(voiceBox.currentValue)
-                        keyField.text = ""
-                        settingsPopup.close()
-                    }
-                }
-            }
-        }
     }
 }

@@ -1,7 +1,7 @@
 import QtQuick
-import QtQuick.Shapes
 
-// Ícone vetorial de traço (grade 24 × 24), com cor ajustável. Sem arquivos de imagem.
+// Ícone vetorial de traço (grade 24 × 24), com cor ajustável. Sem arquivos de imagem:
+// o caminho SVG é desenhado num Canvas, que respeita o recorte dos itens acima.
 Item {
     id: icon
 
@@ -39,20 +39,29 @@ Item {
     })
     readonly property bool filled: name === "stop" || name === "play"
 
-    Shape {
-        anchors.centerIn: parent
-        width: 24
-        height: 24
-        scale: icon.size / 24
-        preferredRendererType: Shape.CurveRenderer
+    onNameChanged: canvas.requestPaint()
+    onColorChanged: canvas.requestPaint()
+    onSizeChanged: canvas.requestPaint()
+    onStrokeWidthChanged: canvas.requestPaint()
 
-        ShapePath {
-            strokeColor: icon.color
-            strokeWidth: icon.strokeWidth
-            fillColor: icon.filled ? icon.color : "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-            PathSvg { path: icon.paths[icon.name] || "" }
+    Canvas {
+        id: canvas
+        anchors.fill: parent
+        antialiasing: true
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.reset()
+            var data = icon.paths[icon.name]
+            if (!data) return
+            ctx.scale(width / 24, height / 24)
+            ctx.lineWidth = icon.strokeWidth
+            ctx.lineCap = "round"
+            ctx.lineJoin = "round"
+            ctx.strokeStyle = icon.color
+            ctx.fillStyle = icon.color
+            ctx.path = data
+            if (icon.filled) ctx.fill()
+            ctx.stroke()
         }
     }
 }

@@ -14,3 +14,5 @@ EmptyState 1.0 EmptyState.qml
 NeuralFace 1.0 NeuralFace.qml
 WidgetPanel 1.0 WidgetPanel.qml
 AutomationsPopup 1.0 AutomationsPopup.qml
+SettingsDialog 1.0 SettingsDialog.qml
+ObserveDialog 1.0 ObserveDialog.qml

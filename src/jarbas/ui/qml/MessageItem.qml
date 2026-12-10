@@ -85,7 +85,8 @@ Item {
             Row {
                 visible: item.waiting
                 spacing: 5
-                Layout.topMargin: Theme.s2
+                Layout.topMargin: Theme.s2 + 1
+                Layout.alignment: Qt.AlignLeft
                 Accessible.name: "Jarbas está pensando"
                 Repeater {
                     model: 3
