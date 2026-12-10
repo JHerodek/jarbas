@@ -2,7 +2,6 @@
 
 import asyncio
 import sys
-from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
 import qasync
@@ -10,18 +9,15 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
-from jarbas.config import ConfigError, ConfigStore
-from jarbas.engines.base import (
-    Done,
-    Engine,
-    EngineEvent,
-    EngineUnavailable,
-    Message,
-    ToolSpec,
-)
+from jarbas.config import Config, ConfigError, ConfigStore
 from jarbas.engines.claude import ClaudeEngine
+from jarbas.engines.gemini import GeminiEngine
+from jarbas.engines.router import EngineRouter
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.storage.db import Database
+from jarbas.tools.basic import build_basic_tools
+from jarbas.tools.files import build_file_tools
+from jarbas.tools.registry import ToolRegistry
 from jarbas.ui.chat import ChatController
 
 DATABASE_FILENAME = "jarbas.sqlite3"
@@ -36,22 +32,6 @@ DEFAULT_PERSONA = (
 )
 
 
-class _UnavailableEngine:
-    """Motor configurado mas ainda não implementado: avisa no chat em vez de travar."""
-
-    def __init__(self, name: str, reason: str) -> None:
-        self.name = name
-        self._reason = reason
-
-    async def reply(
-        self,
-        messages: Sequence[Message],
-        tools: Sequence[ToolSpec],
-    ) -> AsyncIterator[EngineEvent]:
-        raise EngineUnavailable(self._reason)
-        yield Done()  # nunca alcançado; torna o método um gerador assíncrono
-
-
 def load_persona(path: Path = CONTEXT_FILE) -> str:
     """Lê a persona de `specs/context.md`; se o arquivo não existir, usa o padrão."""
     try:
@@ -61,13 +41,19 @@ def load_persona(path: Path = CONTEXT_FILE) -> str:
     return text or DEFAULT_PERSONA
 
 
-def build_engine(engine_name: str, persona: str) -> Engine:
-    """Escolhe o motor pela configuração. Gemini chega em F3-T05."""
-    if engine_name in ("claude", "auto"):
-        return ClaudeEngine(system_prompt=persona)
-    return _UnavailableEngine(
-        engine_name,
-        f"O motor {engine_name} ainda não está disponível nesta versão.",
+def build_registry(config: Config) -> ToolRegistry:
+    """Registro de ferramentas do Jarbas: arquivos só nas pastas permitidas da configuração."""
+    registry = build_basic_tools(ToolRegistry())
+    return build_file_tools(registry, [Path(f) for f in config.allowed_folders])
+
+
+def build_engine(config: Config, persona: str) -> EngineRouter:
+    """Roteador com Claude como principal e Gemini como reserva, conforme o modo da configuração."""
+    registry = build_registry(config)
+    return EngineRouter(
+        primary=ClaudeEngine(system_prompt=persona, registry=registry),
+        fallback=GeminiEngine(system_prompt=persona, registry=registry),
+        mode=config.engine,
     )
 
 
@@ -86,10 +72,16 @@ def run() -> int:
     database = Database(store.data_dir / DATABASE_FILENAME)
     conn = database.connect()
     database.upgrade(conn)
+
+    def save_mode(mode: str) -> None:
+        config.engine = mode  # type: ignore[assignment]  # validado pela tela contra ENGINES
+        store.save(config)
+
     controller = ChatController(
-        build_engine(config.engine, load_persona()),
+        build_engine(config, load_persona()),
         ChatRepository(conn),
         low_power=config.low_power,
+        on_mode_changed=save_mode,
     )
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)

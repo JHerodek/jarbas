@@ -27,7 +27,7 @@ from jarbas.tools.registry import ToolError, ToolRegistry
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
 # Nome informado pelo usuário em F3-T05. O id usado na API ainda não foi verificado
 # contra a documentação do Google; confirme antes de usar o motor de verdade.
-DEFAULT_MODEL = "Gemini 4 Hydrogen"
+DEFAULT_MODEL = "Gemini 3.8 Flash"
 # Limite de rodadas de ferramenta numa única resposta, para não entrar em laço.
 MAX_TOOL_ROUNDS = 10
 _QUOTA_CODE = 429
