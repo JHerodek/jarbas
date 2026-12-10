@@ -1,18 +1,28 @@
-"""Componente do rosto (F2-T02): geração do grafo e carga da tela offscreen."""
+"""Componente do rosto Matrix: geração da figura, chuva e carga da tela offscreen."""
 
 import ast
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 from PySide6.QtCore import QObject
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtQml import QQmlApplicationEngine
 from pytestqt.qtbot import QtBot
 
-from jarbas.ui.face.animation import MOUTH_CENTER_Y
-from jarbas.ui.face.graph import MAX_NODES_NORMAL, build_face_graph
-from jarbas.ui.face.item import NeuralFaceItem, _fit_face
+from jarbas.ui.face.item import NeuralFaceItem, _fit_face, compose
+from jarbas.ui.face.matrix import (
+    FACE_ASPECT,
+    GLYPHS,
+    GRID_NORMAL,
+    build_figure,
+    eye_boxes,
+    frame,
+    glyph_indices,
+    mean_light,
+    rain,
+)
 
 FACE_DIR = Path(__file__).resolve().parents[2] / "src" / "jarbas" / "ui" / "face"
 
@@ -29,32 +39,60 @@ def test_ac001_screen_loads_offscreen_without_qml_errors(
     _qml, root, warnings = face_harness
     face: Any = _face(root)
 
-    expected = build_face_graph(low_power=False).node_count
-    qtbot.waitUntil(lambda: face.property("nodeCount") == expected, timeout=2000)
+    qtbot.waitUntil(lambda: face.property("columnCount") == GRID_NORMAL.cols, timeout=2000)
 
-    assert face.property("nodeCount") == expected <= MAX_NODES_NORMAL
     assert warnings == []
 
 
-def test_ac003_graph_is_deterministic() -> None:
-    first = build_face_graph(low_power=False)
-    second = build_face_graph(low_power=False)
+def test_ac003_figure_and_frames_are_deterministic() -> None:
+    first = build_figure(low_power=False)
+    second = build_figure(low_power=False)
 
-    assert first == second
-
-
-def test_graph_nodes_stay_inside_unit_square_and_edges_are_valid() -> None:
-    graph = build_face_graph(low_power=False)
-
-    assert all(0.0 <= n.x <= 1.0 and 0.0 <= n.y <= 1.0 for n in graph.nodes)
-    assert all(0 <= a < b < graph.node_count for a, b in graph.edges)
-    assert len(set(graph.edges)) == len(graph.edges)
+    assert np.array_equal(first.light, second.light)
+    assert np.array_equal(glyph_indices(first, 2.5), glyph_indices(second, 2.5))
+    for a, b in zip(
+        frame(first, 2.5, mouth_open=0.3), frame(second, 2.5, mouth_open=0.3), strict=True
+    ):
+        assert np.array_equal(a, b)
 
 
-def test_mouth_nodes_exist_for_later_animation() -> None:
-    graph = build_face_graph(low_power=False)
+def test_face_is_lit_in_the_middle_and_dark_at_the_edges() -> None:
+    figure = build_figure()
 
-    assert sum(1 for n in graph.nodes if n.group == "mouth") > 0
+    forehead = mean_light(figure, 0.0, (0.47, 0.18, 0.53, 0.24))
+    corner = mean_light(figure, 0.0, (0.0, 0.0, 0.08, 0.1))
+
+    assert forehead > 0.5
+    assert corner == pytest.approx(0.0, abs=1e-3)
+
+
+def test_eyes_are_in_shadow() -> None:
+    figure = build_figure()
+    forehead = mean_light(figure, 0.0, (0.47, 0.18, 0.53, 0.24))
+
+    for box in eye_boxes():
+        assert mean_light(figure, 0.0, box) < forehead * 0.5
+
+
+def test_rain_falls_leaving_a_fading_trail() -> None:
+    figure = build_figure()
+    fade, heads = rain(figure, 1.0)
+    later_fade, later_heads = rain(figure, 1.2)
+
+    assert heads.sum() > 0
+    assert fade.min() >= 0.0 and fade.max() <= 1.0
+    assert not np.array_equal(heads, later_heads)  # as cabeças descem
+    # Logo acima de cada cabeça há rastro aceso.
+    rows, cols = np.nonzero(heads[1:, :])
+    assert (fade[rows, cols] > 0.5).mean() > 0.8
+
+
+def test_glyphs_change_over_time() -> None:
+    figure = build_figure()
+    seen = {int(glyph_indices(figure, t / 10)[10, 20]) for t in range(400)}
+
+    assert len(seen) > 3
+    assert all(0 <= g < len(GLYPHS) for g in seen)
 
 
 def test_face_module_does_not_import_engines_or_voice() -> None:
@@ -71,65 +109,37 @@ def test_face_module_does_not_import_engines_or_voice() -> None:
                 assert not name.startswith(forbidden), f"{path.name} importa {name}"
 
 
-def test_face_draws_edges_offscreen(
-    qtbot: QtBot, face_harness: tuple[QQmlApplicationEngine, QObject, list[str]]
-) -> None:
-    _qml, root, _warnings = face_harness
-    face: Any = _face(root)
-
-    assert face.property("edgeCount") > 0
-
-
-def test_anatomy_has_every_facial_part() -> None:
-    groups = {n.group for n in build_face_graph(low_power=True).nodes}
-
-    assert {
-        "outline",
-        "eye_left",
-        "eye_right",
-        "brow_left",
-        "brow_right",
-        "nose",
-        "mouth",
-    } <= groups
-
-
-def test_face_is_left_right_symmetric() -> None:
-    nodes = [n for n in build_face_graph(low_power=True).nodes if n.group != "fill"]
-    points = {(round(n.x, 6), round(n.y, 6)) for n in nodes}
-
-    assert all((round(1.0 - x, 6), y) in points for x, y in points)
-
-
-def test_every_node_is_connected() -> None:
-    graph = build_face_graph(low_power=False)
-    linked = {i for edge in graph.edges for i in edge}
-
-    assert linked == set(range(graph.node_count))
-
-
-def test_mouth_has_nodes_above_and_below_its_centre_line() -> None:
-    mouth = [n for n in build_face_graph().nodes if n.group == "mouth"]
-
-    assert any(n.y < MOUTH_CENTER_Y for n in mouth)
-    assert any(n.y > MOUTH_CENTER_Y for n in mouth)
-
-
 def test_fit_keeps_face_aspect_and_centres_it() -> None:
-    x, y, w, h = _fit_face(600.0, 400.0)
+    x, y, w, h = _fit_face(1200.0, 400.0)
 
-    assert w / h == pytest.approx(500 / 600)
+    assert w / h == pytest.approx(FACE_ASPECT)
     assert h == pytest.approx(400.0)
-    assert x == pytest.approx((600.0 - w) / 2)
+    assert x == pytest.approx((1200.0 - w) / 2)
     assert y == pytest.approx(0.0)
 
 
-def _painted(low_power: bool) -> QImage:
+def test_compose_tints_each_cell_and_never_overflows() -> None:
+    atlas = np.full((2, 3, 2), 255, dtype=np.uint8)
+    glyphs = np.array([[0, 1]], dtype=np.uint32)
+    green = np.array([[1.0, 0.0]], dtype=np.float32)
+    white = np.array([[1.0, 0.0]], dtype=np.float32)
+
+    image = compose(atlas, glyphs, green, white)
+
+    assert image.shape == (3, 4, 3)
+    assert image[0, 0, 1] == 255  # verde limitado ao máximo, sem dar a volta
+    assert image[0, 0, 0] < 255 and image[0, 0, 0] > 150  # cabeça clara, não magenta
+    assert image[:, 2:].max() == 0  # célula apagada
+
+
+def _painted(low_power: bool, seconds: float = 0.0) -> QImage:
     item = NeuralFaceItem()
-    item.setWidth(500)
-    item.setHeight(600)
+    item.setWidth(640)
+    item.setHeight(448)
     item.setProperty("lowPower", low_power)
-    image = QImage(500, 600, QImage.Format.Format_ARGB32_Premultiplied)
+    for _ in range(round(seconds / 0.05)):
+        item.advance(0.05)
+    image = QImage(640, 448, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(0)
     painter = QPainter(image)
     item.paint(painter)
@@ -137,22 +147,23 @@ def _painted(low_power: bool) -> QImage:
     return image
 
 
-def _lit_pixels(image: QImage) -> int:
-    return sum(
-        1
-        for y in range(0, image.height(), 2)
-        for x in range(0, image.width(), 2)
-        if image.pixelColor(x, y).alpha() > 0
-    )
+def _green_sum(image: QImage, box: tuple[float, float, float, float]) -> float:
+    x0, y0, x1, y1 = box
+    total = 0
+    for y in range(round(y0 * image.height()), round(y1 * image.height())):
+        for x in range(round(x0 * image.width()), round(x1 * image.width()), 2):
+            total += image.pixelColor(x, y).green()
+    return total
 
 
 def test_face_is_actually_drawn_in_both_modes(qapp: Any) -> None:
-    """Guarda contra o rosto invisível: o desenho precisa acender pixels em torno dos nós."""
-    normal = _painted(low_power=False)
-    low = _painted(low_power=True)
+    """Guarda contra o rosto invisível: o rosto acende bem mais que o fundo."""
+    for low_power in (False, True):
+        image = _painted(low_power)
+        face = _green_sum(image, (0.42, 0.18, 0.58, 0.3))
+        background = _green_sum(image, (0.02, 0.18, 0.18, 0.3))
+        assert face > 2 * background > 0
 
-    assert _lit_pixels(normal) > 2000
-    assert _lit_pixels(low) > 1000
-    # O nó do topo da cabeça (primeiro do contorno) fica aceso.
-    top = build_face_graph().nodes[0]
-    assert normal.pixelColor(round(top.x * 500), round(top.y * 600)).alpha() > 0
+
+def test_rain_moves_between_frames(qapp: Any) -> None:
+    assert _painted(low_power=False) != _painted(low_power=False, seconds=0.5)

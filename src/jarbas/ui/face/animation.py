@@ -1,12 +1,10 @@
-"""Regras de animação do rosto: estados, amplitude, pulso, ondas e abertura da boca.
+"""Regras de animação do rosto: estados, amplitude, pulso, onda e abertura da boca.
 
 Tudo aqui é função pura (sem Qt), para ser testado com tempo simulado.
 """
 
 import math
 from typing import Literal
-
-from jarbas.ui.face.graph import FACE_HEIGHT, MOUTH_CENTER, MOUTH_HALF_HEIGHT, FaceNode
 
 FaceState = Literal["idle", "thinking", "speaking"]
 STATES: tuple[FaceState, ...] = ("idle", "thinking", "speaking")
@@ -15,9 +13,10 @@ IDLE_PERIOD_S = 4.0
 THINKING_PERIOD_S = 1.5
 WAVE_CYCLES_ACROSS_FACE = 2.0
 TRANSITION_S = 0.3
-MOUTH_CENTER_Y = MOUTH_CENTER / FACE_HEIGHT
-MOUTH_HALF_HEIGHT_NORM = MOUTH_HALF_HEIGHT / FACE_HEIGHT
-MAX_MOUTH_OPEN = 0.04
+# Em `thinking` a chuva cai até esta vez mais rápido que em `idle`.
+THINKING_SPEEDUP = 1.8
+# Abertura máxima da boca (relativa: 1 = a sombra da boca na maior altura).
+MAX_MOUTH_OPEN = 1.0
 
 
 def is_valid_state(value: str) -> bool:
@@ -37,7 +36,7 @@ def idle_pulse(t: float) -> float:
 
 
 def thinking_wave(x: float, t: float) -> float:
-    """Onda que percorre as conexões no sentido horizontal, de 0 a 1."""
+    """Onda de brilho que percorre o rosto no sentido horizontal, de 0 a 1."""
     phase = 2 * math.pi * (WAVE_CYCLES_ACROSS_FACE * x - t / THINKING_PERIOD_S)
     return 0.5 + 0.5 * math.sin(phase)
 
@@ -52,12 +51,11 @@ def ramp_towards(current: float, target: float, dt: float) -> float:
     return max(target, current - step)
 
 
-def mouth_offset(node: FaceNode, amplitude: float) -> float:
-    """Deslocamento vertical de um nó da boca. Nós acima do centro sobem, abaixo descem.
+def rain_speed(thinking_weight: float) -> float:
+    """Multiplicador da velocidade da chuva: 1 em `idle`, maior enquanto pensa."""
+    return 1.0 + (THINKING_SPEEDUP - 1.0) * thinking_weight
 
-    Nós fora da boca ficam parados. Com amplitude 0, a boca está fechada.
-    """
-    if node.group != "mouth":
-        return 0.0
-    side = (node.y - MOUTH_CENTER_Y) / MOUTH_HALF_HEIGHT_NORM
-    return side * MAX_MOUTH_OPEN * clamp_amplitude(amplitude)
+
+def mouth_opening(amplitude: float) -> float:
+    """Abertura da boca, de 0 a 1, proporcional à amplitude (0 fecha)."""
+    return MAX_MOUTH_OPEN * clamp_amplitude(amplitude)

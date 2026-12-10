@@ -21,4 +21,4 @@ Formatação, ordem de imports e lint são impostos pelo **Ruff** e os tipos pel
 
 - A lógica fica em Python; QML só descreve a tela e animações. Nada de regra de negócio em QML.
 - A thread da interface nunca bloqueia: chamadas aos motores, voz e disco rodam em `asyncio` integrado ao Qt ou em `QThread`, e falam com a tela por sinais.
-- O rosto em rede neural é um componente isolado que só recebe estado (`idle`, `thinking`, `speaking`) e amplitude da fala. Ele não conhece motores nem voz.
+- O rosto (chuva de código Matrix) é um componente isolado que só recebe estado (`idle`, `thinking`, `speaking`) e amplitude da fala. Ele não conhece motores nem voz.

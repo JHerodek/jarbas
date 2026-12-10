@@ -10,6 +10,7 @@ dependencies = [
     "faster-whisper>=1.2.1",
     "google-genai>=3.9.0",
     "httpx>=0.29.0",
+    "numpy>=2",
     "ollama>=0.6.5",
     "piper-tts>=1.9,<2",
     "platformdirs>=4.3",

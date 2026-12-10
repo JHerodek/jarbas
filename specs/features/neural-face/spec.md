@@ -1,4 +1,4 @@
-# Rosto em rede neural — spec
+# Rosto do Jarbas (Matrix) — spec
 
 - **Tipo:** feature
 - **Status:** rascunho
@@ -6,7 +6,7 @@
 
 ## Objetivo
 
-Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam olhos, boca e contorno, mostrando se o Jarbas está ocioso, pensando ou falando. Assim o usuário sabe o estado do assistente sem ler a tela.
+Dar ao Jarbas um rosto visível e vivo: uma chuva de código no estilo do filme *Matrix* em que o rosto surge da própria chuva, mostrando se o Jarbas está ocioso, pensando ou falando. Assim o usuário sabe o estado do assistente sem ler a tela.
 
 ## Escopo
 
@@ -24,20 +24,23 @@ Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam ol
 
 ### Aparência
 
-- O rosto é um grafo de **nós** (pontos luminosos) ligados por **conexões** (linhas de brilho suave).
-- O rosto é uma **malha triangulada de uma cabeça** (referência visual fornecida pelo usuário): silhueta com orelhas, sobrancelhas duplas, olhos com íris e pupila, nariz e lábios. Esses **pontos-guia** são desenhados à mão e definem a forma; os demais nós preenchem o interior numa grade hexagonal levemente deslocada, longe dos traços, e as conexões vêm de uma triangulação de Delaunay mais as linhas dos próprios traços.
-- A geração é determinística: a mesma configuração sempre produz a mesma disposição de nós.
-- Cores em tons de azul-ciano sobre fundo escuro. Brilho é desenhado no shader, não com sombras de Qt.
+- O rosto é uma **chuva de código** densa (referência: a cena do filme *Matrix* em que uma figura é formada pela própria chuva; imagens fornecidas pelo usuário). Não há contorno nem traços desenhados por cima: o rosto aparece porque o código fica mais forte onde a luz bate nele.
+- A tela é uma grade de glifos pequenos. Em cada coluna, duas gotas descem em velocidades próprias: a **cabeça** é quase branca e deixa um **rastro** verde que apaga; ao passar do fundo, a gota volta ao topo depois de uma pausa própria.
+- A figura (cabeça, pescoço e ombros) é um relevo 3D com sobrancelhas, órbitas dos olhos, nariz, maçãs do rosto, boca e queixo, iluminado de cima, da esquerda e da frente. Dentro da figura, todo glifo fica aceso na proporção da luz e mais forte onde passa um rastro; olhos, sob o nariz e boca ficam na sombra; as partes mais iluminadas ganham realce quase branco. Fora da figura, só a chuva de fundo, fraca.
+- Os glifos são katakana de meia largura (parte deles espelhada, como no filme), dígitos e alguns símbolos. Cada célula troca de glifo em ritmo próprio; algumas trocam rápido.
+- Brilho difuso ("bloom"): a imagem do quadro é somada por cima de si mesma, reduzida e ampliada.
+- Cores em verde Matrix sobre fundo preto.
+- A geração é determinística: a mesma configuração sempre produz a mesma figura, e o mesmo instante, o mesmo quadro.
 
 ### Estados
 
 | Estado | Comportamento visual |
 |---|---|
-| `idle` | Pulso lento e suave de brilho em todos os nós. Boca fechada. |
-| `thinking` | Ondas de brilho percorrem as conexões de forma contínua. Boca fechada. |
-| `speaking` | Nós da boca se afastam verticalmente conforme a amplitude; o resto segue o pulso de `idle`. |
+| `idle` | Chuva na velocidade normal; o brilho geral pulsa devagar. Boca fechada (uma linha de sombra). |
+| `thinking` | Chuva acelera até 1,8 vez e uma onda de brilho percorre as colunas. Boca fechada. |
+| `speaking` | A sombra da boca fica mais alta e mais larga conforme a amplitude (boca abrindo); o resto segue `idle`. |
 
-- A transição entre estados dura 300 ms e não corta bruscamente.
+- A transição entre estados dura 300 ms e não corta bruscamente; a aceleração da chuva não faz as colunas saltarem.
 - Estado desconhecido não é aceito: o componente mantém o último estado válido e registra o erro sem travar.
 
 ### Amplitude da fala
@@ -48,7 +51,7 @@ Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam ol
 
 ### Modo leve
 
-- Configuração `low_power` (padrão `false`). Quando `true`, o rosto usa menos nós e menor taxa de quadros.
+- Configuração `low_power` (padrão `false`). Quando `true`, o rosto usa menos colunas e linhas (glifos maiores, mesma proporção) e menor taxa de quadros.
 - A troca de modo não reinicia o estado atual.
 
 ### Reação ao chat
@@ -60,11 +63,11 @@ Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam ol
 
 ## Critérios de aceite
 
-- **AC001:** o componente carrega offscreen sem erros de QML e exibe o número de nós definido para o modo normal — verificado por `tests/ui/test_face.py`.
-- **AC002:** com `low_power = true`, o número de nós é menor que no modo normal, e a taxa de quadros alvo é menor — verificado por `tests/ui/test_face_low_power.py`.
-- **AC003:** a geração de nós é determinística: duas gerações com a mesma configuração têm as mesmas coordenadas — verificado por `tests/ui/test_face.py`.
+- **AC001:** o componente carrega offscreen sem erros de QML e exibe o número de colunas definido para o modo normal — verificado por `tests/ui/test_face.py`.
+- **AC002:** com `low_power = true`, o número de colunas e de células é menor que no modo normal, e a taxa de quadros alvo é menor — verificado por `tests/ui/test_face_low_power.py`.
+- **AC003:** a geração é determinística: duas gerações com a mesma configuração têm a mesma figura e o mesmo quadro no mesmo instante — verificado por `tests/ui/test_face.py`.
 - **AC004:** a mudança para cada um dos estados `idle`, `thinking` e `speaking` atualiza a propriedade de estado do componente — verificado por `tests/ui/test_face_states.py`.
-- **AC005:** em `speaking`, os nós da boca têm deslocamento vertical proporcional à amplitude; em amplitude 0 voltam à posição fechada — verificado por `tests/ui/test_face_states.py`.
+- **AC005:** em `speaking`, a abertura da boca é proporcional à amplitude e escurece a região da boca; em amplitude 0, ou fora de `speaking`, a boca fica fechada — verificado por `tests/ui/test_face_states.py`.
 - **AC006:** amplitude fora de 0 a 1 é limitada ao intervalo — verificado por `tests/ui/test_face_states.py`.
 - **AC007:** estado inválido não altera o estado atual e não lança exceção — verificado por `tests/ui/test_face_states.py`.
 - **AC008:** a sequência de eventos do chat (envio → `thinking`, fala → `speaking`, fim → `idle`, erro → `idle`) é respeitada — verificado por `tests/ui/test_face_chat.py` com `FakeEngine`.
@@ -72,11 +75,12 @@ Dar ao Jarbas um rosto visível e vivo: nós e conexões luminosos que formam ol
 
 ## Desempenho
 
-- **Modo normal:** até **500 nós** (hoje 344) e **60 quadros por segundo** alvo.
-- **Modo leve (`low_power = true`):** até **160 nós** (hoje 117, sem os traços de detalhe e com a grade mais espaçada) e **30 quadros por segundo** alvo.
-- O desenho usa `QQuickPaintedItem` com `QPainter` (equivalente ao `canvas` 2D), em poucos lotes por quadro: conexões agrupadas por nível de brilho (`drawLines`) e nós como sprite pré-renderizado (núcleo + halo); sem um objeto Qt por nó. `ShaderEffect` foi descartado (custo por pixel) e `QSGGeometry` também (no PySide6 os nós de cena criados em Python são apagados pelo Qt e o rosto sumia). Medido: cerca de 13 ms por quadro no modo normal e 6 ms no leve, em CPU de teste.
+- **Modo normal:** grade de **128 x 56** glifos (células de 5 x 8 pixels, imagem interna de 640 x 448) e **60 quadros por segundo** alvo.
+- **Modo leve (`low_power = true`):** grade de **80 x 32** glifos (células de 8 x 14, mesma imagem interna) e **30 quadros por segundo** alvo.
+- O desenho usa `QQuickPaintedItem` com `QPainter`, mas os glifos são compostos com **numpy**: um atlas de máscaras (cada glifo desenhado 4 vezes maior e reduzido, para ficar nítido) é indexado pela grade, tingido pelo brilho de cada célula em aritmética inteira e entregue como uma `QImage` só. Depois, três `drawImage` por quadro (a imagem e duas camadas de brilho difuso). Em ponto flutuante a composição levava ~10 ms; em inteiros, ~3 ms. `drawPixmapFragments` foi descartado porque a ligação do PySide6 aceita um fragmento só. Medido: cerca de 7 ms por quadro nos dois modos, a 456 x 280, em CPU de teste.
+- `numpy` é dependência direta (já vinha com o `faster-whisper`).
 - Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e amplitude por propriedade.
-- Em `idle` e `thinking`, o rosto não redesenha a cada quadro se nada mudou visualmente.
+- A chuva está sempre em movimento, então o rosto redesenha a cada quadro enquanto está visível; escondido, o relógio de quadros para.
 - Teste de desempenho automatizado não é exigido; a verificação é manual no Windows, registrada no PR quando a tarefa de desenho for entregue.
 
 ## Motores e ferramentas
@@ -96,5 +100,5 @@ Nenhum dado novo. Nenhuma migração.
 
 ## Questões em aberto
 
-- Valores finais de nós e quadros por segundo — o usuário pediu o visual da imagem de referência (malha densa), então os tetos subiram para 500 nós (normal) e 160 (leve). Conferir os quadros por segundo no Windows; ajustável depois por nova decisão.
+- Conferir no Windows os quadros por segundo e a fonte dos katakana (MS Gothic, Yu Gothic ou Meiryo, de fábrica no Windows).
 - Nenhuma outra questão aberta nesta spec.
