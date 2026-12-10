@@ -181,3 +181,14 @@ def test_sem_modelo_configurado_falha_antes_de_chamar_a_api(tmp_path: Path) -> N
     with pytest.raises(EngineUnavailable, match="modelo do Gemini"):
         asyncio.run(_collect(engine, [Message("user", "oi")]))
     assert client.models.calls == []
+
+
+def test_erro_de_rede_vira_engine_unavailable_para_o_roteador_seguir(tmp_path: Path) -> None:
+    # Sem internet o SDK lança erro de transporte (httpx), que não é `APIError`.
+    import httpx
+
+    erro = httpx.ConnectError("Connection refused")
+    engine = GeminiEngine(PERSONA, _registry(tmp_path), model=MODEL, client=FakeClient(erro))  # type: ignore[arg-type]
+
+    with pytest.raises(EngineUnavailable):
+        asyncio.run(_collect(engine, [Message("user", "oi")]))

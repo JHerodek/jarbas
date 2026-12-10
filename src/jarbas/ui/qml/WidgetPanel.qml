@@ -95,12 +95,16 @@ ColumnLayout {
             font.pixelSize: Theme.fontSm
         }
 
+        // Um cartão por widget, com modelo estável (a contagem não muda): abrir, fechar ou
+        // mover outro widget não recria os cartões abertos nem perde o que foi digitado.
         Repeater {
-            model: panel.snapshot.widgets.filter(function (w) { return w.open })
+            model: panel.snapshot.widgets.length
             delegate: Rectangle {
                 id: card
-                required property var modelData
+                required property int index
+                readonly property var modelData: panel.snapshot.widgets[index]
                 objectName: "card-" + modelData.id
+                visible: modelData.open
                 width: Math.min(modelData.width, area.width)
                 height: modelData.height
                 x: modelData.x * area.width
@@ -137,7 +141,12 @@ ColumnLayout {
                         drag.maximumX: Math.max(0, area.width - card.width)
                         drag.minimumY: 0
                         drag.maximumY: Math.max(0, area.height - card.height)
-                        onReleased: panel.moveTo(modelData.id, card.x / Math.max(1, area.width), card.y / Math.max(1, area.height))
+                        onReleased: {
+                            panel.moveTo(modelData.id, card.x / Math.max(1, area.width), card.y / Math.max(1, area.height))
+                            // Arrastar quebra a ligação de x e y; ela volta a seguir a posição gravada.
+                            card.x = Qt.binding(function () { return card.modelData.x * area.width })
+                            card.y = Qt.binding(function () { return card.modelData.y * area.height })
+                        }
                     }
 
                     IconButton {
@@ -167,8 +176,17 @@ ColumnLayout {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     anchors.margins: Theme.s3
-                    Component.onCompleted: setSource(panel.sourceFor(modelData.id),
-                                                     { "view": panel.views.viewFor(modelData.id) })
+                    // A tela só existe com o cartão aberto: fechar descarta o estado dela.
+                    readonly property bool open: card.modelData.open
+                    onOpenChanged: sync()
+                    Component.onCompleted: sync()
+                    function sync() {
+                        if (!open)
+                            source = ""
+                        else if (!item)
+                            setSource(panel.sourceFor(card.modelData.id),
+                                      { "view": panel.views.viewFor(card.modelData.id) })
+                    }
                 }
             }
         }

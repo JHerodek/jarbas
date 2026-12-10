@@ -321,3 +321,40 @@ def test_tempo_invalido_na_tela_mostra_aviso_e_mantem_o_anterior(
     assert _texto(root, "pomodoroSettingsError") == "Foco (minutos): use um número maior que zero."
     assert mundo["store"].load().pomodoro_focus_minutes == 25
     assert _texto(root, "pomodoroTime") == "25:00"
+
+
+def test_abrir_outro_widget_nao_apaga_o_que_foi_digitado(
+    qtbot: QtBot, mundo: dict[str, Any]
+) -> None:
+    _abre(mundo, "editor-markdown")
+    root = mundo["root"]
+    qtbot.waitUntil(lambda: _acha(root, "editorPath") is not None, timeout=3000)
+    _acha(root, "editorPath").setProperty("text", "notas.md")  # type: ignore[union-attr]
+
+    _abre(mundo, "calculadora")
+    qtbot.waitUntil(lambda: _acha(root, "calcInput") is not None, timeout=3000)
+
+    assert _texto(root, "editorPath") == "notas.md"
+
+
+def test_fechar_e_reabrir_o_widget_recarrega_a_tela(qtbot: QtBot, mundo: dict[str, Any]) -> None:
+    _abre(mundo, "calculadora")
+    root = mundo["root"]
+    qtbot.waitUntil(lambda: _acha(root, "calcInput") is not None, timeout=3000)
+
+    mundo["panel"].close("calculadora")
+    qtbot.waitUntil(lambda: _acha(root, "calcInput") is None, timeout=3000)
+    _abre(mundo, "calculadora")
+    qtbot.waitUntil(lambda: _acha(root, "calcInput") is not None, timeout=3000)
+
+
+def test_mudar_tempos_com_pomodoro_rodando_nao_grava_a_configuracao(
+    mundo: dict[str, Any],
+) -> None:
+    pomodoro = mundo["views"].viewFor("pomodoro")
+    pomodoro._widget.start()
+
+    pomodoro.saveSettings("50", "5", "15", "4")
+
+    assert "Pare o pomodoro" in pomodoro.settingsError
+    assert mundo["store"].load().pomodoro_focus_minutes == 25

@@ -119,9 +119,14 @@ class ToolRegistry:
 
         try:
             result = entry.func(**args)
-        except Exception:
+        except ToolError:
             self._notify(name, False)
             raise
+        except Exception as exc:
+            # Falha comum (arquivo binário, permissão, programa ausente) vira `ToolError` para
+            # todos os motores e para a voz. Mensagem fixa: a original pode trazer caminhos.
+            self._notify(name, False)
+            raise ToolError(f"erro ao executar {name}") from exc
         self._notify(name, True)
         return result
 

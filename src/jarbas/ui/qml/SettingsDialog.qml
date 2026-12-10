@@ -67,6 +67,30 @@ AppDialog {
             }
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.s2
+            Text {
+                objectName: "claudeLoginMessage"
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: dialog.st ? dialog.st.claudeLoginMessage : ""
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSm
+                wrapMode: Text.WordWrap
+            }
+            Item { Layout.fillWidth: true; visible: !(dialog.st && dialog.st.claudeLoginMessage.length > 0) }
+            AppButton {
+                objectName: "claudeLogin"
+                text: "Entrar no Claude"
+                compact: true
+                onClicked: if (dialog.st) dialog.st.openClaudeLogin()
+            }
+        }
+
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
+
         FieldLabel { text: "Modelo do Gemini"; help: "Id do modelo na API do Google AI Studio." }
         AppTextField {
             id: modelField

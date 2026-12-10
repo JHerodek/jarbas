@@ -7,6 +7,7 @@ importação não pode derrubar a abertura do app.
 """
 
 import array
+import contextlib
 import math
 import sys
 import threading
@@ -97,12 +98,14 @@ class MicrophoneCapture:
             self._blocks = []
             self._size = 0
             self._recording = True
+        stream: InputStream | None = None
         try:
             stream = self._factory(self._on_block)
             stream.start()
-        except OSError as exc:
+        except Exception as exc:  # PortAudioError (sem microfone) não herda de OSError
             with self._lock:
                 self._recording = False
+            close_quietly(stream)
             raise MicrophoneError(f"Não consegui abrir o microfone: {exc}") from exc
         self._stream = stream
 
@@ -204,3 +207,12 @@ class VoiceCapture(QObject):
     def shutdown(self) -> None:
         """Fecha o microfone se estiver aberto (usado ao sair do app)."""
         self.stopListening()
+
+
+def close_quietly(stream: InputStream | None) -> None:
+    """Fecha um stream que abriu mas falhou no `start()`, sem esconder o erro original."""
+    if stream is None:
+        return
+    # O erro que importa é o da abertura; o do fechamento é descartado.
+    with contextlib.suppress(Exception):
+        stream.close()

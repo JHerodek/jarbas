@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -216,3 +217,68 @@ def test_horario_que_nao_existe_no_horario_de_verao_vira_a_primeira_hora_valida(
     seguinte = next_occurrence(DailySchedule(("02:30",)), proxima)
     assert (seguinte.astimezone(ny).hour, seguinte.astimezone(ny).minute) == (2, 30)
     assert seguinte.astimezone(ny).date().day == 9
+
+
+class _CorredorQueInterrompe(_Corredor):
+    """Executor falso que, na enésima execução, roda `acao` (fechar o app, pausar...)."""
+
+    def __init__(self, na_execucao: int, acao: object) -> None:
+        super().__init__()
+        self._na_execucao = na_execucao
+        self._acao = acao
+
+    async def run(self, automation_id: int, origin: Origin = "agendada") -> object:
+        self.runs.append((automation_id, origin))
+        if len(self.runs) == self._na_execucao:
+            self._acao()  # type: ignore[operator]
+        return None
+
+
+class _AppFechou(Exception):
+    pass
+
+
+def _fechar() -> None:
+    raise _AppFechou
+
+
+def test_fila_de_perdidas_grava_o_progresso_e_nao_repete_ao_reabrir(tmp_path: Path) -> None:
+    scheduler, relogio, _, _ = _montar(tmp_path, _at(10, 8, 0))
+    _criar_aprovada(scheduler, DailySchedule(("09:00", "18:00")))
+    relogio.agora = _at(11, 19, 0)  # 4 perdidas: 10 às 9h e 18h, 11 às 9h e 18h
+
+    # O app fecha durante a 2ª execução da fila.
+    fecha = _CorredorQueInterrompe(2, _fechar)
+    scheduler._runner = fecha
+    with contextlib.suppress(_AppFechou):
+        asyncio.run(scheduler.tick())
+
+    # Ao reabrir, só a 2ª (que não terminou) e as seguintes rodam.
+    reaberto = _Corredor()
+    scheduler._runner = reaberto
+    assert asyncio.run(scheduler.tick()) == 3
+    assert len(fecha.runs) + len(reaberto.runs) == 5  # a 2ª é a única tentada de novo
+
+
+def test_pausar_no_meio_da_fila_para_as_perdidas_restantes(tmp_path: Path) -> None:
+    scheduler, relogio, _, _ = _montar(tmp_path, _at(10, 8, 0))
+    auto_id = _criar_aprovada(scheduler, DailySchedule(("09:00", "18:00")))
+    relogio.agora = _at(11, 19, 0)
+
+    corredor = _CorredorQueInterrompe(1, lambda: scheduler.set_active(auto_id, False))
+    scheduler._runner = corredor
+
+    assert asyncio.run(scheduler.tick()) == 1
+    assert corredor.runs == [(auto_id, "perdida")]
+    assert scheduler._repo.get(auto_id).next_run_at is None  # type: ignore[union-attr]
+
+
+def test_apagar_no_meio_da_fila_nao_derruba_o_tick(tmp_path: Path) -> None:
+    scheduler, relogio, _, _ = _montar(tmp_path, _at(10, 8, 0))
+    auto_id = _criar_aprovada(scheduler, DailySchedule(("09:00", "18:00")))
+    relogio.agora = _at(11, 19, 0)
+
+    corredor = _CorredorQueInterrompe(1, lambda: scheduler.delete(auto_id))
+    scheduler._runner = corredor
+
+    assert asyncio.run(scheduler.tick()) == 1

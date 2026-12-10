@@ -15,6 +15,7 @@ from jarbas.widgets.base import Widget
 
 SHELL_COMMAND = ["powershell.exe", "-NoLogo", "-NoProfile", "-Command", "-"]
 OUTPUT_LIMIT = 500
+CLOSED = "Terminal fechado. Feche e abra o widget de novo para outro terminal."
 
 
 class TerminalError(RuntimeError):
@@ -50,10 +51,13 @@ class PowerShellSession:
         return self._process.poll() is None
 
     def write(self, text: str) -> None:
-        if self._process.stdin is None:
-            raise TerminalError("Terminal fechado.")
-        self._process.stdin.write(text + "\n")
-        self._process.stdin.flush()
+        if self._process.stdin is None or not self.running:
+            raise TerminalError(CLOSED)
+        try:
+            self._process.stdin.write(text + "\n")
+            self._process.stdin.flush()
+        except OSError:  # o shell saiu (ex.: `exit`) entre a checagem e a escrita
+            raise TerminalError(CLOSED) from None
 
     def read_lines(self) -> Iterable[str]:
         if self._process.stdout is None:
@@ -104,8 +108,13 @@ class TerminalWidget(Widget):
     def send(self, text: str) -> None:
         """Envia o que o usuário digitou no widget. Não há outro caminho de escrita."""
         if self._session is None:
-            raise TerminalError("Terminal fechado.")
-        self._session.write(text)
+            raise TerminalError(CLOSED)
+        try:
+            self._session.write(text)
+        except TerminalError:
+            # O shell morreu: solta a sessão para o próximo `open` começar uma nova.
+            self.close()
+            raise
 
     def close(self) -> None:
         session, self._session = self._session, None

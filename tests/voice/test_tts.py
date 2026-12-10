@@ -33,7 +33,7 @@ class FakeBackend:
         self.active = 0
         self.max_active = 0
 
-    def speak(self, text: str, on_word: Callable[[], None]) -> None:
+    def speak(self, text: str, on_word: Callable[[], None], on_viseme: Any = None) -> None:
         self.threads.append(threading.get_ident())
         self.active += 1
         self.max_active = max(self.max_active, self.active)
@@ -180,7 +180,7 @@ class _RecordingBackend:
         self.level = level
         self.spoken: list[str] = []
 
-    def speak(self, text: str, on_word: Any) -> None:
+    def speak(self, text: str, on_word: Any, on_viseme: Any = None) -> None:
         self.spoken.append(text)
         if self.level is None:
             on_word()
