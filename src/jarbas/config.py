@@ -24,6 +24,13 @@ DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_GEMMA_MODEL = "gemma4:e4b"
 _LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
+# Como a escuta começa: botão/atalho (padrão) ou palavra "Jarbas" (microfone sempre aberto).
+VoiceActivation = Literal["push_to_talk", "wake_word"]
+VOICE_ACTIVATIONS: tuple[VoiceActivation, ...] = ("push_to_talk", "wake_word")
+# Tecla de push-to-talk: só teclas de função, que não digitam texto no chat.
+TALK_KEYS: tuple[str, ...] = tuple(f"F{n}" for n in range(1, 13))
+DEFAULT_TALK_KEY = "F4"
+
 
 class ConfigError(ValueError):
     """Configuração inválida no arquivo do usuário."""
@@ -55,6 +62,8 @@ class Config:
     # Modelo local do Gemma (tag do Ollama) e endereço do Ollama, que deve ser local.
     gemma_model: str = DEFAULT_GEMMA_MODEL
     ollama_url: str = DEFAULT_OLLAMA_URL
+    voice_activation: VoiceActivation = "push_to_talk"
+    talk_key: str = DEFAULT_TALK_KEY
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -65,6 +74,8 @@ class Config:
             "gemini_model": self.gemini_model,
             "gemma_model": self.gemma_model,
             "ollama_url": self.ollama_url,
+            "voice_activation": self.voice_activation,
+            "talk_key": self.talk_key,
         }
 
     @classmethod
@@ -98,6 +109,17 @@ class Config:
             raise ConfigError("ollama_url deve ser um texto")
         validate_ollama_url(ollama_url)
 
+        voice_activation = data.get("voice_activation", "push_to_talk")
+        if voice_activation not in VOICE_ACTIVATIONS:
+            raise ConfigError(
+                f"voice_activation inválido: {voice_activation!r}; "
+                f"use um de {', '.join(VOICE_ACTIVATIONS)}"
+            )
+
+        talk_key = data.get("talk_key", DEFAULT_TALK_KEY)
+        if talk_key not in TALK_KEYS:
+            raise ConfigError(f"talk_key inválida: {talk_key!r}; use uma tecla de F1 a F12")
+
         return cls(
             engine=cast(Engine, engine),
             allowed_folders=list(folders),
@@ -106,6 +128,8 @@ class Config:
             gemini_model=gemini_model,
             gemma_model=gemma_model,
             ollama_url=ollama_url,
+            voice_activation=cast(VoiceActivation, voice_activation),
+            talk_key=talk_key,
         )
 
 

@@ -27,6 +27,11 @@ from jarbas.voice.capture import VoiceCapture
 from jarbas.voice.commands import VoiceRouter
 from jarbas.voice.stt import WhisperTranscriber
 from jarbas.voice.tts import Speaker
+from jarbas.voice.wake_word import (
+    VOSK_MODEL_DIRNAME,
+    WakeWordListener,
+    vosk_recognizer_factory,
+)
 
 DATABASE_FILENAME = "jarbas.sqlite3"
 
@@ -157,12 +162,19 @@ def run() -> int:
     # Edit, Write e Bash pedem confirmação na tela antes de rodar.
     if isinstance(engine.primary, ClaudeEngine):
         engine.primary.confirm = controller.request_confirmation
-    voice = VoiceCapture()
+    voice = VoiceCapture(talk_key=config.talk_key)
     voice.captureFinished.connect(controller.handleVoiceAudio)
+    # Palavra "Jarbas": só com a opção ligada na configuração (microfone sempre aberto).
+    wake: WakeWordListener | None = None
+    if config.voice_activation == "wake_word":
+        models_dir = store.data_dir / "models"
+        wake = WakeWordListener(vosk_recognizer_factory(models_dir / VOSK_MODEL_DIRNAME))
+        wake.captureFinished.connect(controller.handleVoiceAudio)
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)
     qml.rootContext().setContextProperty("settings", settings_controller)
     qml.rootContext().setContextProperty("voice", voice)
+    qml.rootContext().setContextProperty("wake", wake)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
     if not qml.rootObjects():
         print("Não foi possível carregar a tela do Jarbas.", file=sys.stderr)
@@ -170,6 +182,9 @@ def run() -> int:
 
     app.aboutToQuit.connect(voice.shutdown)
     app.aboutToQuit.connect(speaker.shutdown)
+    if wake is not None:
+        app.aboutToQuit.connect(wake.stop)
+        wake_task = asyncio.ensure_future(wake.start())  # noqa: F841 - mantém a tarefa viva
     app.aboutToQuit.connect(loop.stop)
     with loop:
         loop.run_forever()

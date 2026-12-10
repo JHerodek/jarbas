@@ -13,7 +13,7 @@ import threading
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, Qt, Signal, Slot
 
 SAMPLE_RATE = 16_000  # Hz; é o que o Whisper espera
 CHANNELS = 1
@@ -150,10 +150,21 @@ class VoiceCapture(QObject):
         self,
         stream_factory: StreamFactory | None = None,
         parent: QObject | None = None,
+        talk_key: str = "F4",
     ) -> None:
         super().__init__(parent)
         self._capture = MicrophoneCapture(stream_factory, on_amplitude=self.amplitudeChanged.emit)
         self._error = ""
+        self._talk_key = talk_key
+
+    @Property(int, constant=True)
+    def talkKey(self) -> int:
+        """Código Qt da tecla de push-to-talk (F1 a F12, da configuração)."""
+        return int(Qt.Key.Key_F1.value) + int(self._talk_key[1:]) - 1
+
+    @Property(str, constant=True)
+    def talkKeyName(self) -> str:
+        return self._talk_key
 
     @Property(bool, notify=listeningChanged)
     def listening(self) -> bool:

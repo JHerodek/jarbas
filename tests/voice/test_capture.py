@@ -194,3 +194,11 @@ def test_voice_capture_stop_without_start_is_a_no_op(qtbot: QtBot) -> None:
     voice = VoiceCapture(stream_factory=mic)
     voice.stopListening()
     assert mic.opened == 0
+
+
+def test_talk_key_maps_to_qt_function_key(qtbot: QtBot) -> None:
+    from PySide6.QtCore import Qt
+
+    assert VoiceCapture(talk_key="F4").talkKey == Qt.Key.Key_F4.value
+    assert VoiceCapture(talk_key="F12").talkKey == Qt.Key.Key_F12.value
+    assert VoiceCapture(talk_key="F9").talkKeyName == "F9"

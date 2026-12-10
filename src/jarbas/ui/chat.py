@@ -16,7 +16,7 @@ from jarbas.engines.base import Done, Engine, EngineError, EngineQuotaExceeded, 
 from jarbas.engines.router import EngineRouter
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.ui.face import item as _face_item  # noqa: F401  (registra NeuralFaceItem em Jarbas.Face)
-from jarbas.voice.commands import ToEngine, VoiceRouter
+from jarbas.voice.commands import Reply, ToEngine, VoiceRouter
 from jarbas.voice.stt import TranscriptionError, WhisperTranscriber
 from jarbas.voice.tts import Speaker, SpeechError
 
@@ -51,6 +51,7 @@ class ChatController(QObject):
     noticeChanged = Signal()
     confirmChanged = Signal()
     amplitudeChanged = Signal()
+    voicePromptChanged = Signal()
     # A amplitude da fala chega da thread de fala; este sinal a leva para a thread da interface.
     _amplitudeArrived = Signal(float)
 
@@ -68,6 +69,7 @@ class ChatController(QObject):
         self._voice = voice
         self._voice_active = False
         self.last_voice_task: asyncio.Task[None] | None = None
+        self._voice_prompt = ""
         self._amplitude = 0.0
         self._amplitudeArrived.connect(self._set_amplitude)
         if voice is not None:
@@ -146,18 +148,57 @@ class ChatController(QObject):
                 await self._speak(str(self._messages[-1]["content"]))
                 return
 
-            if not routed.spoken and not routed.shown:
-                return  # ex.: "sim" sem nenhuma ação pendente
-            if text:
-                self._append("user", text)
-                self._save("user", text)
-            shown = routed.shown or routed.spoken
-            self._append("assistant", shown)
-            self._save("assistant", shown)
-            await self._speak(routed.spoken)
+            await self._deliver_reply(routed, user_text=text)
         finally:
+            self._refresh_voice_prompt()
             self._voice_active = False
             self._set_face_state("idle")
+
+    @Property(str, notify=voicePromptChanged)
+    def voicePrompt(self) -> str:
+        """Confirmação pedida por voz (gravar arquivo, rodar script); vazia quando não há."""
+        return self._voice_prompt
+
+    @Slot()
+    def confirmVoice(self) -> None:
+        """Botão Sim da tela: confirma a ação pendente pedida por voz."""
+        self.last_voice_task = asyncio.ensure_future(self._answer_voice_prompt(True))
+
+    @Slot()
+    def cancelVoice(self) -> None:
+        """Botão Não da tela: cancela a ação pendente pedida por voz."""
+        self.last_voice_task = asyncio.ensure_future(self._answer_voice_prompt(False))
+
+    async def _answer_voice_prompt(self, allowed: bool) -> None:
+        voice = self._voice
+        if voice is None or self._voice_active:
+            return
+        self._voice_active = True
+        try:
+            reply = await voice.router.confirm() if allowed else voice.router.cancel()
+            await self._deliver_reply(reply, user_text="")
+        finally:
+            self._refresh_voice_prompt()
+            self._voice_active = False
+            self._set_face_state("idle")
+
+    async def _deliver_reply(self, reply: Reply, user_text: str) -> None:
+        """Mostra no chat e fala a resposta da tabela de comandos (sem motor)."""
+        if not reply.spoken and not reply.shown:
+            return  # ex.: "sim" sem nenhuma ação pendente
+        if user_text:
+            self._append("user", user_text)
+            self._save("user", user_text)
+        shown = reply.shown or reply.spoken
+        self._append("assistant", shown)
+        self._save("assistant", shown)
+        await self._speak(reply.spoken)
+
+    def _refresh_voice_prompt(self) -> None:
+        prompt = self._voice.router.pending_prompt if self._voice is not None else ""
+        if prompt != self._voice_prompt:
+            self._voice_prompt = prompt
+            self.voicePromptChanged.emit()
 
     async def _speak(self, text: str) -> None:
         """Fala o texto com o rosto em `speaking`; a amplitude chega pelo sinal."""

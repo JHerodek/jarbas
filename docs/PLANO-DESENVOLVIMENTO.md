@@ -230,6 +230,10 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/ui/main_window.py`, `tests/ui/test_voice_flow.py`.
   - Fazer: falar → transcrever → responder → falar, com o rosto em `speaking` seguindo a amplitude.
   - Aceite: teste pytest-qt com captura, transcritor, motor e voz simulados confere a sequência completa.
+- [x] **F4-T07** — Palavra de ativação "Jarbas" e pendências da voz · P1 · [PREENCHER] · deps: F4-T06
+  - Arquivos: `src/jarbas/voice/wake_word.py`, `src/jarbas/config.py`, `src/jarbas/voice/capture.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/Main.qml`, `src/jarbas/app.py`, `tests/voice/test_wake_word.py`, `tests/voice/test_wake_word_model.py`, `tests/fixtures/`.
+  - Fazer: modo mãos livres opcional (`voice_activation = "wake_word"`) com Vosk e gramática fechada, indicador visível de microfone aberto; atalho de push-to-talk configurável (`talk_key`, F1 a F12); botões Sim e Não na tela para a confirmação pedida por voz; áudios de teste para as integrações marcadas `model`.
+  - Aceite: AC013 e AC014 da spec de voz; testes `model` do Whisper e do Vosk passam com os modelos baixados.
 
 ### F5 — Widgets e apps
 
@@ -371,6 +375,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F4-T03 | Biblioteca de fala→texto | faster-whisper (Recomendado; resposta do usuário). Modelo carregado só de `models/` (sem download na transcrição); download por chamada explícita `download_model`. Tamanho padrão `small`, escolha minha: ajustável |
 | 2026-12-10 | F4-T04 | Mecanismo de voz (texto→fala) | pyttsx3 com vozes do Windows (Recomendado; resposta do usuário). Voz pt-BR escolhida entre as instaladas; sem voz pt-BR, a fala usa a padrão e o backend avisa. Amplitude para o rosto vem do ritmo das palavras, não do áudio |
 | 2026-12-10 | F4-T06 | Onde ligar a conversa por voz | Em `chat.py` e `Main.qml` (Recomendado; resposta do usuário). `ui/main_window.py` não existe e o `ChatController` já faz o papel da janela |
+| 2026-12-10 | F4-T07 | Detector da palavra "Jarbas" | Vosk com gramática fechada (Recomendado; resposta do usuário). Offline, sem treino, modelo pequeno pt-BR (~50 MB) baixado de alphacephei.com para `<pasta de dados>/models` |
 
 ## 8. Estratégia de testes
 

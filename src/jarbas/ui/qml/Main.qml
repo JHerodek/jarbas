@@ -21,16 +21,16 @@ ApplicationWindow {
         anchors.fill: parent
         anchors.margins: 12
         spacing: 8
-        // Push-to-talk: segurar F4 grava, soltar encerra (o botão "Falar" faz o mesmo).
+        // Push-to-talk: segurar a tecla da configuração (padrão F4) grava, soltar encerra.
         focus: true
         Keys.onPressed: function (event) {
-            if (event.key === Qt.Key_F4 && !event.isAutoRepeat) {
+            if (event.key === voice.talkKey && !event.isAutoRepeat) {
                 voice.startListening()
                 event.accepted = true
             }
         }
         Keys.onReleased: function (event) {
-            if (event.key === Qt.Key_F4 && !event.isAutoRepeat) {
+            if (event.key === voice.talkKey && !event.isAutoRepeat) {
                 voice.stopListening()
                 event.accepted = true
             }
@@ -114,7 +114,7 @@ ApplicationWindow {
             Button {
                 id: talkButton
                 objectName: "talkButton"
-                text: voice.listening ? "Ouvindo…" : "Falar"
+                text: voice.listening ? "Ouvindo…" : "Falar (" + voice.talkKeyName + ")"
                 enabled: !chat.busy
                 onPressed: voice.startListening()
                 onReleased: voice.stopListening()
@@ -139,6 +139,45 @@ ApplicationWindow {
             text: voice.error
             color: "#f0b400"
             wrapMode: Text.WordWrap
+        }
+
+        // Confirmação pedida por voz: vale o "sim" falado ou o botão.
+        RowLayout {
+            objectName: "voicePromptRow"
+            Layout.fillWidth: true
+            visible: chat.voicePrompt.length > 0
+            spacing: 8
+
+            Label {
+                objectName: "voicePromptText"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: "#e6edf3"
+                text: chat.voicePrompt
+            }
+            Button {
+                objectName: "voiceNoButton"
+                text: "Não"
+                onClicked: chat.cancelVoice()
+            }
+            Button {
+                objectName: "voiceYesButton"
+                text: "Sim"
+                onClicked: chat.confirmVoice()
+            }
+        }
+
+        // Modo mãos livres: o microfone fica aberto enquanto este aviso aparece.
+        Label {
+            objectName: "wakeIndicator"
+            Layout.fillWidth: true
+            visible: wake !== null && (wake.active || wake.error.length > 0)
+            color: wake !== null && wake.error.length > 0 ? "#f0b400" : "#9fd3ff"
+            wrapMode: Text.WordWrap
+            text: wake === null ? ""
+                : wake.error.length > 0 ? wake.error
+                : wake.listening ? "Ouvindo o comando…"
+                : "Microfone aberto: diga \u201cJarbas\u201d para falar."
         }
     }
 
