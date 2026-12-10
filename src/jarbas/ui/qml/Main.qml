@@ -59,6 +59,27 @@ ApplicationWindow {
 
             Item { Layout.fillWidth: true }
 
+            Label {
+                objectName: "observeIndicator"
+                visible: typeof observe !== "undefined" && observe.active
+                text: typeof observe !== "undefined" ? observe.indicator : ""
+                color: "#ff6b6b"
+            }
+
+            Button {
+                objectName: "observeToggle"
+                visible: typeof observe !== "undefined"
+                text: typeof observe !== "undefined" && observe.active ? "Parar observação" : "Observar"
+                onClicked: observe.toggle()
+            }
+
+            Button {
+                objectName: "observeClear"
+                visible: typeof observe !== "undefined"
+                text: "Apagar observação"
+                onClicked: observeConfirm.open()
+            }
+
             Button {
                 objectName: "widgetsToggle"
                 text: root.showWidgets ? "Ocultar widgets" : "Widgets"
@@ -84,6 +105,21 @@ ApplicationWindow {
                 model: ["auto", "claude", "gemini", "gemma"]
                 currentIndex: Math.max(0, model.indexOf(chat.engineMode))
                 onActivated: chat.setEngineMode(currentText)
+            }
+        }
+
+        Dialog {
+            id: observeConfirm
+            objectName: "observeConfirm"
+            title: "Apagar tudo o que foi observado?"
+            modal: true
+            standardButtons: Dialog.Yes | Dialog.No
+            anchors.centerIn: Overlay.overlay
+            onAccepted: observe.clearAll()
+            Label {
+                text: "Apaga os eventos, os resumos e as sessões, e desliga a observação. Não dá para desfazer."
+                wrapMode: Text.WordWrap
+                width: 360
             }
         }
 

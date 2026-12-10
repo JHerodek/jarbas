@@ -325,7 +325,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Fazer: observação só quando o usuário liga ("Jarbas, observe minha semana") e até desligar; indicador sempre visível; fontes (histórico do Jarbas, apps e janelas, arquivos e pastas, navegador); eventos brutos só no SQLite local; ao motor só resumo agregado, sem títulos de janela, caminhos completos ou URLs completas; botão "apagar tudo".
   - **Pergunta (F7-T01):** por quanto tempo guardar os eventos brutos? Opções: "30 dias, com botão apagar tudo (Recomendado: permite comparar semanas sem acumular indefinidamente)"; "Apagar ao gerar o resumo (máxima privacidade, sem comparação entre semanas)"; "Até o usuário apagar".
   - Aceite: spec com critérios AC e seção de privacidade.
-- [ ] **F7-T02** — Sessão de observação · P0 · [PREENCHER] · deps: F7-T01, F1-T07, F1-T06
+- [x] **F7-T02** — Sessão de observação · P0 · [PREENCHER] · deps: F7-T01, F1-T07, F1-T06
   - Arquivos: `src/jarbas/observe/session.py`, nova migração (`observe_events`), `src/jarbas/ui/`, `tests/observe/test_session.py`.
   - Fazer: ligar e desligar por texto, voz e botão; indicador visível; coletores só rodam com a sessão ligada; retenção conforme a spec.
   - Aceite: testes confirmam que nenhum coletor grava com a sessão desligada e que o indicador acompanha o estado.
