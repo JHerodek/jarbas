@@ -338,7 +338,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `src/jarbas/observe/collectors/files.py`, `tests/observe/test_files_collector.py`.
   - Fazer: observar criação, movimentação e abertura em pastas escolhidas pelo usuário (`watchdog`).
   - Aceite: teste com pasta em `tmp_path` registra os eventos.
-- [ ] **F7-T06** — Coletor do navegador · P2 · [PREENCHER] · deps: F7-T02
+- [x] **F7-T06** — Coletor do navegador · P2 · [PREENCHER] · deps: F7-T02
   - Arquivos: `src/jarbas/observe/collectors/browser.py`, `tests/observe/test_browser_collector.py`.
   - **Pergunta (F7-T06):** como coletar a navegação? Opções: "Ler uma cópia do histórico local do navegador escolhido, só do período observado, guardando só o domínio (Recomendado: sem extensão, mínimo de dados)"; "Extensão própria no navegador (mais precisa, bem mais trabalho)". Pergunte também qual navegador (Edge, Chrome ou Firefox).
   - Aceite: teste com banco de histórico sintético extrai só domínios do período observado.
@@ -404,6 +404,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F6-T04 | Como agendar | APScheduler dentro do app, enquanto o Jarbas está aberto (resposta do usuário, recomendada). Sem Agendador do Windows: a regra 8 da constituição continua valendo |
 | 2026-12-10 | F6-T06 | Automação de exemplo | Relatório semanal salvo em pasta local, segunda às 8h, sem rede nem credencial (resposta do usuário, recomendada) |
 | 2026-12-10 | F7-T01 | Por quanto tempo guardar os eventos brutos | Até o usuário apagar (resposta do usuário, não a recomendada, que era 30 dias). O botão "apagar tudo" continua obrigatório; nada é apagado sozinho |
+| 2026-12-10 | F7-T06 | Como coletar a navegação e qual navegador | Cópia do histórico local, só do período observado, guardando só o domínio (resposta do usuário, recomendada). Navegador: Google Chrome (resposta do usuário; a recomendação era Microsoft Edge). Sem extensão |
 | 2026-12-10 | F6-T07 | Fechar a F6 | Pedido do usuário ("termine a f06"): ligar as automações ao app, fazer a tela em QML e tratar fuso local e horário de verão. Os PRs empilhados #51 a #55 foram mergeados cada um na branch anterior e não chegaram à `main`; esta tarefa traz toda a cadeia para a `main` |
 | 2026-12-10 | F3-T04 | Claude usa só o registro do Jarbas ou também ferramentas nativas? | Registro do Jarbas + nativas do Claude Code (resposta do usuário, não a recomendada; o CLAUDE.md diz 'mesmas regras para os dois motores', e o Gemini não terá as nativas) |
 | 2026-12-10 | F3-T04 | Quais nativas liberar | Read, Glob, Grep, Edit, Write e Bash (resposta do usuário, marcadas as seis; Bash executa shell fora da lista fechada). Pré-aprovadas, sem pergunta de permissão |
