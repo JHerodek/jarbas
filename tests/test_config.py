@@ -147,3 +147,30 @@ def test_voice_settings_round_trip(tmp_path: Path) -> None:
 def test_invalid_voice_settings_are_rejected(data: dict[str, str], message: str) -> None:
     with pytest.raises(ConfigError, match=message):
         Config.from_dict(data)
+
+
+def test_tempos_do_pomodoro_sao_lidos_e_gravados(tmp_path: Path) -> None:
+    store = ConfigStore(tmp_path)
+    config = store.load()
+    assert (
+        config.pomodoro_focus_minutes,
+        config.pomodoro_short_break_minutes,
+        config.pomodoro_long_break_minutes,
+        config.pomodoro_focus_before_long_break,
+    ) == (25, 5, 15, 4)
+
+    config.pomodoro_focus_minutes = 40
+    config.pomodoro_focus_before_long_break = 3
+    store.save(config)
+
+    reloaded = ConfigStore(tmp_path).load()
+    assert reloaded.pomodoro_focus_minutes == 40
+    assert reloaded.pomodoro_focus_before_long_break == 3
+
+
+@pytest.mark.parametrize("valor", ["0", "-5", '"dez"', "true", "2.5"])
+def test_tempo_do_pomodoro_invalido_e_recusado(tmp_path: Path, valor: str) -> None:
+    (tmp_path / "config.toml").write_text(f"pomodoro_focus_minutes = {valor}\n", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="pomodoro_focus_minutes|Foco"):
+        ConfigStore(tmp_path).load()

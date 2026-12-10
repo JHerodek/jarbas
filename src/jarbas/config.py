@@ -35,10 +35,24 @@ DEFAULT_TALK_KEY = "F4"
 WINDOWS_VOICE = "windows"
 TTS_VOICES: tuple[str, ...] = ("faber", "cadu", "jeff", "edresson", WINDOWS_VOICE)
 DEFAULT_TTS_VOICE = "faber"
+# Pomodoro (F5-T12): tempos em minutos e quantos focos vêm antes da pausa longa.
+DEFAULT_POMODORO_FOCUS_MINUTES = 25
+DEFAULT_POMODORO_SHORT_BREAK_MINUTES = 5
+DEFAULT_POMODORO_LONG_BREAK_MINUTES = 15
+DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK = 4
 
 
 class ConfigError(ValueError):
     """Configuração inválida no arquivo do usuário."""
+
+
+def check_positive_int(label: str, value: object) -> int:
+    """Número inteiro maior que zero. A mensagem já está em pt-BR para a tela."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ConfigError(f"{label}: use um número inteiro.")
+    if value < 1:
+        raise ConfigError(f"{label}: use um número maior que zero.")
+    return value
 
 
 def validate_ollama_url(url: str) -> str:
@@ -70,6 +84,10 @@ class Config:
     voice_activation: VoiceActivation = "push_to_talk"
     talk_key: str = DEFAULT_TALK_KEY
     tts_voice: str = DEFAULT_TTS_VOICE
+    pomodoro_focus_minutes: int = DEFAULT_POMODORO_FOCUS_MINUTES
+    pomodoro_short_break_minutes: int = DEFAULT_POMODORO_SHORT_BREAK_MINUTES
+    pomodoro_long_break_minutes: int = DEFAULT_POMODORO_LONG_BREAK_MINUTES
+    pomodoro_focus_before_long_break: int = DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -83,6 +101,10 @@ class Config:
             "voice_activation": self.voice_activation,
             "talk_key": self.talk_key,
             "tts_voice": self.tts_voice,
+            "pomodoro_focus_minutes": self.pomodoro_focus_minutes,
+            "pomodoro_short_break_minutes": self.pomodoro_short_break_minutes,
+            "pomodoro_long_break_minutes": self.pomodoro_long_break_minutes,
+            "pomodoro_focus_before_long_break": self.pomodoro_focus_before_long_break,
         }
 
     @classmethod
@@ -133,6 +155,29 @@ class Config:
                 f"tts_voice inválida: {tts_voice!r}; use uma de {', '.join(TTS_VOICES)}"
             )
 
+        pomodoro = {
+            "pomodoro_focus_minutes": (
+                "Foco (minutos)",
+                DEFAULT_POMODORO_FOCUS_MINUTES,
+            ),
+            "pomodoro_short_break_minutes": (
+                "Pausa curta (minutos)",
+                DEFAULT_POMODORO_SHORT_BREAK_MINUTES,
+            ),
+            "pomodoro_long_break_minutes": (
+                "Pausa longa (minutos)",
+                DEFAULT_POMODORO_LONG_BREAK_MINUTES,
+            ),
+            "pomodoro_focus_before_long_break": (
+                "Focos até a pausa longa",
+                DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK,
+            ),
+        }
+        values = {
+            key: check_positive_int(label, data.get(key, default))
+            for key, (label, default) in pomodoro.items()
+        }
+
         return cls(
             engine=cast(Engine, engine),
             allowed_folders=list(folders),
@@ -144,6 +189,7 @@ class Config:
             voice_activation=cast(VoiceActivation, voice_activation),
             talk_key=talk_key,
             tts_voice=tts_voice,
+            **values,
         )
 
 

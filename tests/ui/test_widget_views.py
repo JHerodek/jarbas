@@ -16,13 +16,14 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow  # noqa: F401  (registra os tipos visuais)
 from pytestqt.qtbot import QtBot
 
+from jarbas.config import ConfigStore
 from jarbas.ui.widget_panel import WidgetPanelBridge
 from jarbas.ui.widget_views import WidgetViewsBridge
 from jarbas.widgets.calculator import CalculatorWidget
 from jarbas.widgets.clock import ClockWidget
 from jarbas.widgets.markdown_editor import MarkdownEditorWidget
 from jarbas.widgets.panel import WidgetPanel
-from jarbas.widgets.pomodoro import PomodoroWidget
+from jarbas.widgets.pomodoro import PomodoroSettings, PomodoroWidget
 from jarbas.widgets.terminal import TerminalWidget
 
 QML_DIR = Path(__file__).resolve().parents[2] / "src" / "jarbas" / "ui" / "qml"
@@ -108,17 +109,26 @@ def mundo(qtbot: QtBot, qapp: Any, tmp_path: Path) -> Iterator[Any]:
     shell = FakeShell()
     pasta = tmp_path / "notas"
     pasta.mkdir()
+    store = ConfigStore(tmp_path / "dados")
+    config = store.load()
+
+    def guarda_pomodoro(ajuste: PomodoroSettings) -> None:
+        config.pomodoro_focus_minutes = ajuste.focus_minutes
+        config.pomodoro_short_break_minutes = ajuste.short_break_minutes
+        config.pomodoro_long_break_minutes = ajuste.long_break_minutes
+        config.pomodoro_focus_before_long_break = ajuste.focus_before_long_break
+        store.save(config)
 
     widgets = [
         ClockWidget(clock),
         CalculatorWidget(),
-        PomodoroWidget(steps, spoken.append, pomodoro_clock),
+        PomodoroWidget(steps, spoken.append, pomodoro_clock, PomodoroSettings()),
         MarkdownEditorWidget([pasta]),
         TerminalWidget([pasta], start_session=lambda _cwd: shell),
     ]
     panel = WidgetPanel(widgets, MemoryPositions())
     bridge = WidgetPanelBridge(panel)
-    views = WidgetViewsBridge(panel)
+    views = WidgetViewsBridge(panel, guarda_pomodoro)
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("widgets", bridge)
     qml.rootContext().setContextProperty("widgetViews", views)
@@ -138,6 +148,7 @@ def mundo(qtbot: QtBot, qapp: Any, tmp_path: Path) -> Iterator[Any]:
         "spoken": spoken,
         "shell": shell,
         "pasta": pasta,
+        "store": store,
     }
     panel.close_all()
     qml.deleteLater()
@@ -283,3 +294,30 @@ def test_terminal_recebe_a_linha_digitada_e_mostra_a_saida(
 
     assert mundo["shell"].written == ["Get-Date"]
     qtbot.waitUntil(lambda: "PS> Get-Date" in _texto(root, "terminalOutput"), timeout=3000)
+
+
+def test_tempos_editados_na_tela_sao_gravados_no_config(
+    qtbot: QtBot, mundo: dict[str, Any]
+) -> None:
+    _abre(mundo, "pomodoro")
+    root = mundo["root"]
+    _acha(root, "pomodoroFocus").setProperty("text", "10")
+    _clica(root, "pomodoroSaveSettings")
+
+    qtbot.waitUntil(lambda: _texto(root, "pomodoroTime") == "10:00", timeout=3000)
+    assert mundo["store"].load().pomodoro_focus_minutes == 10
+    assert _texto(root, "pomodoroSettingsError") == ""
+
+
+def test_tempo_invalido_na_tela_mostra_aviso_e_mantem_o_anterior(
+    qtbot: QtBot, mundo: dict[str, Any]
+) -> None:
+    _abre(mundo, "pomodoro")
+    root = mundo["root"]
+    _acha(root, "pomodoroFocus").setProperty("text", "0")
+    _clica(root, "pomodoroSaveSettings")
+
+    qtbot.waitUntil(lambda: _texto(root, "pomodoroSettingsError") != "", timeout=3000)
+    assert _texto(root, "pomodoroSettingsError") == "Foco (minutos): use um número maior que zero."
+    assert mundo["store"].load().pomodoro_focus_minutes == 25
+    assert _texto(root, "pomodoroTime") == "25:00"

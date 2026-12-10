@@ -61,4 +61,66 @@ Column {
             onClicked: pomodoro.view.reset()
         }
     }
+
+    // Tempos editáveis: a ponte valida e grava no config.toml; valor inválido só mostra o aviso.
+    Row {
+        spacing: 6
+        Column {
+            spacing: 2
+            Label { text: "Foco (min)" }
+            TextField {
+                id: focusField
+                objectName: "pomodoroFocus"
+                width: 70
+                inputMethodHints: Qt.ImhDigitsOnly
+                Component.onCompleted: text = pomodoro.view.focusText
+            }
+        }
+        Column {
+            spacing: 2
+            Label { text: "Pausa curta" }
+            TextField {
+                id: shortField
+                objectName: "pomodoroShort"
+                width: 70
+                inputMethodHints: Qt.ImhDigitsOnly
+                Component.onCompleted: text = pomodoro.view.shortText
+            }
+        }
+        Column {
+            spacing: 2
+            Label { text: "Pausa longa" }
+            TextField {
+                id: longField
+                objectName: "pomodoroLong"
+                width: 70
+                inputMethodHints: Qt.ImhDigitsOnly
+                Component.onCompleted: text = pomodoro.view.longText
+            }
+        }
+        Column {
+            spacing: 2
+            Label { text: "Focos até pausa longa" }
+            TextField {
+                id: countField
+                objectName: "pomodoroCount"
+                width: 70
+                inputMethodHints: Qt.ImhDigitsOnly
+                Component.onCompleted: text = pomodoro.view.countText
+            }
+        }
+    }
+    Button {
+        objectName: "pomodoroSaveSettings"
+        text: "Salvar tempos"
+        onClicked: pomodoro.view.saveSettings(focusField.text, shortField.text, longField.text, countField.text)
+    }
+    Text {
+        objectName: "pomodoroSettingsError"
+        visible: pomodoro.view.settingsError.length > 0
+        width: parent.width
+        text: pomodoro.view.settingsError
+        color: "#ffb4a8"
+        wrapMode: Text.WordWrap
+    }
 }
