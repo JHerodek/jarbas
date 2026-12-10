@@ -1,0 +1,397 @@
+# Plano de desenvolvimento — Jarbas
+
+> Executado tarefa por tarefa por `/executar-plano` (Haiku) e fechado por `/validar-e-limpar` (Sonnet). Cada tarefa é autocontida: o que fazer, onde mexer e como provar que terminou. Tarefas que dependem de uma decisão trazem a **Pergunta** pronta para a caixa de perguntas.
+
+## 1. Objetivo e escopo
+
+**Objetivo:** lançar o MVP do Jarbas, um assistente pessoal em pt-BR para Windows que recebe comandos por texto ou voz, aparece como um rosto em rede neural e executa automações recorrentes com o Claude, usando o Gemini gratuito como motor reserva.
+
+**Dentro do escopo:**
+- Núcleo: app desktop PySide6 com chat de texto usando o Claude (Agent SDK).
+- Rosto em rede neural: nós e conexões luminosos formando um rosto que pulsa e mexe a boca quando o Jarbas fala.
+- Motor reserva Gemini (API gratuita do AI Studio), com troca automática quando o Claude esgota ou por escolha nas configurações, com os mesmos poderes do Claude.
+- Voz: fala→texto com Whisper local, texto→fala, tabela de comandos de voz.
+- Widgets e apps: relógio, calculadora, pomodoro, editor Markdown, terminal.
+- Automações agendadas pelo agendador interno.
+- Mapeamento de ações (histórico do Jarbas, apps e janelas, arquivos e pastas, navegador), coletado só quando o usuário liga, com sugestões de automação sob pedido.
+
+**Fora do escopo:** macOS e Linux.
+
+**Fora do escopo por não ter sido pedido** (só entram com nova decisão): WhatsApp, Instagram, Meta Ads, PayPal, postagem em redes sociais, controle pelo celular, execução em VPS, LLMs locais.
+
+## 2. Premissas e restrições
+
+- **Prazo:** sem prazo fixo. **Equipe:** 1 pessoa (solo). Estimativas: [PREENCHER].
+- **Stack:** Python + uv, PySide6/Qt (QML), Claude Agent SDK, `google-genai`, SQLite, pytest + pytest-qt, Ruff, mypy, PyInstaller.
+- **Sistema-alvo:** Windows. Desenvolvimento com o Claude Code rodando localmente no Windows.
+- **Dependências externas:** conta do Claude (Agent SDK) e chave gratuita do Google AI Studio para o Gemini, ambas em variáveis de ambiente.
+- **Restrições:** local e offline primeiro; script antes de LLM; voz nunca vira shell; spec antes do código (`specs/`). Veja `.claude/rules/security.md`.
+
+## 3. Arquitetura e decisões técnicas
+
+```mermaid
+flowchart TB
+    U[Usuário] -->|texto| UI[Janela PySide6<br/>chat + rosto em rede neural]
+    U -->|voz| MIC[Microfone<br/>push-to-talk]
+    MIC --> STT[Whisper local]
+    STT --> VC{Tabela de comandos de voz}
+    VC -->|ação conhecida| TOOLS
+    VC -->|conversa| ROUTER
+    UI --> ROUTER[EngineRouter<br/>claude / gemini / auto]
+    ROUTER -->|principal| CLAUDE[ClaudeEngine<br/>Agent SDK]
+    ROUTER -->|reserva: limite ou escolha| GEMINI[GeminiEngine<br/>google-genai]
+    CLAUDE -->|MCP em processo| TOOLS[Registro de ferramentas<br/>lista fechada]
+    GEMINI -->|function calling| TOOLS
+    TOOLS --> FS[Arquivos em pastas permitidas]
+    TOOLS --> SCRIPTS[Scripts registrados]
+    TOOLS --> WID[Widgets e apps]
+    ROUTER --> TTS[Texto→fala] --> FACE[Rosto: amplitude da fala]
+    SCHED[Agendador interno] --> AUTO[Automações] --> ROUTER
+    OBS[Coletores do mapeamento<br/>só com observação ligada] --> DB[(SQLite local)]
+    AUTO --> DB
+    DB --> AGG[Agregador: resumo sem dados sensíveis] --> ROUTER
+```
+
+**Decisões tomadas na concepção:** veja a seção 7, "Decisões tomadas".
+
+**Decisões em aberto** (o usuário decide pela caixa de perguntas, na tarefa indicada):
+
+| Decisão | Tarefa |
+|---|---|
+| Persona do Jarbas | F1-T02 |
+| Autenticação do Claude Agent SDK (chave de API ou login da assinatura) | F1-T05 |
+| Integração asyncio + Qt | F1-T06 |
+| Técnica de desenho do rosto | F2-T02 |
+| Claude usa só o registro do Jarbas ou também ferramentas nativas do Claude Code | F3-T04 |
+| Modelo do Gemini no plano gratuito | F3-T05 |
+| Ativação da voz (push-to-talk ou palavra de ativação) | F4-T02 |
+| Biblioteca de fala→texto | F4-T03 |
+| Biblioteca de texto→fala | F4-T04 |
+| Shell do terminal embutido | F5-T07 |
+| Biblioteca do agendador e uso do Agendador do Windows | F6-T04 |
+| Automação de exemplo | F6-T06 |
+| Retenção dos eventos do mapeamento | F7-T01 |
+| Método de coleta do navegador | F7-T06 |
+
+## 4. Fases e marcos
+
+| Fase | Objetivo | Entregável | Critério de aceite da fase | Estimativa |
+|---|---|---|---|---|
+| F1 Fundação | Algo que roda de ponta a ponta | Janela com chat de texto respondendo pelo Claude, configuração, SQLite, build .exe | `uv run jarbas` abre a janela e responde; testes, lint e tipos passam | [PREENCHER] |
+| F2 Rosto | Interface com o rosto em rede neural | Rosto animado reagindo ao chat | Estados idle/thinking/speaking testados | [PREENCHER] |
+| F3 Motores | Ferramentas e motor reserva | Registro de ferramentas, Gemini, troca automática | Testes simulando limite do Claude trocam para o Gemini com as mesmas ferramentas | [PREENCHER] |
+| F4 Voz | Conversa por voz | Push-to-talk, Whisper, fala, comandos de voz | Fluxo falar→responder→falar testado com dados sintéticos | [PREENCHER] |
+| F5 Widgets | Widgets e apps | Relógio, calculadora, pomodoro, editor Markdown, terminal | Cada widget abre, funciona e fecha por clique e por voz | [PREENCHER] |
+| F6 Automações | Tarefas recorrentes | Agendador interno, runner, interface | Automação agendada roda e registra log; execuções perdidas são recuperadas | [PREENCHER] |
+| F7 Mapeamento | Sugerir automações | Observação sob demanda, coletores, sugestões | Sugestões geradas a partir de resumo sem dados sensíveis | [PREENCHER] |
+| FV Validação e limpeza | Projeto limpo e validado | PR do Sonnet com inventário | Validação final igual ou melhor que a linha de base | [PREENCHER] |
+
+## 5. Backlog por fase
+
+Formato: `ID` — descrição · prioridade · estimativa · dependências. Verificação padrão de toda tarefa: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src`, `uv run pytest`.
+
+### F1 — Fundação
+
+- [ ] **F1-T01** — Criar o projeto Python com uv · P0 · [PREENCHER] · deps: —
+  - Arquivos: `pyproject.toml`, `uv.lock`, `src/jarbas/__init__.py`, `src/jarbas/__main__.py`, `tests/test_smoke.py`.
+  - Fazer: layout `src/`, Python `>=3.12`, entry point `jarbas = "jarbas.__main__:main"` com `--version`; dependências de dev: pytest, pytest-qt, ruff, mypy; configurar Ruff (lint + format), mypy (strict em `src/`) e pytest (marcadores `windows` e `model`) no `pyproject.toml`.
+  - Aceite: `uv run jarbas --version` imprime a versão; verificação padrão passa.
+- [ ] **F1-T02** — Criar a base de specs · P0 · [PREENCHER] · deps: —
+  - Arquivos: `specs/constitution.md`, `specs/context.md`, `specs/glossary.md`, `tests/test_specs.py`.
+  - Fazer: `constitution.md` com as regras invioláveis do `CLAUDE.md`; `context.md` com persona, idioma e tom; `glossary.md` com termos (motor, ferramenta, lista fechada, observação, automação).
+  - **Pergunta (F1-T02):** qual persona o Jarbas deve ter? Opções: "Mordomo formal em pt-BR, respostas de 1 a 3 frases (Recomendado: é a persona do vídeo de referência e mantém respostas curtas e baratas)"; "Assistente informal e bem-humorado"; "Técnico e direto, sem personalidade".
+  - Aceite: `uv run pytest tests/test_specs.py` confere que os três arquivos existem e não estão vazios.
+- [ ] **F1-T03** — Configuração do usuário e diretório de dados · P0 · [PREENCHER] · deps: F1-T01
+  - Arquivos: `src/jarbas/config.py`, `tests/test_config.py`.
+  - Fazer: diretório de dados via `platformdirs` (`user_data_dir("Jarbas", appauthor=False)`), arquivo `config.toml` (ler com `tomllib`, gravar com `tomli-w`) com: `engine` (`claude` | `gemini` | `auto`, padrão `auto`), `allowed_folders` (lista, padrão vazia), `low_power` (bool). O caminho de dados pode ser injetado para testes.
+  - Aceite: testes com `tmp_path` cobrem criação do padrão, leitura e gravação.
+- [ ] **F1-T04** — Interface comum de motores e motor falso · P0 · [PREENCHER] · deps: F1-T01
+  - Arquivos: `src/jarbas/engines/base.py`, `src/jarbas/engines/fake.py`, `tests/engines/test_base.py`.
+  - Fazer: `Engine` (Protocol) com `async def reply(messages, tools) -> AsyncIterator[EngineEvent]` (texto parcial, chamada de ferramenta, fim); exceções `EngineQuotaExceeded` e `EngineUnavailable`; `FakeEngine` configurável para respostas e erros.
+  - Aceite: testes do `FakeEngine` respondendo e levantando `EngineQuotaExceeded`.
+- [ ] **F1-T05** — `ClaudeEngine` com o Claude Agent SDK · P0 · [PREENCHER] · deps: F1-T03, F1-T04
+  - Arquivos: `src/jarbas/engines/claude.py`, `tests/engines/test_claude.py`.
+  - Fazer: implementar `Engine` com o pacote `claude-agent-sdk`; converter erros de limite/cota do SDK em `EngineQuotaExceeded`; persona lida de `specs/context.md` como system prompt.
+  - **Pergunta (F1-T05):** como o Agent SDK se autentica? Opções: "Chave de API em `ANTHROPIC_API_KEY` (Recomendado: forma documentada para apps com o SDK; cobrança por uso separada da assinatura)"; "Login da assinatura do Claude Code (sem custo extra; confira antes se os termos da Anthropic permitem esse uso)".
+  - Aceite: testes com o SDK simulado (mock) cobrem resposta em streaming e conversão do erro de limite. Sem chamada real.
+- [ ] **F1-T06** — Janela principal com chat de texto · P0 · [PREENCHER] · deps: F1-T03, F1-T04
+  - Arquivos: `src/jarbas/app.py`, `src/jarbas/ui/main_window.py`, `src/jarbas/ui/qml/Main.qml`, `tests/ui/test_chat.py`.
+  - Fazer: janela PySide6 com histórico de mensagens, campo de texto e botão enviar; resposta em streaming do motor sem bloquear a interface; `uv run jarbas` abre a janela usando o motor configurado.
+  - **Pergunta (F1-T06):** como integrar asyncio ao Qt? Opções: "`PySide6.QtAsyncio` (Recomendado: oficial do PySide6, sem dependência extra)"; "`qasync` (biblioteca externa madura e muito usada)".
+  - Aceite: teste pytest-qt (offscreen) digita uma mensagem, envia e vê a resposta do `FakeEngine` no histórico.
+- [ ] **F1-T07** — SQLite com migrações reversíveis e histórico do chat · P1 · [PREENCHER] · deps: F1-T03
+  - Arquivos: `src/jarbas/storage/db.py`, `src/jarbas/storage/migrations/0001_init.py`, `tests/storage/test_migrations.py`.
+  - Fazer: executor de migrações numeradas com `up` e `down` e tabela de versão; migração 0001 com `conversations` e `messages`; histórico do chat salvo no banco do diretório de dados.
+  - Aceite: teste aplica e desfaz todas as migrações num banco em `tmp_path`; mensagem enviada aparece no banco.
+- [ ] **F1-T08** — Empacotamento com PyInstaller · P1 · [PREENCHER] · deps: F1-T06
+  - Arquivos: `jarbas.spec`, `tests/test_build.py` (marcado `windows`).
+  - Fazer: spec do PyInstaller incluindo QML e assets; sem segredos embutidos.
+  - Aceite (Windows): `uv run pyinstaller jarbas.spec --noconfirm` gera `dist/jarbas/jarbas.exe`, e `dist/jarbas/jarbas.exe --version` imprime a versão.
+- [ ] **F1-T09** — Opção de iniciar com o Windows · P2 · [PREENCHER] · deps: F1-T08
+  - Arquivos: `src/jarbas/startup.py`, `tests/test_startup.py`.
+  - Fazer: opção nas configurações, desligada por padrão, que cria/remove um atalho na pasta Inicializar do usuário (sem registro do Windows). A pasta é injetável para teste.
+  - Aceite: teste com pasta em `tmp_path` cria e remove o atalho.
+
+### F2 — Rosto em rede neural
+
+- [ ] **F2-T01** — Spec do rosto em rede neural · P0 · [PREENCHER] · deps: F1-T02
+  - Arquivos: `specs/features/neural-face/spec.md` (via `/nova-spec`).
+  - Fazer: definir aparência (nós e conexões luminosos formando olhos, boca e contorno), estados `idle`, `thinking`, `speaking`, entrada de amplitude (0 a 1), número de nós no modo normal e no modo leve.
+  - Aceite: spec com critérios AC numerados e seção de desempenho.
+- [ ] **F2-T02** — Componente do rosto (estático) · P0 · [PREENCHER] · deps: F2-T01, F1-T06
+  - Arquivos: `src/jarbas/ui/face/`, `src/jarbas/ui/qml/NeuralFace.qml`, `tests/ui/test_face.py`.
+  - Fazer: gerar o grafo de nós a partir de pontos-guia do rosto e desenhar nós e conexões.
+  - **Pergunta (F2-T02):** com que técnica desenhar o rosto? Opções: "QtQuick Shapes/Canvas (Recomendado: mais simples, sem shaders, suficiente para algumas centenas de nós)"; "ShaderEffect/OpenGL (visual mais rico e brilho real, bem mais difícil)"; "QtQuick3D (rosto em profundidade, mais pesado)".
+  - Aceite: teste pytest-qt carrega o componente offscreen sem erros de QML e com o número de nós da spec.
+- [ ] **F2-T03** — Animações por estado e boca pela amplitude · P0 · [PREENCHER] · deps: F2-T02
+  - Arquivos: `src/jarbas/ui/face/`, `src/jarbas/ui/qml/NeuralFace.qml`, `tests/ui/test_face_states.py`.
+  - Fazer: `idle` (pulso lento), `thinking` (ondas pelas conexões), `speaking` (abertura da boca segue a amplitude).
+  - Aceite: teste muda estado e amplitude e confere as propriedades dos nós da boca.
+- [ ] **F2-T04** — Rosto reagindo ao chat · P1 · [PREENCHER] · deps: F2-T03
+  - Arquivos: `src/jarbas/ui/main_window.py`, `tests/ui/test_face_chat.py`.
+  - Fazer: enviar mensagem → `thinking`; resposta chegando → `speaking`; fim → `idle`.
+  - Aceite: teste pytest-qt com `FakeEngine` verifica a sequência de estados.
+- [ ] **F2-T05** — Modo leve para PC intermediário · P2 · [PREENCHER] · deps: F2-T03
+  - Arquivos: `src/jarbas/ui/face/`, `tests/ui/test_face_low_power.py`.
+  - Fazer: `low_power` da configuração reduz nós e taxa de quadros conforme a spec.
+  - Aceite: teste confere menos nós com `low_power = true`.
+
+### F3 — Ferramentas e motor reserva
+
+- [ ] **F3-T01** — Registro de ferramentas (lista fechada) · P0 · [PREENCHER] · deps: F1-T03
+  - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/tools/basic.py`, `tests/tools/test_registry.py`.
+  - Fazer: decorador que registra função com nome, descrição e esquema de parâmetros gerado das anotações de tipo; validação de argumentos; ferramentas `get_time` e `open_app` (só apps listados na configuração).
+  - Aceite: testes cobrem registro, geração do esquema, argumento inválido rejeitado e ferramenta desconhecida rejeitada.
+- [ ] **F3-T02** — Ferramentas de arquivo com escopo · P0 · [PREENCHER] · deps: F3-T01
+  - Arquivos: `src/jarbas/tools/files.py`, `tests/tools/test_files.py`.
+  - Fazer: `list_dir`, `read_file`, `write_file` só dentro de `allowed_folders` (`Path.resolve()` antes de conferir).
+  - Aceite: testes cobrem uso válido, `..`, links simbólicos e caminho absoluto fora das pastas permitidas.
+- [ ] **F3-T03** — Executar scripts registrados · P0 · [PREENCHER] · deps: F3-T01
+  - Arquivos: `src/jarbas/tools/scripts.py`, `tests/tools/test_scripts.py`.
+  - Fazer: `run_script(name, args)` executa só scripts cadastrados na configuração, com `subprocess` sem `shell=True`, tempo limite e saída capturada.
+  - Aceite: testes cobrem script cadastrado, nome desconhecido rejeitado e argumentos com metacaracteres de shell tratados como texto.
+- [ ] **F3-T04** — Ferramentas do Jarbas no Claude (MCP em processo) · P0 · [PREENCHER] · deps: F3-T01, F1-T05
+  - Arquivos: `src/jarbas/engines/claude.py`, `tests/engines/test_claude_tools.py`.
+  - Fazer: expor o registro ao Claude como servidor MCP em processo do Agent SDK.
+  - **Pergunta (F3-T04):** o Claude usa só as ferramentas do Jarbas? Opções: "Só o registro do Jarbas (Recomendado: mesmos poderes e mesmas restrições do Gemini, como decidido)"; "Registro do Jarbas + ferramentas nativas do Claude Code (Bash, Edit): mais poder, mas quebra a igualdade entre os motores e a lista fechada".
+  - Aceite: teste com SDK simulado confere que as opções do cliente trazem o servidor MCP e que as ferramentas permitidas são exatamente as do registro.
+- [ ] **F3-T05** — `GeminiEngine` com function calling · P0 · [PREENCHER] · deps: F3-T01, F1-T04
+  - Arquivos: `src/jarbas/engines/gemini.py`, `tests/engines/test_gemini.py`.
+  - Fazer: implementar `Engine` com `google-genai`, chave em `GEMINI_API_KEY`; converter o registro em declarações de função; laço de chamada de ferramenta; erro de cota (HTTP 429) vira `EngineQuotaExceeded`.
+  - **Pergunta (F3-T05):** qual modelo do Gemini usar? Opções montadas na hora a partir dos modelos que o plano gratuito do Google AI Studio oferece naquele momento (confira a documentação do Google; não fixe nome de memória), com o mais capaz do plano gratuito recomendado.
+  - Aceite: testes com cliente simulado cobrem resposta, chamada de ferramenta e erro de cota. Sem chamada real.
+- [ ] **F3-T06** — Roteador de motores com troca automática · P0 · [PREENCHER] · deps: F3-T05, F1-T05
+  - Arquivos: `src/jarbas/engines/router.py`, `tests/engines/test_router.py`.
+  - Fazer: modos `claude`, `gemini` e `auto`; em `auto`, `EngineQuotaExceeded` do Claude troca para o Gemini e tenta o Claude de novo após um intervalo configurável; o histórico da conversa passa para o motor ativo.
+  - Aceite: testes com `FakeEngine` cobrem os três modos, a troca, a volta ao Claude e o caso de os dois estarem esgotados (mensagem clara ao usuário).
+- [ ] **F3-T07** — Motor ativo na interface · P1 · [PREENCHER] · deps: F3-T06, F1-T06
+  - Arquivos: `src/jarbas/ui/`, `tests/ui/test_engine_indicator.py`.
+  - Fazer: indicador do motor ativo; seleção de modo nas configurações; aviso quando houver troca automática.
+  - Aceite: teste pytest-qt simula a troca e confere indicador e aviso.
+
+### F4 — Voz
+
+- [ ] **F4-T01** — Spec da voz e tabela de comandos · P0 · [PREENCHER] · deps: F1-T02
+  - Arquivos: `specs/features/voice/spec.md` (via `/nova-spec`).
+  - Fazer: fluxo de ativação, transcrição, comandos de voz (frase → ação da lista fechada), resposta falada, confirmações para ações irreversíveis.
+  - Aceite: spec com critérios AC e tabela inicial de comandos.
+- [ ] **F4-T02** — Captura do microfone · P0 · [PREENCHER] · deps: F4-T01, F1-T06
+  - Arquivos: `src/jarbas/voice/capture.py`, `tests/voice/test_capture.py`.
+  - Fazer: captura com `sounddevice`, emissão de amplitude, botão e atalho de teclado.
+  - **Pergunta (F4-T02):** como ativar a escuta? Opções: "Push-to-talk por botão/atalho (Recomendado: sem escuta contínua, menos CPU e mais privacidade)"; "Palavra de ativação 'Jarbas' (escuta contínua, mais CPU, exige detector de palavra)".
+  - Aceite: teste com fluxo de entrada simulado produz o buffer de áudio e a amplitude.
+- [ ] **F4-T03** — Fala→texto com Whisper local · P0 · [PREENCHER] · deps: F4-T02
+  - Arquivos: `src/jarbas/voice/stt.py`, `tests/voice/test_stt.py`, `tests/fixtures/`.
+  - Fazer: transcrição em pt-BR fora da thread da interface; modelo configurável, baixado de forma explícita para `models/` (fora do git), nunca no teste padrão.
+  - **Pergunta (F4-T03):** qual biblioteca de Whisper? Opções: "faster-whisper (Recomendado: rápido em CPU, instalação simples com pip)"; "pywhispercpp / whisper.cpp (muito leve, modelos GGML como no vídeo)"; "openai-whisper (referência original, exige PyTorch e é pesado)".
+  - Aceite: teste unitário com transcritor simulado; teste de integração marcado `model` transcreve um áudio curto de `tests/fixtures/`.
+- [ ] **F4-T04** — Texto→fala local · P0 · [PREENCHER] · deps: F4-T01
+  - Arquivos: `src/jarbas/voice/tts.py`, `tests/voice/test_tts.py`.
+  - Fazer: falar a resposta fora da thread da interface e emitir a amplitude para o rosto.
+  - **Pergunta (F4-T04):** qual mecanismo de voz? Opções: "Vozes do Windows via pyttsx3 (Recomendado: offline, já vem no Windows; a voz pt-BR depende das vozes instaladas)"; "Piper (offline, voz neural mais natural, baixa um modelo)"; "edge-tts (voz muito boa, mas online: contraria o local primeiro)".
+  - Aceite: teste com backend simulado confere fala e emissão de amplitude.
+- [ ] **F4-T05** — Comandos de voz na lista fechada · P0 · [PREENCHER] · deps: F4-T03, F3-T01
+  - Arquivos: `src/jarbas/voice/commands.py`, `tests/voice/test_commands.py`.
+  - Fazer: frases da tabela da spec acionam ferramentas do registro sem passar pelo motor (script antes de LLM); o resto vai ao motor como conversa; nada transcrito vira comando de shell.
+  - Aceite: testes cobrem "que horas são" → `get_time` sem motor, frase desconhecida → motor, e texto com comando de shell nunca chegando a `subprocess`.
+- [ ] **F4-T06** — Conversa completa por voz · P1 · [PREENCHER] · deps: F4-T04, F4-T05, F2-T04
+  - Arquivos: `src/jarbas/ui/main_window.py`, `tests/ui/test_voice_flow.py`.
+  - Fazer: falar → transcrever → responder → falar, com o rosto em `speaking` seguindo a amplitude.
+  - Aceite: teste pytest-qt com captura, transcritor, motor e voz simulados confere a sequência completa.
+
+### F5 — Widgets e apps
+
+- [ ] **F5-T01** — Spec do painel de widgets e apps · P0 · [PREENCHER] · deps: F1-T02
+  - Arquivos: `specs/widgets/panel/spec.md` e uma spec curta por widget (via `/nova-spec`).
+  - Aceite: specs com critérios AC.
+- [ ] **F5-T02** — Painel de widgets · P0 · [PREENCHER] · deps: F5-T01, F1-T06, F1-T07
+  - Arquivos: `src/jarbas/widgets/base.py`, `src/jarbas/widgets/panel.py`, `tests/widgets/test_panel.py`.
+  - Fazer: abrir, fechar e posicionar widgets; posições salvas no SQLite (nova migração).
+  - Aceite: teste abre, fecha e restaura a posição de um widget de teste.
+- [ ] **F5-T03** — Relógio · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/clock.py`, `tests/widgets/test_clock.py` · Aceite: com relógio simulado, mostra a hora certa.
+- [ ] **F5-T04** — Calculadora · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/calculator.py`, `tests/widgets/test_calculator.py` · Fazer: avaliação por parser próprio ou `ast` restrito, nunca `eval` · Aceite: testes de operações e de expressão maliciosa rejeitada.
+- [ ] **F5-T05** — Pomodoro · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/pomodoro.py`, `tests/widgets/test_pomodoro.py` · Fazer: ciclos configuráveis, aviso falado ao fim, histórico no SQLite · Aceite: com relógio simulado, ciclo completo registrado.
+- [ ] **F5-T06** — Editor Markdown · P1 · [PREENCHER] · deps: F5-T02, F3-T02 · Arquivos: `src/jarbas/widgets/markdown_editor.py`, `tests/widgets/test_markdown_editor.py` · Fazer: editar e pré-visualizar `.md` só em pastas permitidas · Aceite: abre, edita e salva em `tmp_path` permitido; recusa pasta não permitida.
+- [ ] **F5-T07** — Terminal embutido · P2 · [PREENCHER] · deps: F5-T02
+  - Arquivos: `src/jarbas/widgets/terminal.py`, `tests/widgets/test_terminal.py`.
+  - Fazer: terminal só para o usuário digitar; voz e motores não escrevem nele.
+  - **Pergunta (F5-T07):** qual shell? Opções: "PowerShell (Recomendado: padrão atual do Windows)"; "cmd (mais simples, menos recursos)".
+  - Aceite: teste confere que nenhuma ferramenta do registro tem acesso ao terminal e que a entrada digitada chega ao processo do shell (marcado `windows`).
+- [ ] **F5-T08** — Widgets por voz · P1 · [PREENCHER] · deps: F5-T02, F4-T05
+  - Arquivos: `src/jarbas/voice/commands.py`, `tests/voice/test_widget_commands.py`.
+  - Fazer: "abra o pomodoro", "feche todos os widgets" e equivalentes como ferramentas do registro.
+  - Aceite: testes com transcrição simulada abrem e fecham widgets.
+
+### F6 — Automações agendadas
+
+- [ ] **F6-T01** — Spec das automações · P0 · [PREENCHER] · deps: F1-T02
+  - Arquivos: `specs/features/automations/spec.md` (via `/nova-spec`).
+  - Fazer: modelo de automação (passos de script registrado ou pedido ao motor), agenda, regras de negócio fixas, segredos por variável de ambiente, execução perdida.
+  - Aceite: spec com critérios AC.
+- [ ] **F6-T02** — Modelo e armazenamento de automações · P0 · [PREENCHER] · deps: F6-T01, F1-T07
+  - Arquivos: `src/jarbas/automations/model.py`, nova migração, `tests/automations/test_model.py`.
+  - Aceite: teste cria, lê, pausa e apaga automações; migração com `up`/`down` testada.
+- [ ] **F6-T03** — Executor de automações · P0 · [PREENCHER] · deps: F6-T02, F3-T03, F3-T06
+  - Arquivos: `src/jarbas/automations/runner.py`, `tests/automations/test_runner.py`.
+  - Fazer: executar passos em ordem pelo registro de ferramentas e pelo roteador de motores; registrar log de cada execução.
+  - Aceite: testes com fakes cobrem sucesso, falha de passo e troca para o motor reserva no meio da execução.
+- [ ] **F6-T04** — Agendador interno · P0 · [PREENCHER] · deps: F6-T03
+  - Arquivos: `src/jarbas/automations/scheduler.py`, `tests/automations/test_scheduler.py`.
+  - Fazer: disparar automações no horário enquanto o Jarbas está aberto; ao iniciar, executar as perdidas conforme a regra da spec.
+  - **Pergunta (F6-T04):** como agendar? Opções: "APScheduler dentro do app (Recomendado: biblioteca madura; roda com o Jarbas aberto, combinado com F1-T09)"; "Agendador próprio simples (menos dependências, mais código)"; "Também registrar no Agendador de Tarefas do Windows pelo próprio app (roda com o Jarbas fechado, mas mexe no sistema)".
+  - Aceite: testes com relógio simulado cobrem disparo no horário e recuperação de execução perdida.
+- [ ] **F6-T05** — Interface de automações · P1 · [PREENCHER] · deps: F6-T04, F1-T06
+  - Arquivos: `src/jarbas/ui/automations_view.py`, `tests/ui/test_automations_view.py`.
+  - Fazer: listar, criar, pausar, rodar agora e ver log.
+  - Aceite: teste pytest-qt cobre cada ação.
+- [ ] **F6-T06** — Automação de exemplo · P1 · [PREENCHER] · deps: F6-T04
+  - **Pergunta (F6-T06):** qual automação de exemplo entregar? Opções: "Relatório semanal salvo em pasta local (Recomendado: respeita o local primeiro e não exige credencial)"; "Relatório semanal por e-mail no Gmail com senha de app, como no vídeo de referência (usa rede e credencial em variável de ambiente; desligada por padrão)"; "Nenhuma".
+  - Arquivos: `src/jarbas/automations/examples/`, `tests/automations/test_example.py`.
+  - Aceite: teste com dados sintéticos gera o relatório esperado (e-mail simulado, se escolhido).
+
+### F7 — Mapeamento de ações e sugestões
+
+- [ ] **F7-T01** — Spec do mapeamento de ações · P0 · [PREENCHER] · deps: F1-T02
+  - Arquivos: `specs/features/observe/spec.md` (via `/nova-spec`).
+  - Fazer: observação só quando o usuário liga ("Jarbas, observe minha semana") e até desligar; indicador sempre visível; fontes (histórico do Jarbas, apps e janelas, arquivos e pastas, navegador); eventos brutos só no SQLite local; ao motor só resumo agregado, sem títulos de janela, caminhos completos ou URLs completas; botão "apagar tudo".
+  - **Pergunta (F7-T01):** por quanto tempo guardar os eventos brutos? Opções: "30 dias, com botão apagar tudo (Recomendado: permite comparar semanas sem acumular indefinidamente)"; "Apagar ao gerar o resumo (máxima privacidade, sem comparação entre semanas)"; "Até o usuário apagar".
+  - Aceite: spec com critérios AC e seção de privacidade.
+- [ ] **F7-T02** — Sessão de observação · P0 · [PREENCHER] · deps: F7-T01, F1-T07, F1-T06
+  - Arquivos: `src/jarbas/observe/session.py`, nova migração (`observe_events`), `src/jarbas/ui/`, `tests/observe/test_session.py`.
+  - Fazer: ligar e desligar por texto, voz e botão; indicador visível; coletores só rodam com a sessão ligada; retenção conforme a spec.
+  - Aceite: testes confirmam que nenhum coletor grava com a sessão desligada e que o indicador acompanha o estado.
+- [ ] **F7-T03** — Coletor do histórico do Jarbas · P0 · [PREENCHER] · deps: F7-T02 · Arquivos: `src/jarbas/observe/collectors/jarbas_history.py`, `tests/observe/test_jarbas_history.py` · Aceite: comandos e ações executadas viram eventos durante a sessão.
+- [ ] **F7-T04** — Coletor de apps e janelas do Windows · P1 · [PREENCHER] · deps: F7-T02
+  - Arquivos: `src/jarbas/observe/collectors/windows_activity.py`, `tests/observe/test_windows_activity.py`.
+  - Fazer: amostrar processo e título da janela ativa (API do Windows via `ctypes`), com tempo de uso; títulos guardados só localmente.
+  - Aceite: teste com fonte simulada gera eventos com processo e duração; teste real marcado `windows`.
+- [ ] **F7-T05** — Coletor de arquivos e pastas · P1 · [PREENCHER] · deps: F7-T02
+  - Arquivos: `src/jarbas/observe/collectors/files.py`, `tests/observe/test_files_collector.py`.
+  - Fazer: observar criação, movimentação e abertura em pastas escolhidas pelo usuário (`watchdog`).
+  - Aceite: teste com pasta em `tmp_path` registra os eventos.
+- [ ] **F7-T06** — Coletor do navegador · P2 · [PREENCHER] · deps: F7-T02
+  - Arquivos: `src/jarbas/observe/collectors/browser.py`, `tests/observe/test_browser_collector.py`.
+  - **Pergunta (F7-T06):** como coletar a navegação? Opções: "Ler uma cópia do histórico local do navegador escolhido, só do período observado, guardando só o domínio (Recomendado: sem extensão, mínimo de dados)"; "Extensão própria no navegador (mais precisa, bem mais trabalho)". Pergunte também qual navegador (Edge, Chrome ou Firefox).
+  - Aceite: teste com banco de histórico sintético extrai só domínios do período observado.
+- [ ] **F7-T07** — Agregador de padrões · P0 · [PREENCHER] · deps: F7-T03
+  - Arquivos: `src/jarbas/observe/aggregate.py`, `tests/observe/test_aggregate.py`.
+  - Fazer: encontrar sequências repetidas, horários recorrentes e frequência por app/pasta/domínio; gerar resumo agregado.
+  - Aceite: teste com eventos sintéticos confere os padrões e que o resumo não contém títulos de janela, caminhos completos nem URLs completas.
+- [ ] **F7-T08** — Sugestões de automação sob pedido · P0 · [PREENCHER] · deps: F7-T07, F6-T05, F3-T06
+  - Arquivos: `src/jarbas/observe/suggest.py`, `src/jarbas/ui/`, `tests/observe/test_suggest.py`.
+  - Fazer: "Jarbas, o que dá para automatizar?" envia só o resumo ao motor ativo e mostra as sugestões; "criar automação" gera um rascunho em F6, desativado até o usuário confirmar.
+  - Aceite: teste com `FakeEngine` confere que só o resumo foi enviado e que o rascunho nasce desativado.
+
+### Fase final: validação e limpeza (`executor: sonnet`)
+
+Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tarefas de F1 a F7.
+
+- [ ] **FV-T01** — Validação inicial (linha de base) · P0 · deps: F1–F7 · Aceite: resultado de `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src` e build PyInstaller registrado no PR.
+- [ ] **FV-T02** — Código morto · P0 · deps: FV-T01 · Aceite: inventário no PR; verificação igual ou melhor que a linha de base.
+- [ ] **FV-T03** — Documentos obsoletos · P1 · deps: FV-T01 · Aceite: specs e docs coerentes com o código; inventário no PR.
+- [ ] **FV-T04** — Dados de banco sem uso · P1 · deps: FV-T01 · Aceite: migração reversível no PR com teste de `up`/`down`; nada aplicado no banco real.
+- [ ] **FV-T05** — Organização · P2 · deps: FV-T01 · Aceite: pastas e nomes no padrão; verificação igual ou melhor que a linha de base.
+- [ ] **FV-T06** — Validação final · P0 · deps: FV-T02, FV-T03, FV-T04, FV-T05 · Aceite: tudo que passava na linha de base continua passando.
+
+## 6. Sugestões fora do escopo
+
+Ideias que não entram no backlog sem decisão do usuário:
+- Cache de respostas repetidas para economizar tokens.
+- LLM local como terceiro motor (o vídeo de referência testou e achou o resultado fraco).
+- Integrações de mensagens (WhatsApp, Telegram) e controle pelo celular.
+
+## 7. Decisões tomadas
+
+| Data | ID da tarefa | Pergunta | Escolha |
+|---|---|---|---|
+| 2026-12-10 | setup | Stack | Python + uv; interface PySide6/Qt; motor principal Claude Agent SDK |
+| 2026-12-10 | setup | Motor reserva | Gemini pela API gratuita do Google AI Studio (`google-genai`), com os mesmos poderes do Claude; troca quando o Claude esgota ou por configuração |
+| 2026-12-10 | setup | Interface | Rosto feito de rede neural (nós e conexões que pulsam e mexem a boca ao falar) |
+| 2026-12-10 | setup | Sistema | Só Windows; macOS e Linux fora do escopo |
+| 2026-12-10 | setup | Ferramentas | uv, pytest (sem meta de cobertura, teste por tarefa), Ruff, mypy, PyInstaller |
+| 2026-12-10 | setup | Git | Conventional Commits; branches `feat/<ID>-slug` |
+| 2026-12-10 | setup | Mapeamento de ações | Fontes: histórico do Jarbas, apps e janelas, arquivos e pastas, navegador; coleta só quando o usuário liga; eventos só locais, ao motor só resumo |
+| 2026-12-10 | setup | Banco na limpeza | Só migração reversível no PR |
+
+## 8. Estratégia de testes
+
+| Fase | O que testar | Tipo |
+|---|---|---|
+| F1 | Configuração, motores (SDK simulado), chat, migrações, build | Unidade, pytest-qt, build (Windows) |
+| F2 | Grafo de nós, estados, reação ao chat | pytest-qt offscreen |
+| F3 | Registro, escopo de arquivos, scripts, Gemini simulado, troca de motor | Unidade, segurança (caminhos e argumentos maliciosos) |
+| F4 | Captura, transcrição, voz, comandos, fluxo completo | Unidade com fakes; integração `model` com Whisper |
+| F5 | Cada widget e comandos por voz | pytest-qt |
+| F6 | Modelo, executor, agendador com relógio simulado | Unidade |
+| F7 | Sessão, coletores com fontes simuladas, agregador sem dados sensíveis | Unidade, privacidade |
+
+Sem meta de cobertura: cada tarefa entrega o teste do seu critério de aceite. Testes nunca chamam APIs reais nem leem dados reais. Marcadores: `windows` (só roda no Windows) e `model` (exige modelo de voz baixado).
+
+## 9. Riscos e mitigação
+
+| Risco | Impacto | Probabilidade | Plano de ação |
+|---|---|---|---|
+| Custo de tokens / limite do Claude esgotado | Alto | Alta | Script antes de LLM; troca automática para o Gemini (F3-T06) |
+| Limites e termos do Gemini gratuito (cota baixa; dados podem ser usados pelo Google) | Médio | Alta | Indicador do motor ativo; mapeamento envia só resumo; conferir os termos atuais do Google |
+| Termos de uso do Agent SDK com login da assinatura | Médio | Incerta | Decisão explícita em F1-T05; conferir a documentação da Anthropic |
+| Hardware intermediário com Whisper e rosto animado | Médio | Média | Modelos de voz pequenos; modo leve (F2-T05) |
+| Pouca experiência em Rust | — | — | Não se aplica mais: a stack mudou para Python |
+| Integração asyncio + Qt travando a interface | Alto | Média | Decisão em F1-T06; regra de não bloquear a thread da interface; testes pytest-qt |
+| Prompt injection ou voz mal transcrita disparando ação | Alto | Média | Lista fechada, escopo de pastas, confirmação para ações irreversíveis, `security-auditor` |
+| Privacidade do mapeamento de ações | Alto | Média | Coleta só sob demanda, indicador visível, dados locais, resumo sem dados sensíveis, retenção (F7-T01) |
+| Pilha de PRs: mudança num PR de baixo exige rebase dos de cima | Médio | Alta | Revisar e mergear de baixo para cima; tarefas pequenas; corrigir na branch de origem e rebasear a pilha |
+| Limpeza remover algo ainda usado (imports dinâmicos, QML por nome, spec do PyInstaller) | Alto | Média | Checagem de usos dinâmicos, commits por categoria e reversão automática se a validação quebrar |
+| Testes só de Windows não rodam fora do Windows | Médio | Alta | Marcador `windows`; rodar a suíte completa no Windows antes de mergear |
+
+## 10. Definição de pronto
+
+Uma tarefa está pronta quando:
+1. O que a tarefa descreve foi implementado, e nada além disso.
+2. O critério de aceite passa e a verificação padrão (Ruff, formatação, mypy, pytest) passa.
+3. Testes não chamam APIs reais nem leem dados reais.
+4. Decisões tomadas estão registradas na seção 7.
+5. A tarefa está marcada `- [x]` no mesmo commit.
+6. O PR está aberto, empilhado sobre o PR anterior, com o que mudou, como verificar e o resultado dos testes.
+
+## 11. Cronograma
+
+Sem prazo fixo.
+
+| Fase | Início | Fim |
+|---|---|---|
+| F1 | [PREENCHER] | [PREENCHER] |
+| F2 | [PREENCHER] | [PREENCHER] |
+| F3 | [PREENCHER] | [PREENCHER] |
+| F4 | [PREENCHER] | [PREENCHER] |
+| F5 | [PREENCHER] | [PREENCHER] |
+| F6 | [PREENCHER] | [PREENCHER] |
+| F7 | [PREENCHER] | [PREENCHER] |
+| FV | [PREENCHER] | [PREENCHER] |
+
+## 12. Próximos passos
+
+1. **F1-T01:** criar o projeto Python com uv.
+2. **F1-T02:** criar a base de specs (pergunta a persona).
+3. **F1-T03:** configuração e diretório de dados.
+4. **F1-T04:** interface comum de motores e motor falso.
+5. **F1-T05:** `ClaudeEngine` (pergunta a autenticação).
