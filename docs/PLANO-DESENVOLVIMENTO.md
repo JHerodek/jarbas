@@ -196,7 +196,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/engines/router.py`, `tests/engines/test_router.py`.
   - Fazer: modos `claude`, `gemini`, `gemma` e `auto`; em `auto`, a ordem é Claude → Gemini → Gemma: `EngineQuotaExceeded` ou `EngineUnavailable` de um motor passa para o próximo, e o roteador tenta o Claude de novo após um intervalo configurável; o histórico da conversa passa para o motor ativo.
   - Aceite: testes com `FakeEngine` cobrem os quatro modos, a troca Claude → Gemini, a troca Gemini → Gemma (Gemini esgotado ou sem chave), a volta ao Claude e o caso de os três estarem indisponíveis (mensagem clara ao usuário).
-- [ ] **F3-T07** — Motor ativo na interface · P1 · [PREENCHER] · deps: F3-T06, F1-T06
+- [x] **F3-T07** — Motor ativo na interface · P1 · [PREENCHER] · deps: F3-T06, F1-T06
   - Arquivos: `src/jarbas/ui/`, `tests/ui/test_engine_indicator.py`.
   - Fazer: indicador do motor ativo (Claude, Gemini ou Gemma local); seleção de modo e do modelo do Gemma nas configurações; aviso quando houver troca automática, dizendo que o Gemma local tende a responder pior e mais devagar.
   - Aceite: teste pytest-qt simula a troca e confere indicador e aviso.

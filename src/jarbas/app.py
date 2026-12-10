@@ -128,11 +128,19 @@ def run() -> int:
         if isinstance(engine.fallback, GeminiEngine):
             engine.fallback.configure(model, current_key)
 
+    def save_gemma(model: str) -> None:
+        config.gemma_model = model
+        store.save(config)
+        if isinstance(engine.local, GemmaEngine):
+            engine.local.configure(model, config.ollama_url)
+
     settings_controller = SettingsController(
         gemini_model=config.gemini_model,
         key_saved=bool(gemini_key),
         claude_auth=claude_auth_label(),
         on_save=save_settings,
+        gemma_model=config.gemma_model,
+        on_save_gemma=save_gemma,
     )
     # Edit, Write e Bash pedem confirmação na tela antes de rodar.
     if isinstance(engine.primary, ClaudeEngine):

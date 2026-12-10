@@ -46,7 +46,7 @@ ApplicationWindow {
             ComboBox {
                 id: modeBox
                 objectName: "modeBox"
-                model: ["auto", "claude", "gemini"]
+                model: ["auto", "claude", "gemini", "gemma"]
                 currentIndex: Math.max(0, model.indexOf(chat.engineMode))
                 onActivated: chat.setEngineMode(currentText)
             }
@@ -168,6 +168,15 @@ ApplicationWindow {
                 placeholderText: "cole a chave (deixe vazio para manter a atual)"
             }
 
+            Label { text: "Modelo do Gemma local (tag do Ollama)" }
+            TextField {
+                id: gemmaField
+                objectName: "gemmaField"
+                Layout.fillWidth: true
+                placeholderText: "ex.: gemma4:e4b"
+                text: settings.gemmaModel
+            }
+
             Label {
                 objectName: "claudeAuth"
                 Layout.fillWidth: true
@@ -186,6 +195,7 @@ ApplicationWindow {
                     text: "Salvar"
                     onClicked: {
                         settings.save(modelField.text, keyField.text)
+                        settings.saveGemma(gemmaField.text)
                         keyField.text = ""
                         settingsPopup.close()
                     }

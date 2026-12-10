@@ -11,6 +11,7 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 class SettingsController(QObject):
     keySavedChanged = Signal()
     modelChanged = Signal()
+    gemmaModelChanged = Signal()
 
     def __init__(
         self,
@@ -19,16 +20,25 @@ class SettingsController(QObject):
         claude_auth: str,
         on_save: Callable[[str, str], None],
         parent: QObject | None = None,
+        gemma_model: str = "",
+        on_save_gemma: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self._model = gemini_model
         self._key_saved = key_saved
         self._claude_auth = claude_auth
         self._on_save = on_save
+        self._gemma_model = gemma_model
+        self._on_save_gemma = on_save_gemma
 
     @Property(str, notify=modelChanged)
     def geminiModel(self) -> str:
         return self._model
+
+    @Property(str, notify=gemmaModelChanged)
+    def gemmaModel(self) -> str:
+        """Tag do Gemma local no Ollama (ex.: gemma4:e4b). Não é segredo."""
+        return self._gemma_model
 
     @Property(bool, notify=keySavedChanged)
     def geminiKeySaved(self) -> bool:
@@ -51,3 +61,14 @@ class SettingsController(QObject):
         if key and not self._key_saved:
             self._key_saved = True
             self.keySavedChanged.emit()
+
+    @Slot(str)
+    def saveGemma(self, model: str) -> None:
+        """Grava a tag do Gemma local. Campo vazio é recusado: o motor precisa de um modelo."""
+        model = model.strip()
+        if not model or self._on_save_gemma is None:
+            return
+        self._on_save_gemma(model)
+        if model != self._gemma_model:
+            self._gemma_model = model
+            self.gemmaModelChanged.emit()

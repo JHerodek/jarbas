@@ -17,7 +17,16 @@ from jarbas.storage.chat_repository import ChatRepository
 from jarbas.ui.face import item as _face_item  # noqa: F401  (registra NeuralFaceItem em Jarbas.Face)
 
 QUOTA_MESSAGE = "Os motores estão sem cota no momento. Tente de novo mais tarde."
-SWITCH_NOTICE = "O Claude está sem cota ou indisponível: esta resposta veio de um motor reserva."
+SWITCH_NOTICE = (
+    "O Claude está sem cota ou indisponível: esta resposta veio do Gemini (motor reserva)."
+)
+# O Gemma local só responde quando Claude e Gemini não podem.
+# O aviso diz que ele tende a ser pior e mais lento.
+GEMMA_SWITCH_NOTICE = (
+    "Claude e Gemini estão indisponíveis: esta resposta veio do Gemma local. "
+    "Ele tende a responder pior e mais devagar."
+)
+ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "Gemma local"}
 
 
 class ChatController(QObject):
@@ -156,10 +165,15 @@ class ChatController(QObject):
             self._set_busy(False)
             self._refresh_engine_label()
             if self._switched_to_fallback():
-                self._set_notice(SWITCH_NOTICE)
+                self._set_notice(self._switch_notice())
             reply = str(self._messages[-1]["content"])
             if reply:
                 self._save("assistant", reply)
+
+    def _switch_notice(self) -> str:
+        if isinstance(self._engine, EngineRouter) and self._engine.last_engine == "gemma":
+            return GEMMA_SWITCH_NOTICE
+        return SWITCH_NOTICE
 
     def _switched_to_fallback(self) -> bool:
         return (
@@ -174,7 +188,7 @@ class ChatController(QObject):
             name = self._engine.last_engine or self._engine.primary.name
         else:
             name = self._engine.name
-        label = f"Motor: {name}"
+        label = f"Motor: {ENGINE_LABELS.get(name, name)}"
         if label != self._engine_label:
             self._engine_label = label
             self.engineChanged.emit()
