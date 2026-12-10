@@ -292,7 +292,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `specs/features/automations/spec.md` (via `/nova-spec`).
   - Fazer: modelo de automação (passos de script registrado ou pedido ao motor), agenda, regras de negócio fixas, segredos por variável de ambiente, execução perdida.
   - Aceite: spec com critérios AC.
-- [ ] **F6-T02** — Modelo e armazenamento de automações · P0 · [PREENCHER] · deps: F6-T01, F1-T07
+- [x] **F6-T02** — Modelo e armazenamento de automações · P0 · [PREENCHER] · deps: F6-T01, F1-T07
   - Arquivos: `src/jarbas/automations/model.py`, nova migração, `tests/automations/test_model.py`.
   - Aceite: teste cria, lê, pausa e apaga automações; migração com `up`/`down` testada.
 - [ ] **F6-T03** — Executor de automações · P0 · [PREENCHER] · deps: F6-T02, F3-T03, F3-T06
