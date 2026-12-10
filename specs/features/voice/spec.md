@@ -2,7 +2,7 @@
 
 - **Tipo:** feature
 - **Status:** rascunho
-- **Tarefas no plano:** F4-T01, F4-T02, F4-T03, F4-T04, F4-T05, F4-T06, F4-T07
+- **Tarefas no plano:** F4-T01, F4-T02, F4-T03, F4-T04, F4-T05, F4-T06, F4-T07, F4-T08
 
 ## Objetivo
 
@@ -70,6 +70,11 @@ Lista fechada. Cada frase bate com uma ferramenta já existente no registro (`sr
 
 - Mesma persona e tamanho de resposta de `specs/context.md`: 1 a 3 frases.
 - Erro de transcrição ou de motor é falado com uma frase curta e o que fará em seguida, sem detalhes técnicos.
+- **Voz escolhida nas configurações** (`tts_voice` em `config.toml`): uma das quatro vozes Piper pt-BR, `faber` (padrão), `cadu`, `jeff` e `edresson`, ou `windows`, a voz instalada no Windows (pyttsx3). A lista é fechada.
+- As vozes Piper só são baixadas pelo botão "Baixar" da tela de configurações, para `<pasta de dados>/models/piper` (~60 MB cada). O download vem de uma revisão fixa do repositório `rhasspy/piper-voices` no Hugging Face, e cada arquivo é conferido pelo SHA-256; arquivo diferente é descartado. A fala nunca baixa nada.
+- Enquanto a voz Piper escolhida não estiver baixada, o Jarbas fala com a voz do Windows, e a tela avisa isso. O botão "Ouvir" toca uma frase de amostra com a voz selecionada, sem trocar a voz salva.
+- Com voz Piper, a boca do rosto segue o volume do próprio áudio; com a voz do Windows, segue o ritmo das palavras.
+- **Licenças:** o pacote `piper-tts` é GPL-3.0 (distribuir o `.exe` com ele obriga a oferecer o código do Jarbas sob GPL-3.0); faber, cadu e jeff são CC0; edresson é CC BY 4.0, e a tela mostra o crédito ao TTS-Portuguese-Corpus, de Edresson Casanova.
 
 ### Erros
 
@@ -93,6 +98,8 @@ Lista fechada. Cada frase bate com uma ferramenta já existente no registro (`sr
 - **AC012:** nenhum teste padrão carrega modelo de voz real nem chama serviço externo — verificado por `uv run pytest` (a integração com Whisper real fica marcada `model`, fora do padrão, em F4-T03).
 - **AC013:** com `voice_activation = "wake_word"`, só a fala depois de "Jarbas" é entregue ao fluxo; áudio sem a palavra nunca é entregue — verificado por `tests/voice/test_wake_word.py` (F4-T07), e com o Vosk real por `tests/voice/test_wake_word_model.py` (marcado `model`).
 - **AC014:** a confirmação pedida por voz aparece na tela com os botões Sim e Não, que confirmam ou cancelam a ação — verificado por `tests/ui/test_voice_flow.py` (F4-T07).
+- **AC015:** a tela de configurações lista as quatro vozes Piper e a do Windows, grava só voz da lista fechada e baixa a voz escolhida em segundo plano, um download por vez — verificado por `tests/ui/test_voice_settings.py` (F4-T08).
+- **AC016:** download com SHA-256 diferente do esperado não deixa arquivo na pasta; voz Piper não baixada cai na voz do Windows — verificado por `tests/voice/test_piper_voices.py` e `tests/voice/test_tts.py` (F4-T08); com os modelos reais, por `tests/voice/test_piper_model.py` (marcado `model`).
 
 ## Motores e ferramentas
 
@@ -114,11 +121,12 @@ Lista fechada. Cada frase bate com uma ferramenta já existente no registro (`sr
 ## Dados
 
 - Nenhum dado novo nesta spec. O modelo de transcrição fica em `models/`, fora do git, baixado de forma explícita (F4-T03).
-- Configuração nova em `config.toml`: `activation` (`push_to_talk` ou `wake_word`, padrão `push_to_talk`), atalho de teclado, modelo de transcrição e voz de fala. Sem migração de banco.
+- Configuração nova em `config.toml`: `voice_activation` (`push_to_talk` ou `wake_word`, padrão `push_to_talk`), `talk_key` (F1 a F12, padrão F4) e `tts_voice` (padrão `faber`). Sem migração de banco.
+- Vozes Piper em `<pasta de dados>/models/piper`, fora do git, baixadas só pelo botão "Baixar" (F4-T08).
 
 ## Questões em aberto
 
 - **Detector da palavra "Jarbas":** decidido em F4-T07 (Vosk com gramática fechada).
 - **Biblioteca de fala→texto:** decidida em F4-T03 (pergunta própria no plano).
-- **Mecanismo de fala:** decidido em F4-T04 (pyttsx3). O usuário está avaliando trocar por uma voz Piper do Hugging Face; a troca muda essa decisão e passa por esta spec.
+- **Mecanismo de fala:** decidido em F4-T04 (pyttsx3) e revisto em F4-T08: vozes Piper escolhidas nas configurações, com a voz do Windows como opção e reserva.
 - **Frases de confirmação e tabela final:** a tabela acima é inicial. Mudanças depois passam por esta spec antes do código.

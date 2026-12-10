@@ -121,16 +121,18 @@ def test_voice_defaults_are_push_to_talk_on_f4(tmp_path: Path) -> None:
     config = ConfigStore(tmp_path).load()
     assert config.voice_activation == "push_to_talk"
     assert config.talk_key == "F4"
+    assert config.tts_voice == "faber"
 
 
 def test_voice_settings_round_trip(tmp_path: Path) -> None:
     store = ConfigStore(tmp_path)
-    store.save(Config(voice_activation="wake_word", talk_key="F9"))
+    store.save(Config(voice_activation="wake_word", talk_key="F9", tts_voice="windows"))
 
     loaded = store.load()
 
     assert loaded.voice_activation == "wake_word"
     assert loaded.talk_key == "F9"
+    assert loaded.tts_voice == "windows"
 
 
 @pytest.mark.parametrize(
@@ -139,6 +141,7 @@ def test_voice_settings_round_trip(tmp_path: Path) -> None:
         ({"voice_activation": "sempre"}, "voice_activation"),
         ({"talk_key": "A"}, "talk_key"),
         ({"talk_key": "F13"}, "talk_key"),
+        ({"tts_voice": "outra"}, "tts_voice"),
     ],
 )
 def test_invalid_voice_settings_are_rejected(data: dict[str, str], message: str) -> None:

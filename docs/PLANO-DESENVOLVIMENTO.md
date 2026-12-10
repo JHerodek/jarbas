@@ -234,6 +234,10 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/voice/wake_word.py`, `src/jarbas/config.py`, `src/jarbas/voice/capture.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/Main.qml`, `src/jarbas/app.py`, `tests/voice/test_wake_word.py`, `tests/voice/test_wake_word_model.py`, `tests/fixtures/`.
   - Fazer: modo mãos livres opcional (`voice_activation = "wake_word"`) com Vosk e gramática fechada, indicador visível de microfone aberto; atalho de push-to-talk configurável (`talk_key`, F1 a F12); botões Sim e Não na tela para a confirmação pedida por voz; áudios de teste para as integrações marcadas `model`.
   - Aceite: AC013 e AC014 da spec de voz; testes `model` do Whisper e do Vosk passam com os modelos baixados.
+- [x] **F4-T08** — Vozes Piper escolhidas nas configurações · P1 · [PREENCHER] · deps: F4-T04, F3-T05
+  - Arquivos: `src/jarbas/voice/piper_voices.py`, `src/jarbas/voice/tts.py`, `src/jarbas/config.py`, `src/jarbas/ui/voice_settings.py`, `src/jarbas/ui/qml/Main.qml`, `src/jarbas/app.py`, `jarbas.spec`, `pyproject.toml`, `tests/voice/test_piper_voices.py`, `tests/voice/test_piper_model.py`, `tests/voice/test_tts.py`, `tests/ui/test_voice_settings.py`, `tests/test_config.py`.
+  - Fazer: as quatro vozes Piper pt-BR (faber, cadu, jeff, edresson) e a voz do Windows escolhíveis na tela de configurações (`tts_voice`, padrão faber); botão "Baixar" com revisão fixa e SHA-256 conferido; botão "Ouvir"; voz do Windows como reserva enquanto a Piper não foi baixada; boca do rosto pelo volume do áudio Piper; crédito da voz CC BY 4.0 na tela.
+  - Aceite: AC015 e AC016 da spec de voz.
 
 ### F5 — Widgets e apps
 
@@ -376,6 +380,11 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F4-T04 | Mecanismo de voz (texto→fala) | pyttsx3 com vozes do Windows (Recomendado; resposta do usuário). Voz pt-BR escolhida entre as instaladas; sem voz pt-BR, a fala usa a padrão e o backend avisa. Amplitude para o rosto vem do ritmo das palavras, não do áudio |
 | 2026-12-10 | F4-T06 | Onde ligar a conversa por voz | Em `chat.py` e `Main.qml` (Recomendado; resposta do usuário). `ui/main_window.py` não existe e o `ChatController` já faz o papel da janela |
 | 2026-12-10 | F4-T07 | Detector da palavra "Jarbas" | Vosk com gramática fechada (Recomendado; resposta do usuário). Offline, sem treino, modelo pequeno pt-BR (~50 MB) baixado de alphacephei.com para `<pasta de dados>/models` |
+| 2026-12-10 | F4-T08 | Vozes Piper do Hugging Face (pedido do usuário) | Manter as quatro vozes pt-BR (faber, cadu, jeff, edresson) e deixar o usuário escolher nas configurações (resposta do usuário). Revê a decisão de F4-T04 |
+| 2026-12-10 | F4-T08 | Licença GPL-3.0 do `piper-tts` | Aceitar o piper-tts GPL (Recomendado; resposta do usuário). Ao distribuir o `.exe`, o Jarbas fica sob GPL-3.0 e o código precisa ser oferecido; o repositório já é público |
+| 2026-12-10 | F4-T08 | Voz do Windows (pyttsx3) | Manter como opção e reserva (Recomendado; resposta do usuário). Sem o modelo Piper baixado, a fala usa a voz do Windows |
+| 2026-12-10 | F4-T08 | Como os modelos chegam ao computador | Botão "Baixar" nas configurações (Recomendado; resposta do usuário). Revisão fixa do `rhasspy/piper-voices` e SHA-256 conferido; nada vem no `.exe` |
+| 2026-12-10 | F4-T08 | Voz padrão numa instalação nova | faber (resposta do usuário, não a recomendada, que era a voz do Windows até a escolha). Até ser baixada, a fala cai na voz do Windows |
 
 ## 8. Estratégia de testes
 

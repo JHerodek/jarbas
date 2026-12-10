@@ -1,17 +1,24 @@
-"""Texto→fala local com pyttsx3 (vozes instaladas no sistema). Nada é enviado à rede.
+"""Texto→fala local: vozes Piper baixadas ou a voz do Windows (pyttsx3). Nada vai à rede.
+
+`VoiceSelector` usa a voz Piper escolhida nas configurações quando o modelo já está na pasta;
+sem o modelo, fala com a voz do Windows, para o Jarbas nunca ficar mudo.
 
 A fala roda numa única thread dedicada, fora da thread da interface: o motor do pyttsx3 não é
 seguro para uso simultâneo, então as falas saem em fila, uma de cada vez.
 
-A amplitude para o rosto não vem do áudio (o pyttsx3 não entrega o sinal). Ela é uma
-aproximação pelo ritmo das palavras: um pulso por palavra, `0` ao terminar. Quando o backend não
-avisa as palavras, a boca fica meio aberta durante a fala inteira.
+Com a voz Piper, a amplitude para o rosto vem do volume do próprio áudio. Com o pyttsx3, que
+não entrega o sinal, ela é uma aproximação pelo ritmo das palavras: um pulso por palavra, `0` ao
+terminar. Quando o backend não avisa as palavras, a boca fica meio aberta durante a fala inteira.
 """
 
 import asyncio
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any, Protocol
+
+from jarbas.config import WINDOWS_VOICE
+from jarbas.voice.piper_voices import PIPER_VOICE_IDS, PiperBackend, is_downloaded, piper_voice
 
 AmplitudeCallback = Callable[[float], None]
 
@@ -24,10 +31,16 @@ class SpeechError(Exception):
     """Falha ao falar a resposta."""
 
 
-class SpeechBackend(Protocol):
-    """Fala um texto e chama `on_word` ao começar cada palavra. Bloqueia até terminar."""
+class WordCallback(Protocol):
+    """Avisa um pulso da boca; sem `level`, usa o pulso padrão de uma palavra."""
 
-    def speak(self, text: str, on_word: Callable[[], None]) -> None: ...
+    def __call__(self, level: float = WORD_AMPLITUDE) -> None: ...
+
+
+class SpeechBackend(Protocol):
+    """Fala um texto e chama `on_word` a cada palavra ou bloco de áudio. Bloqueia até terminar."""
+
+    def speak(self, text: str, on_word: WordCallback) -> None: ...
 
 
 def _default_engine_factory() -> Any:
@@ -83,6 +96,41 @@ def _languages(voice: Any) -> list[str]:
     ]
 
 
+PiperFactory = Callable[[Path, str], SpeechBackend]
+
+
+class VoiceSelector:
+    """Backend que fala com a voz escolhida: Piper, se baixada; senão, a voz do Windows.
+
+    `voice` pode mudar a qualquer momento pela tela; a troca vale a partir da próxima fala.
+    """
+
+    def __init__(
+        self,
+        models_dir: Path,
+        voice: str,
+        fallback: SpeechBackend | None = None,
+        piper_factory: PiperFactory | None = None,
+    ) -> None:
+        self._models_dir = models_dir
+        self.voice = voice
+        self._fallback: SpeechBackend = fallback or Pyttsx3Backend()
+        self._piper_factory: PiperFactory = piper_factory or PiperBackend
+        self._piper: dict[str, SpeechBackend] = {}  # só usado na thread de fala
+
+    def resolve(self, voice: str | None = None) -> tuple[str, SpeechBackend]:
+        """Voz que vai falar de fato e o backend dela."""
+        wanted = voice if voice is not None else self.voice
+        if wanted in PIPER_VOICE_IDS and is_downloaded(self._models_dir, piper_voice(wanted)):
+            if wanted not in self._piper:
+                self._piper[wanted] = self._piper_factory(self._models_dir, wanted)
+            return wanted, self._piper[wanted]
+        return WINDOWS_VOICE, self._fallback
+
+    def speak(self, text: str, on_word: WordCallback) -> None:
+        self.resolve()[1].speak(text, on_word)
+
+
 class Speaker:
     """Fala textos em fila, numa thread própria, e emite a amplitude para o rosto."""
 
@@ -99,28 +147,37 @@ class Speaker:
         """Define quem recebe a amplitude. Roda na thread de fala: o receptor troca de thread."""
         self._on_amplitude = callback
 
-    async def say(self, text: str) -> None:
-        """Fala `text` e volta quando terminar. Não bloqueia a interface."""
+    async def say(self, text: str, voice: str | None = None) -> None:
+        """Fala `text` e volta quando terminar. Não bloqueia a interface.
+
+        `voice` fala só esta vez com outra voz (o botão "Ouvir" das configurações).
+        """
         text = text.strip()
         if not text:
             return
         loop = asyncio.get_running_loop()
-        await loop.run_in_executor(self._executor, self._speak_blocking, text)
+        await loop.run_in_executor(self._executor, self._speak_blocking, text, voice)
 
     def shutdown(self) -> None:
         self._executor.shutdown(wait=False, cancel_futures=True)
 
-    def _speak_blocking(self, text: str) -> None:
+    def _speak_blocking(self, text: str, voice: str | None = None) -> None:
         # Roda na thread de fala. Nunca toca em widget Qt: só chama o callback de amplitude.
         self._emit(FLAT_AMPLITUDE)
         try:
-            self._backend.speak(text, lambda: self._emit(WORD_AMPLITUDE))
+            backend = self._backend
+            if voice is not None and isinstance(backend, VoiceSelector):
+                backend = backend.resolve(voice)[1]
+            backend.speak(text, self._word)
         except SpeechError:
             raise
         except Exception as exc:  # qualquer falha do backend vira SpeechError
             raise SpeechError(f"Não consegui falar a resposta: {exc}") from exc
         finally:
             self._emit(0.0)
+
+    def _word(self, level: float = WORD_AMPLITUDE) -> None:
+        self._emit(level)
 
     def _emit(self, value: float) -> None:
         if self._on_amplitude is not None:

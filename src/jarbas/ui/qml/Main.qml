@@ -217,6 +217,8 @@ ApplicationWindow {
     Popup {
         id: settingsPopup
         objectName: "settingsPopup"
+        // Controlador da voz; ausente em telas de teste que não o registram.
+        readonly property var vs: typeof voiceSettings === "undefined" ? null : voiceSettings
         anchors.centerIn: Overlay.overlay
         modal: true
         padding: 16
@@ -255,6 +257,52 @@ ApplicationWindow {
                 text: settings.gemmaModel
             }
 
+            Label { text: "Voz do Jarbas" }
+            RowLayout {
+                Layout.fillWidth: true
+                ComboBox {
+                    id: voiceBox
+                    objectName: "voiceBox"
+                    Layout.fillWidth: true
+                    model: settingsPopup.vs ? settingsPopup.vs.voiceOptions : []
+                    textRole: "label"
+                    valueRole: "id"
+                    Component.onCompleted: if (settingsPopup.vs) currentIndex = indexOfValue(settingsPopup.vs.ttsVoice)
+                }
+                Button {
+                    objectName: "voiceDownloadButton"
+                    text: "Baixar"
+                    // Só para voz Piper ainda não baixada, e um download por vez.
+                    visible: settingsPopup.vs !== null
+                             && settingsPopup.vs.downloadedVoices.indexOf(voiceBox.currentValue) < 0
+                    enabled: settingsPopup.vs !== null && settingsPopup.vs.downloadingVoice === ""
+                    onClicked: settingsPopup.vs.downloadVoice(voiceBox.currentValue)
+                }
+                Button {
+                    objectName: "voicePreviewButton"
+                    text: "Ouvir"
+                    onClicked: settingsPopup.vs.previewVoice(voiceBox.currentValue)
+                }
+            }
+            Label {
+                objectName: "voiceStatus"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: text.length > 0
+                color: "#9fd3ff"
+                // Relê ao trocar a voz, ao terminar um download e ao mudar a mensagem.
+                text: {
+                    if (!settingsPopup.vs) return ""
+                    settingsPopup.vs.downloadedVoices
+                    settingsPopup.vs.downloadingVoice
+                    var parts = [settingsPopup.vs.statusOf(voiceBox.currentValue)]
+                    var option = settingsPopup.vs.voiceOptions[voiceBox.currentIndex]
+                    if (option && option.credit) parts.push(option.credit)
+                    if (settingsPopup.vs.message) parts.push(settingsPopup.vs.message)
+                    return parts.filter(function (p) { return p.length > 0 }).join(" ")
+                }
+            }
+
             Label {
                 objectName: "claudeAuth"
                 Layout.fillWidth: true
@@ -274,6 +322,7 @@ ApplicationWindow {
                     onClicked: {
                         settings.save(modelField.text, keyField.text)
                         settings.saveGemma(gemmaField.text)
+                        if (settingsPopup.vs) settingsPopup.vs.saveVoice(voiceBox.currentValue)
                         keyField.text = ""
                         settingsPopup.close()
                     }
