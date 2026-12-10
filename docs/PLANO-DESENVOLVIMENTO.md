@@ -109,7 +109,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/engines/base.py`, `src/jarbas/engines/fake.py`, `tests/engines/test_base.py`.
   - Fazer: `Engine` (Protocol) com `async def reply(messages, tools) -> AsyncIterator[EngineEvent]` (texto parcial, chamada de ferramenta, fim); exceções `EngineQuotaExceeded` e `EngineUnavailable`; `FakeEngine` configurável para respostas e erros.
   - Aceite: testes do `FakeEngine` respondendo e levantando `EngineQuotaExceeded`.
-- [ ] **F1-T05** — `ClaudeEngine` com o Claude Agent SDK · P0 · [PREENCHER] · deps: F1-T03, F1-T04
+- [x] **F1-T05** — `ClaudeEngine` com o Claude Agent SDK · P0 · [PREENCHER] · deps: F1-T03, F1-T04
   - Arquivos: `src/jarbas/engines/claude.py`, `tests/engines/test_claude.py`.
   - Fazer: implementar `Engine` com o pacote `claude-agent-sdk`; converter erros de limite/cota do SDK em `EngineQuotaExceeded`; persona lida de `specs/context.md` como system prompt.
   - **Pergunta (F1-T05):** como o Agent SDK se autentica? Opções: "Chave de API em `ANTHROPIC_API_KEY` (Recomendado: forma documentada para apps com o SDK; cobrança por uso separada da assinatura)"; "Login da assinatura do Claude Code (sem custo extra; confira antes se os termos da Anthropic permitem esse uso)".
@@ -340,6 +340,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | setup | Banco na limpeza | Só migração reversível no PR |
 | 2026-12-10 | setup | Caminhos sensíveis | Acesso aberto durante o desenvolvimento; bloqueio só na última tarefa (FV-T07) |
 | 2026-12-10 | F1-T02 | Persona do Jarbas | Mordomo formal em pt-BR, com humor e piadas discretas (resposta livre do usuário; respostas curtas de 1 a 3 frases por padrão, em `specs/context.md`) |
+| 2026-12-10 | F1-T05 | Autenticação do Claude Agent SDK | Login da assinatura do Claude Code, via SDK, sem `ANTHROPIC_API_KEY` (resposta livre do usuário: "rode em background o Claude Code via prompt e use o login de assinatura"). Risco: a página legal da Anthropic indica API key para produtos distribuídos com o SDK; conferir antes de distribuir o .exe |
 
 ## 8. Estratégia de testes
 
