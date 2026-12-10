@@ -162,7 +162,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/tools/basic.py`, `tests/tools/test_registry.py`.
   - Fazer: decorador que registra função com nome, descrição e esquema de parâmetros gerado das anotações de tipo; validação de argumentos; ferramentas `get_time` e `open_app` (só apps listados na configuração).
   - Aceite: testes cobrem registro, geração do esquema, argumento inválido rejeitado e ferramenta desconhecida rejeitada.
-- [ ] **F3-T02** — Ferramentas de arquivo com escopo · P0 · [PREENCHER] · deps: F3-T01
+- [x] **F3-T02** — Ferramentas de arquivo com escopo · P0 · [PREENCHER] · deps: F3-T01
   - Arquivos: `src/jarbas/tools/files.py`, `tests/tools/test_files.py`.
   - Fazer: `list_dir`, `read_file`, `write_file` só dentro de `allowed_folders` (`Path.resolve()` antes de conferir).
   - Aceite: testes cobrem uso válido, `..`, links simbólicos e caminho absoluto fora das pastas permitidas.
