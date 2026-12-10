@@ -23,6 +23,7 @@ from jarbas.tools.files import build_file_tools
 from jarbas.tools.registry import ToolRegistry
 from jarbas.ui.chat import ChatController
 from jarbas.ui.settings import SettingsController
+from jarbas.voice.capture import VoiceCapture
 
 DATABASE_FILENAME = "jarbas.sqlite3"
 
@@ -145,14 +146,17 @@ def run() -> int:
     # Edit, Write e Bash pedem confirmação na tela antes de rodar.
     if isinstance(engine.primary, ClaudeEngine):
         engine.primary.confirm = controller.request_confirmation
+    voice = VoiceCapture()
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)
     qml.rootContext().setContextProperty("settings", settings_controller)
+    qml.rootContext().setContextProperty("voice", voice)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
     if not qml.rootObjects():
         print("Não foi possível carregar a tela do Jarbas.", file=sys.stderr)
         return 1
 
+    app.aboutToQuit.connect(voice.shutdown)
     app.aboutToQuit.connect(loop.stop)
     with loop:
         loop.run_forever()
