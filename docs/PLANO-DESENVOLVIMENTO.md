@@ -105,7 +105,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/config.py`, `tests/test_config.py`.
   - Fazer: diretório de dados via `platformdirs` (`user_data_dir("Jarbas", appauthor=False)`), arquivo `config.toml` (ler com `tomllib`, gravar com `tomli-w`) com: `engine` (`claude` | `gemini` | `auto`, padrão `auto`), `allowed_folders` (lista, padrão vazia), `low_power` (bool). O caminho de dados pode ser injetado para testes.
   - Aceite: testes com `tmp_path` cobrem criação do padrão, leitura e gravação.
-- [ ] **F1-T04** — Interface comum de motores e motor falso · P0 · [PREENCHER] · deps: F1-T01
+- [x] **F1-T04** — Interface comum de motores e motor falso · P0 · [PREENCHER] · deps: F1-T01
   - Arquivos: `src/jarbas/engines/base.py`, `src/jarbas/engines/fake.py`, `tests/engines/test_base.py`.
   - Fazer: `Engine` (Protocol) com `async def reply(messages, tools) -> AsyncIterator[EngineEvent]` (texto parcial, chamada de ferramenta, fim); exceções `EngineQuotaExceeded` e `EngineUnavailable`; `FakeEngine` configurável para respostas e erros.
   - Aceite: testes do `FakeEngine` respondendo e levantando `EngineQuotaExceeded`.
