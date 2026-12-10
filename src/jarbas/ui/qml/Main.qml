@@ -16,6 +16,15 @@ ApplicationWindow {
         anchors.margins: 12
         spacing: 8
 
+        NeuralFace {
+            id: face
+            objectName: "face"
+            Layout.fillWidth: true
+            Layout.preferredHeight: 220
+            faceState: chat.faceState
+            lowPower: chat.lowPower
+        }
+
         ListView {
             id: history
             objectName: "history"

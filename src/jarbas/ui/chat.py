@@ -11,6 +11,7 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from jarbas.engines.base import Done, Engine, EngineError, EngineQuotaExceeded, Message, TextDelta
 from jarbas.storage.chat_repository import ChatRepository
+from jarbas.ui.face import item as _face_item  # noqa: F401  (registra NeuralFaceItem em Jarbas.Face)
 
 QUOTA_MESSAGE = "O motor principal atingiu o limite de uso. Não há motor reserva nesta versão."
 
@@ -18,14 +19,18 @@ QUOTA_MESSAGE = "O motor principal atingiu o limite de uso. Não há motor reser
 class ChatController(QObject):
     messagesChanged = Signal()
     busyChanged = Signal()
+    faceStateChanged = Signal()
 
     def __init__(
         self,
         engine: Engine,
         repository: ChatRepository | None = None,
         parent: QObject | None = None,
+        low_power: bool = False,
     ) -> None:
         super().__init__(parent)
+        self._low_power = low_power
+        self._face_state = "idle"
         self._engine = engine
         self._repository = repository
         self._conversation_id: int | None = None
@@ -40,6 +45,16 @@ class ChatController(QObject):
     @Property(bool, notify=busyChanged)
     def busy(self) -> bool:
         return self._busy
+
+    @Property(str, notify=faceStateChanged)
+    def faceState(self) -> str:
+        """Estado do rosto: `thinking` ao enviar, `speaking` na resposta, `idle` ao fim."""
+        return self._face_state
+
+    @Property(bool, constant=True)
+    def lowPower(self) -> bool:
+        """Modo leve do rosto, vindo da configuração."""
+        return self._low_power
 
     @Slot(str)
     def send(self, text: str) -> None:
@@ -57,9 +72,11 @@ class ChatController(QObject):
         self._save("user", text)
         self._append("assistant", "")
         self._set_busy(True)
+        self._set_face_state("thinking")
         try:
             async for event in self._engine.reply(history, []):
                 if isinstance(event, TextDelta):
+                    self._set_face_state("speaking")
                     self._append_to_last_assistant(event.text)
                 elif isinstance(event, Done):
                     break
@@ -68,6 +85,7 @@ class ChatController(QObject):
         except EngineError as exc:
             self._replace_last_assistant(f"Não consegui responder agora: {exc}")
         finally:
+            self._set_face_state("idle")
             self._set_busy(False)
             reply = str(self._messages[-1]["content"])
             if reply:
@@ -92,6 +110,11 @@ class ChatController(QObject):
     def _replace_last_assistant(self, text: str) -> None:
         self._messages[-1]["content"] = text
         self.messagesChanged.emit()
+
+    def _set_face_state(self, value: str) -> None:
+        if self._face_state != value:
+            self._face_state = value
+            self.faceStateChanged.emit()
 
     def _set_busy(self, value: bool) -> None:
         if self._busy != value:
