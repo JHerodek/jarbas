@@ -170,7 +170,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/tools/scripts.py`, `tests/tools/test_scripts.py`.
   - Fazer: `run_script(name, args)` executa só scripts cadastrados na configuração, com `subprocess` sem `shell=True`, tempo limite e saída capturada.
   - Aceite: testes cobrem script cadastrado, nome desconhecido rejeitado e argumentos com metacaracteres de shell tratados como texto.
-- [ ] **F3-T04** — Ferramentas do Jarbas no Claude (MCP em processo) · P0 · [PREENCHER] · deps: F3-T01, F1-T05
+- [x] **F3-T04** — Ferramentas do Jarbas no Claude (MCP em processo) · P0 · [PREENCHER] · deps: F3-T01, F1-T05
   - Arquivos: `src/jarbas/engines/claude.py`, `tests/engines/test_claude_tools.py`.
   - Fazer: expor o registro ao Claude como servidor MCP em processo do Agent SDK.
   - **Pergunta (F3-T04):** o Claude usa só as ferramentas do Jarbas? Opções: "Só o registro do Jarbas (Recomendado: mesmos poderes e mesmas restrições do Gemini, como decidido)"; "Registro do Jarbas + ferramentas nativas do Claude Code (Bash, Edit): mais poder, mas quebra a igualdade entre os motores e a lista fechada".
@@ -345,6 +345,8 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F2-T02 | Técnica para desenhar o rosto | Primeiro: ShaderEffect/OpenGL. Revisto na mesma tarefa, porque o shader por pixel não cabe em 60 fps com 300 nós e ~700 conexões: QSGGeometry em OpenGL (resposta do usuário, recomendada) |
 | 2026-12-10 | F2-T02 | Aparência e técnica do rosto (pedido do usuário, com imagem de referência) | Malha densa de cabeça com orelhas, olhos com íris, nariz e lábios (344 nós no normal, 117 no leve; tetos 500 e 160). Desenho com `QQuickPaintedItem`/`QPainter`: no PySide6 os nós de `QSGGeometry` criados em Python eram apagados pelo Qt e o rosto não aparecia |
 | 2026-12-10 | Git | Estratégia de branches | `feat/<ID>-<slug>` empilhadas, um PR por tarefa (resposta do usuário; sobrescreve a branch única da sessão para este projeto) |
+| 2026-12-10 | F3-T04 | Claude usa só o registro do Jarbas ou também ferramentas nativas? | Registro do Jarbas + nativas do Claude Code (resposta do usuário, não a recomendada; o CLAUDE.md diz 'mesmas regras para os dois motores', e o Gemini não terá as nativas) |
+| 2026-12-10 | F3-T04 | Quais nativas liberar | Read, Glob, Grep, Edit, Write e Bash (resposta do usuário, marcadas as seis; Bash executa shell fora da lista fechada). Pré-aprovadas, sem pergunta de permissão |
 
 ## 8. Estratégia de testes
 

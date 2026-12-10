@@ -3,19 +3,26 @@
 A autenticação segue o SDK: se `ANTHROPIC_API_KEY` estiver no ambiente, ela é usada;
 senão, vale o login do Claude Code do usuário. Este módulo nunca lê nem grava segredos.
 
-As ferramentas do registro do Jarbas entram em F3-T04. Até lá o motor não recebe
-ferramentas nem as nativas do Claude Code (`tools=[]`).
+As ferramentas do registro do Jarbas entram como servidor MCP em processo (`mcp__jarbas__*`).
+Além delas, o Claude recebe as ferramentas nativas listadas em `NATIVE_TOOLS`, por decisão do
+usuário em F3-T04 (registrada no plano); elas são pré-aprovadas, sem pergunta de permissão.
 """
 
 from collections.abc import AsyncIterator, Sequence
+from typing import Any
 
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
     ClaudeSDKError,
+    McpSdkServerConfig,
+    McpServerConfig,
     ResultMessage,
+    SdkMcpTool,
     TextBlock,
+    create_sdk_mcp_server,
     query,
+    tool,
 )
 
 from jarbas.engines.base import (
@@ -27,9 +34,38 @@ from jarbas.engines.base import (
     TextDelta,
     ToolSpec,
 )
+from jarbas.tools.registry import ToolError, ToolRegistry
 
 # Erros de mensagem do SDK que significam falta de cota ou de saldo.
 _QUOTA_ERRORS = frozenset({"rate_limit", "billing_error"})
+
+# Ferramentas nativas do Claude Code liberadas ao motor (decisão do usuário, F3-T04).
+NATIVE_TOOLS: tuple[str, ...] = ("Read", "Glob", "Grep", "Edit", "Write", "Bash")
+MCP_SERVER_NAME = "jarbas"
+# Uma resposta com ferramentas precisa de mais de um turno do modelo.
+MAX_TURNS = 20
+
+
+def _sdk_tool(registry: ToolRegistry, spec: ToolSpec) -> SdkMcpTool[Any]:
+    """Empacota uma ferramenta do registro para o servidor MCP em processo do SDK."""
+
+    @tool(spec.name, spec.description, spec.parameters)
+    async def handler(args: dict[str, Any]) -> dict[str, Any]:
+        try:
+            result = registry.call(spec.name, args)
+        except ToolError as exc:
+            return {"content": [{"type": "text", "text": str(exc)}], "is_error": True}
+        return {"content": [{"type": "text", "text": str(result)}]}
+
+    return handler
+
+
+def build_mcp_server(registry: ToolRegistry) -> McpSdkServerConfig:
+    """Servidor MCP em processo com exatamente as ferramentas do registro."""
+    return create_sdk_mcp_server(
+        name=MCP_SERVER_NAME,
+        tools=[_sdk_tool(registry, spec) for spec in registry.specs()],
+    )
 
 
 def _render_prompt(messages: Sequence[Message]) -> str:
@@ -50,17 +86,30 @@ class ClaudeEngine:
 
     name = "claude"
 
-    def __init__(self, system_prompt: str, model: str | None = None) -> None:
+    def __init__(
+        self,
+        system_prompt: str,
+        model: str | None = None,
+        registry: ToolRegistry | None = None,
+    ) -> None:
         self.system_prompt = system_prompt
         self.model = model
+        self.registry = registry
 
     def _options(self) -> ClaudeAgentOptions:
+        mcp_servers: dict[str, McpServerConfig] = {}
+        allowed = list(NATIVE_TOOLS)
+        if self.registry is not None:
+            mcp_servers[MCP_SERVER_NAME] = build_mcp_server(self.registry)
+            allowed += [f"mcp__{MCP_SERVER_NAME}__{spec.name}" for spec in self.registry.specs()]
         return ClaudeAgentOptions(
             system_prompt=self.system_prompt,
             model=self.model,
-            tools=[],  # nenhuma ferramenta nativa do Claude Code
+            tools=list(NATIVE_TOOLS),
+            allowed_tools=allowed,
+            mcp_servers=mcp_servers,
             setting_sources=[],  # não carrega CLAUDE.md nem configurações do projeto
-            max_turns=1,
+            max_turns=MAX_TURNS,
         )
 
     async def reply(
@@ -68,7 +117,7 @@ class ClaudeEngine:
         messages: Sequence[Message],
         tools: Sequence[ToolSpec],
     ) -> AsyncIterator[EngineEvent]:
-        # `tools` fica de fora até F3-T04 (registro do Jarbas como MCP em processo).
+        # `tools` não é usado: o motor recebe o registro do Jarbas na construção.
         prompt = _render_prompt(messages)
         try:
             async for message in query(prompt=prompt, options=self._options()):
