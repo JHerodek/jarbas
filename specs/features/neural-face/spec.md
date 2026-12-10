@@ -26,7 +26,8 @@ Dar ao Jarbas um rosto visível e vivo: uma chuva de código no estilo do filme 
 
 - O rosto é uma **chuva de código** densa (referência: a cena do filme *Matrix* em que uma figura é formada pela própria chuva; imagens fornecidas pelo usuário). Não há contorno nem traços desenhados por cima: o rosto aparece porque o código fica mais forte onde a luz bate nele.
 - A tela é uma grade de glifos pequenos. Em cada coluna, duas gotas descem em velocidades próprias: a **cabeça** é quase branca e deixa um **rastro** verde que apaga; ao passar do fundo, a gota volta ao topo depois de uma pausa própria.
-- A figura (cabeça, pescoço e ombros) é um relevo 3D com sobrancelhas, órbitas dos olhos, nariz, maçãs do rosto, boca e queixo, iluminado de cima, da esquerda e da frente. Dentro da figura, todo glifo fica aceso na proporção da luz e mais forte onde passa um rastro; olhos, sob o nariz e boca ficam na sombra; as partes mais iluminadas ganham realce quase branco. Fora da figura, só a chuva de fundo, fraca.
+- A figura é um **mordomo idoso** (traços inspirados numa foto de referência do usuário, sem copiá-la nem reproduzir uma pessoa real): rosto alongado com maxilar estreito, cabelo grisalho penteado para trás com fios visíveis, orelhas, sobrancelhas grossas, **óculos redondos** (aros, ponte e hastes acesos, lentes mais escuras com reflexo), nariz longo, rugas na testa, sulcos do nariz à boca, **meio sorriso**, colarinho branco, gravata preta e smoking.
+- A figura é um relevo 3D iluminado de frente e um pouco de cima e da esquerda, com cor própria por parte (camisa clara, paletó escuro, gravata quase preta, aros dos óculos acesos). Dentro da figura, todo glifo fica aceso na proporção da luz e mais forte onde passa um rastro; as partes mais iluminadas ganham realce quase branco. Por baixo dos glifos, um brilho suave acompanha a luz da figura, para o rosto ter corpo (só com os traços finos dos glifos ele perde contraste). Fora da figura, só a chuva de fundo, fraca.
 - Os glifos são katakana de meia largura (parte deles espelhada, como no filme), dígitos e alguns símbolos. Cada célula troca de glifo em ritmo próprio; algumas trocam rápido.
 - Brilho difuso ("bloom"): a imagem do quadro é somada por cima de si mesma, reduzida e ampliada.
 - Cores em verde Matrix sobre fundo preto.
@@ -38,7 +39,7 @@ Dar ao Jarbas um rosto visível e vivo: uma chuva de código no estilo do filme 
 |---|---|
 | `idle` | Chuva na velocidade normal; o brilho geral pulsa devagar. Boca fechada (uma linha de sombra). |
 | `thinking` | Chuva acelera até 1,8 vez e uma onda de brilho percorre as colunas. Boca fechada. |
-| `speaking` | A sombra da boca fica mais alta e mais larga conforme a amplitude (boca abrindo); o resto segue `idle`. |
+| `speaking` | A sombra da boca (que segue a curva do meio sorriso) fica mais alta e mais larga conforme a amplitude; o resto segue `idle`. |
 
 - A transição entre estados dura 300 ms e não corta bruscamente; a aceleração da chuva não faz as colunas saltarem.
 - Estado desconhecido não é aceito: o componente mantém o último estado válido e registra o erro sem travar.
@@ -77,7 +78,7 @@ Dar ao Jarbas um rosto visível e vivo: uma chuva de código no estilo do filme 
 
 - **Modo normal:** grade de **128 x 56** glifos (células de 5 x 8 pixels, imagem interna de 640 x 448) e **60 quadros por segundo** alvo.
 - **Modo leve (`low_power = true`):** grade de **80 x 32** glifos (células de 8 x 14, mesma imagem interna) e **30 quadros por segundo** alvo.
-- O desenho usa `QQuickPaintedItem` com `QPainter`, mas os glifos são compostos com **numpy**: um atlas de máscaras (cada glifo desenhado 4 vezes maior e reduzido, para ficar nítido) é indexado pela grade, tingido pelo brilho de cada célula em aritmética inteira e entregue como uma `QImage` só. Depois, três `drawImage` por quadro (a imagem e duas camadas de brilho difuso). Em ponto flutuante a composição levava ~10 ms; em inteiros, ~3 ms. `drawPixmapFragments` foi descartado porque a ligação do PySide6 aceita um fragmento só. Medido: cerca de 7 ms por quadro nos dois modos, a 456 x 280, em CPU de teste.
+- O desenho usa `QQuickPaintedItem` com `QPainter`, mas os glifos são compostos com **numpy**: um atlas de máscaras (cada glifo desenhado 4 vezes maior e reduzido, para ficar nítido) é indexado pela grade, tingido pelo brilho de cada célula em aritmética inteira e entregue como uma `QImage` só. Depois, quatro `drawImage` por quadro (o brilho da figura, os glifos e duas camadas de brilho difuso). Em ponto flutuante a composição levava ~10 ms; em inteiros, ~3 ms. `drawPixmapFragments` foi descartado porque a ligação do PySide6 aceita um fragmento só. Medido: cerca de 8 ms por quadro nos dois modos, a 456 x 280, em CPU de teste.
 - `numpy` é dependência direta (já vinha com o `faster-whisper`).
 - Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e amplitude por propriedade.
 - A chuva está sempre em movimento, então o rosto redesenha a cada quadro enquanto está visível; escondido, o relógio de quadros para.

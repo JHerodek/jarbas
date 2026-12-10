@@ -141,7 +141,10 @@ class NeuralFaceItem(QQuickPaintedItem):
         self._thinking_weight = 0.0
         self._speaking_weight = 0.0
         self._atlases: dict[bool, np.ndarray] = {}
-        self._pixels: np.ndarray | None = None  # mantém viva a memória da última imagem
+        # Mantêm viva a memória das imagens do último quadro (a QImage não copia os dados).
+        self._pixels: np.ndarray | None = None
+        self._backing: np.ndarray | None = None
+        self._glow_image = QImage()
         self.setAntialiasing(True)
 
     # --- propriedades ----------------------------------------------------
@@ -236,10 +239,21 @@ class NeuralFaceItem(QQuickPaintedItem):
         if self._thinking_weight > 0.0:
             ripple = np.array([thinking_wave(float(x), self._time) for x in xs], dtype=np.float32)
             wave = wave * (1.0 + 0.5 * self._thinking_weight * ripple)
-        green, white = frame(figure, self._rain_clock, mouth_open=self.mouth_gap(), wave=wave)
+        green, white, glow = frame(figure, self._rain_clock, mouth_open=self.mouth_gap(), wave=wave)
         pixels = compose(self._atlas(), glyph_indices(figure, self._rain_clock), green, white)
+        backing = np.ascontiguousarray(
+            np.round(glow[:, :, None] * np.array(GREEN_RGB) * (255 / 256)).astype(np.uint8)
+        )
         self._pixels = pixels
+        self._backing = backing
         height, width, _ = pixels.shape
+        self._glow_image = QImage(
+            backing.data,
+            backing.shape[1],
+            backing.shape[0],
+            backing.shape[1] * 3,
+            QImage.Format.Format_RGB888,
+        )
         return QImage(pixels.data, width, height, width * 3, QImage.Format.Format_RGB888)
 
     def paint(self, painter: QPainter) -> None:
@@ -250,9 +264,12 @@ class NeuralFaceItem(QQuickPaintedItem):
         target = QRectF(x, y, w, h)
         image = self.frame_image()
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        # Brilho próprio da figura (uma célula por pixel, ampliado suave) e os glifos por cima.
+        painter.fillRect(target, QColor(0, 0, 0))
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
+        painter.drawImage(target, self._glow_image)
         painter.drawImage(target, image)
         # Brilho difuso: a imagem reduzida e ampliada de volta, somada por cima.
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
         for factor, opacity in BLOOM:
             small = image.scaled(
                 max(1, image.width() // factor),

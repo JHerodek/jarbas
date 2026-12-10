@@ -19,6 +19,7 @@ from jarbas.ui.face.matrix import (
     build_figure,
     eye_boxes,
     frame,
+    glasses_ring_box,
     glyph_indices,
     mean_light,
     rain,
@@ -72,6 +73,22 @@ def test_eyes_are_in_shadow() -> None:
 
     for box in eye_boxes():
         assert mean_light(figure, 0.0, box) < forehead * 0.5
+
+
+def test_round_glasses_frames_are_brighter_than_the_eyes() -> None:
+    figure = build_figure()
+
+    for side, eye in zip((-1, 1), eye_boxes(), strict=True):
+        assert mean_light(figure, 0.0, glasses_ring_box(side)) > 2 * mean_light(figure, 0.0, eye)
+
+
+def test_shirt_is_bright_and_tie_is_dark() -> None:
+    figure = build_figure()
+
+    shirt = mean_light(figure, 0.0, (0.47, 0.88, 0.49, 0.95))
+    tie = mean_light(figure, 0.0, (0.497, 0.88, 0.503, 0.95))
+
+    assert shirt > 3 * tie
 
 
 def test_rain_falls_leaving_a_fading_trail() -> None:
