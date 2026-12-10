@@ -1,4 +1,5 @@
 import ast
+import time
 from pathlib import Path
 
 import pytest
@@ -103,11 +104,21 @@ def test_saida_do_terminal_nao_chega_ao_motor() -> None:
     assert "jarbas.voice" not in modulo
 
 
+def _espera_saida(widget: TerminalWidget, trecho: str, limite: float = 10.0) -> None:
+    """Espera a saída do PowerShell chegar antes de fechar, senão o texto pode se perder."""
+    fim = time.monotonic() + limite
+    while time.monotonic() < fim:
+        if any(trecho in linha for linha in widget.lines):
+            return
+        time.sleep(0.1)
+
+
 @pytest.mark.windows
 def test_powershell_real_recebe_e_devolve_texto(tmp_path: Path) -> None:
     widget = TerminalWidget([tmp_path])
     widget.open()
     widget.send("Write-Output 'ola-jarbas'")
+    _espera_saida(widget, "ola-jarbas")
     widget.send("exit")
     widget.close()
 
@@ -131,6 +142,7 @@ def test_saida_com_acentos_chega_intacta(tmp_path: Path) -> None:
     widget = TerminalWidget([tmp_path])
     widget.open()
     widget.send('Write-Output "ação"')
+    _espera_saida(widget, "ação")
     widget.send("exit")
     widget.close()
 
