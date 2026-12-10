@@ -92,42 +92,42 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 
 ### F1 — Fundação
 
-- [ ] **F1-T01** — Criar o projeto Python com uv · P0 · [PREENCHER] · deps: —
+- [x] **F1-T01** — Criar o projeto Python com uv · P0 · [PREENCHER] · deps: —
   - Arquivos: `pyproject.toml`, `uv.lock`, `src/jarbas/__init__.py`, `src/jarbas/__main__.py`, `tests/test_smoke.py`.
   - Fazer: layout `src/`, Python `>=3.12`, entry point `jarbas = "jarbas.__main__:main"` com `--version`; dependências de dev: pytest, pytest-qt, ruff, mypy; configurar Ruff (lint + format), mypy (strict em `src/`) e pytest (marcadores `windows` e `model`) no `pyproject.toml`.
   - Aceite: `uv run jarbas --version` imprime a versão; verificação padrão passa.
-- [ ] **F1-T02** — Criar a base de specs · P0 · [PREENCHER] · deps: —
+- [x] **F1-T02** — Criar a base de specs · P0 · [PREENCHER] · deps: —
   - Arquivos: `specs/constitution.md`, `specs/context.md`, `specs/glossary.md`, `tests/test_specs.py`.
   - Fazer: `constitution.md` com as regras invioláveis do `CLAUDE.md`; `context.md` com persona, idioma e tom; `glossary.md` com termos (motor, ferramenta, lista fechada, observação, automação).
   - **Pergunta (F1-T02):** qual persona o Jarbas deve ter? Opções: "Mordomo formal em pt-BR, respostas de 1 a 3 frases (Recomendado: é a persona do vídeo de referência e mantém respostas curtas e baratas)"; "Assistente informal e bem-humorado"; "Técnico e direto, sem personalidade".
   - Aceite: `uv run pytest tests/test_specs.py` confere que os três arquivos existem e não estão vazios.
-- [ ] **F1-T03** — Configuração do usuário e diretório de dados · P0 · [PREENCHER] · deps: F1-T01
+- [x] **F1-T03** — Configuração do usuário e diretório de dados · P0 · [PREENCHER] · deps: F1-T01
   - Arquivos: `src/jarbas/config.py`, `tests/test_config.py`.
   - Fazer: diretório de dados via `platformdirs` (`user_data_dir("Jarbas", appauthor=False)`), arquivo `config.toml` (ler com `tomllib`, gravar com `tomli-w`) com: `engine` (`claude` | `gemini` | `auto`, padrão `auto`), `allowed_folders` (lista, padrão vazia), `low_power` (bool). O caminho de dados pode ser injetado para testes.
   - Aceite: testes com `tmp_path` cobrem criação do padrão, leitura e gravação.
-- [ ] **F1-T04** — Interface comum de motores e motor falso · P0 · [PREENCHER] · deps: F1-T01
+- [x] **F1-T04** — Interface comum de motores e motor falso · P0 · [PREENCHER] · deps: F1-T01
   - Arquivos: `src/jarbas/engines/base.py`, `src/jarbas/engines/fake.py`, `tests/engines/test_base.py`.
   - Fazer: `Engine` (Protocol) com `async def reply(messages, tools) -> AsyncIterator[EngineEvent]` (texto parcial, chamada de ferramenta, fim); exceções `EngineQuotaExceeded` e `EngineUnavailable`; `FakeEngine` configurável para respostas e erros.
   - Aceite: testes do `FakeEngine` respondendo e levantando `EngineQuotaExceeded`.
-- [ ] **F1-T05** — `ClaudeEngine` com o Claude Agent SDK · P0 · [PREENCHER] · deps: F1-T03, F1-T04
+- [x] **F1-T05** — `ClaudeEngine` com o Claude Agent SDK · P0 · [PREENCHER] · deps: F1-T03, F1-T04
   - Arquivos: `src/jarbas/engines/claude.py`, `tests/engines/test_claude.py`.
   - Fazer: implementar `Engine` com o pacote `claude-agent-sdk`; converter erros de limite/cota do SDK em `EngineQuotaExceeded`; persona lida de `specs/context.md` como system prompt.
   - **Pergunta (F1-T05):** como o Agent SDK se autentica? Opções: "Chave de API em `ANTHROPIC_API_KEY` (Recomendado: forma documentada para apps com o SDK; cobrança por uso separada da assinatura)"; "Login da assinatura do Claude Code (sem custo extra; confira antes se os termos da Anthropic permitem esse uso)".
   - Aceite: testes com o SDK simulado (mock) cobrem resposta em streaming e conversão do erro de limite. Sem chamada real.
-- [ ] **F1-T06** — Janela principal com chat de texto · P0 · [PREENCHER] · deps: F1-T03, F1-T04
+- [x] **F1-T06** — Janela principal com chat de texto · P0 · [PREENCHER] · deps: F1-T03, F1-T04
   - Arquivos: `src/jarbas/app.py`, `src/jarbas/ui/main_window.py`, `src/jarbas/ui/qml/Main.qml`, `tests/ui/test_chat.py`.
   - Fazer: janela PySide6 com histórico de mensagens, campo de texto e botão enviar; resposta em streaming do motor sem bloquear a interface; `uv run jarbas` abre a janela usando o motor configurado.
   - **Pergunta (F1-T06):** como integrar asyncio ao Qt? Opções: "`PySide6.QtAsyncio` (Recomendado: oficial do PySide6, sem dependência extra)"; "`qasync` (biblioteca externa madura e muito usada)".
   - Aceite: teste pytest-qt (offscreen) digita uma mensagem, envia e vê a resposta do `FakeEngine` no histórico.
-- [ ] **F1-T07** — SQLite com migrações reversíveis e histórico do chat · P1 · [PREENCHER] · deps: F1-T03
+- [x] **F1-T07** — SQLite com migrações reversíveis e histórico do chat · P1 · [PREENCHER] · deps: F1-T03
   - Arquivos: `src/jarbas/storage/db.py`, `src/jarbas/storage/migrations/0001_init.py`, `tests/storage/test_migrations.py`.
   - Fazer: executor de migrações numeradas com `up` e `down` e tabela de versão; migração 0001 com `conversations` e `messages`; histórico do chat salvo no banco do diretório de dados.
   - Aceite: teste aplica e desfaz todas as migrações num banco em `tmp_path`; mensagem enviada aparece no banco.
-- [ ] **F1-T08** — Empacotamento com PyInstaller · P1 · [PREENCHER] · deps: F1-T06
+- [x] **F1-T08** — Empacotamento com PyInstaller · P1 · [PREENCHER] · deps: F1-T06
   - Arquivos: `jarbas.spec`, `tests/test_build.py` (marcado `windows`).
   - Fazer: spec do PyInstaller incluindo QML e assets; sem segredos embutidos.
   - Aceite (Windows): `uv run pyinstaller jarbas.spec --noconfirm` gera `dist/jarbas/jarbas.exe`, e `dist/jarbas/jarbas.exe --version` imprime a versão.
-- [ ] **F1-T09** — Opção de iniciar com o Windows · P2 · [PREENCHER] · deps: F1-T08
+- [x] **F1-T09** — Opção de iniciar com o Windows · P2 · [PREENCHER] · deps: F1-T08
   - Arquivos: `src/jarbas/startup.py`, `tests/test_startup.py`.
   - Fazer: opção nas configurações, desligada por padrão, que cria/remove um atalho na pasta Inicializar do usuário (sem registro do Windows). A pasta é injetável para teste.
   - Aceite: teste com pasta em `tmp_path` cria e remove o atalho.
@@ -339,6 +339,9 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | setup | Mapeamento de ações | Fontes: histórico do Jarbas, apps e janelas, arquivos e pastas, navegador; coleta só quando o usuário liga; eventos só locais, ao motor só resumo |
 | 2026-12-10 | setup | Banco na limpeza | Só migração reversível no PR |
 | 2026-12-10 | setup | Caminhos sensíveis | Acesso aberto durante o desenvolvimento; bloqueio só na última tarefa (FV-T07) |
+| 2026-12-10 | F1-T02 | Persona do Jarbas | Mordomo formal em pt-BR, com humor e piadas discretas (resposta livre do usuário; respostas curtas de 1 a 3 frases por padrão, em `specs/context.md`) |
+| 2026-12-10 | F1-T05 | Autenticação do Claude Agent SDK | Login da assinatura do Claude Code, via SDK, sem `ANTHROPIC_API_KEY` (resposta livre do usuário: "rode em background o Claude Code via prompt e use o login de assinatura"). Risco: a página legal da Anthropic indica API key para produtos distribuídos com o SDK; conferir antes de distribuir o .exe |
+| 2026-12-10 | F1-T06 | Integração asyncio + Qt | `qasync` (resposta livre do usuário: "qasync"); PySide6 passa a ser dependência de execução |
 
 ## 8. Estratégia de testes
 
