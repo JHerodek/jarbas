@@ -11,10 +11,30 @@ ApplicationWindow {
     title: "Jarbas"
     color: "#0b0f14"
 
+    onActiveChanged: {
+        // Se a janela perde o foco, a tecla pode ser solta sem avisar: encerra a gravação.
+        if (!active) voice.stopListening()
+    }
+
     ColumnLayout {
+        id: layout
         anchors.fill: parent
         anchors.margins: 12
         spacing: 8
+        // Push-to-talk: segurar F4 grava, soltar encerra (o botão "Falar" faz o mesmo).
+        focus: true
+        Keys.onPressed: function (event) {
+            if (event.key === Qt.Key_F4 && !event.isAutoRepeat) {
+                voice.startListening()
+                event.accepted = true
+            }
+        }
+        Keys.onReleased: function (event) {
+            if (event.key === Qt.Key_F4 && !event.isAutoRepeat) {
+                voice.stopListening()
+                event.accepted = true
+            }
+        }
 
         NeuralFace {
             id: face
@@ -91,6 +111,15 @@ ApplicationWindow {
             }
 
             Button {
+                id: talkButton
+                objectName: "talkButton"
+                text: voice.listening ? "Ouvindo…" : "Falar"
+                enabled: !chat.busy
+                onPressed: voice.startListening()
+                onReleased: voice.stopListening()
+            }
+
+            Button {
                 id: sendButton
                 objectName: "sendButton"
                 text: "Enviar"
@@ -100,6 +129,15 @@ ApplicationWindow {
                     input.text = ""
                 }
             }
+        }
+
+        Label {
+            objectName: "voiceError"
+            Layout.fillWidth: true
+            visible: voice.error.length > 0
+            text: voice.error
+            color: "#f0b400"
+            wrapMode: Text.WordWrap
         }
     }
 
