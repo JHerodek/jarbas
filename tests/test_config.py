@@ -76,3 +76,42 @@ def test_invalid_values_are_rejected(tmp_path: Path, content: str) -> None:
 
     with pytest.raises(ConfigError):
         ConfigStore(tmp_path).load()
+
+
+def test_gemma_is_an_accepted_engine(tmp_path: Path) -> None:
+    (tmp_path / "config.toml").write_text('engine = "gemma"\n', encoding="utf-8")
+
+    assert ConfigStore(tmp_path).load().engine == "gemma"
+
+
+def test_gemma_defaults_are_local_and_standard(tmp_path: Path) -> None:
+    config = ConfigStore(tmp_path).load()
+
+    assert config.gemma_model == "gemma4:e4b"
+    assert config.ollama_url == "http://localhost:11434"
+
+
+def test_gemma_settings_round_trip(tmp_path: Path) -> None:
+    store = ConfigStore(tmp_path)
+    store.save(Config(engine="gemma", gemma_model="gemma4:e2b", ollama_url="http://127.0.0.1:9000"))
+
+    loaded = store.load()
+
+    assert loaded.gemma_model == "gemma4:e2b"
+    assert loaded.ollama_url == "http://127.0.0.1:9000"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        'ollama_url = "http://192.168.0.10:11434"\n',
+        'ollama_url = "https://ollama.example.com"\n',
+        'ollama_url = "ftp://localhost:11434"\n',
+        "gemma_model = 4\n",
+    ],
+)
+def test_remote_or_invalid_gemma_settings_are_rejected(tmp_path: Path, content: str) -> None:
+    (tmp_path / "config.toml").write_text(content, encoding="utf-8")
+
+    with pytest.raises(ConfigError):
+        ConfigStore(tmp_path).load()

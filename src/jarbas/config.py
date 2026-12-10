@@ -9,6 +9,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, cast
+from urllib.parse import urlsplit
 
 import platformdirs
 import tomli_w
@@ -16,12 +17,26 @@ import tomli_w
 APP_NAME = "Jarbas"
 CONFIG_FILENAME = "config.toml"
 
-Engine = Literal["claude", "gemini", "auto"]
-ENGINES: tuple[Engine, ...] = ("claude", "gemini", "auto")
+Engine = Literal["claude", "gemini", "gemma", "auto"]
+ENGINES: tuple[Engine, ...] = ("claude", "gemini", "gemma", "auto")
+# Ollama roda no próprio PC: o Jarbas só aceita endereço local, para os dados não saírem da máquina.
+DEFAULT_OLLAMA_URL = "http://localhost:11434"
+DEFAULT_GEMMA_MODEL = "gemma4:e4b"
+_LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 
 class ConfigError(ValueError):
     """Configuração inválida no arquivo do usuário."""
+
+
+def validate_ollama_url(url: str) -> str:
+    """Aceita só `http(s)://localhost` ou `127.0.0.1`; qualquer outro endereço é rejeitado."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or parts.hostname not in _LOCAL_HOSTS:
+        raise ConfigError(
+            "ollama_url deve apontar para localhost ou 127.0.0.1; endereço remoto não é aceito"
+        )
+    return url
 
 
 def default_data_dir() -> Path:
@@ -37,6 +52,9 @@ class Config:
     start_with_windows: bool = False
     # Id do modelo do Gemini: não é segredo, e não há padrão no código (defina nas configurações).
     gemini_model: str = ""
+    # Modelo local do Gemma (tag do Ollama) e endereço do Ollama, que deve ser local.
+    gemma_model: str = DEFAULT_GEMMA_MODEL
+    ollama_url: str = DEFAULT_OLLAMA_URL
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -45,6 +63,8 @@ class Config:
             "low_power": self.low_power,
             "start_with_windows": self.start_with_windows,
             "gemini_model": self.gemini_model,
+            "gemma_model": self.gemma_model,
+            "ollama_url": self.ollama_url,
         }
 
     @classmethod
@@ -69,12 +89,23 @@ class Config:
         if not isinstance(gemini_model, str):
             raise ConfigError("gemini_model deve ser um texto")
 
+        gemma_model = data.get("gemma_model", DEFAULT_GEMMA_MODEL)
+        if not isinstance(gemma_model, str):
+            raise ConfigError("gemma_model deve ser um texto")
+
+        ollama_url = data.get("ollama_url", DEFAULT_OLLAMA_URL)
+        if not isinstance(ollama_url, str):
+            raise ConfigError("ollama_url deve ser um texto")
+        validate_ollama_url(ollama_url)
+
         return cls(
             engine=cast(Engine, engine),
             allowed_folders=list(folders),
             low_power=low_power,
             start_with_windows=start_with_windows,
             gemini_model=gemini_model,
+            gemma_model=gemma_model,
+            ollama_url=ollama_url,
         )
 
 
