@@ -26,6 +26,7 @@ class ChatController(QObject):
     faceStateChanged = Signal()
     engineChanged = Signal()
     noticeChanged = Signal()
+    confirmChanged = Signal()
 
     def __init__(
         self,
@@ -46,6 +47,8 @@ class ChatController(QObject):
         self._busy = False
         self._engine_label = ""
         self._notice = ""
+        self._confirm_text = ""
+        self._confirm_future: asyncio.Future[bool] | None = None
         self.last_task: asyncio.Task[None] | None = None
         self._refresh_engine_label()
 
@@ -76,6 +79,33 @@ class ChatController(QObject):
     def notice(self) -> str:
         """Aviso da última resposta, por exemplo quando houve troca de motor."""
         return self._notice
+
+    @Property(str, notify=confirmChanged)
+    def pendingConfirm(self) -> str:
+        """Pedido de confirmação em aberto (vazio quando não há nenhum)."""
+        return self._confirm_text
+
+    async def request_confirmation(self, tool_name: str, tool_input: dict[str, Any]) -> bool:
+        """Pergunta na tela se o usuário autoriza uma ação. Sem resposta, vale 'não'."""
+        if self._confirm_future is not None:
+            return False  # só um pedido por vez
+        loop = asyncio.get_running_loop()
+        self._confirm_future = loop.create_future()
+        detail = str(tool_input.get("command") or tool_input.get("file_path") or "")
+        self._confirm_text = f"O Claude quer usar {tool_name}: {detail[:200]}"
+        self.confirmChanged.emit()
+        try:
+            return await self._confirm_future
+        finally:
+            self._confirm_future = None
+            self._confirm_text = ""
+            self.confirmChanged.emit()
+
+    @Slot(bool)
+    def answerConfirmation(self, allowed: bool) -> None:
+        """Resposta do usuário ao diálogo de confirmação."""
+        if self._confirm_future is not None and not self._confirm_future.done():
+            self._confirm_future.set_result(allowed)
 
     @Property(str, constant=True)
     def engineMode(self) -> str:

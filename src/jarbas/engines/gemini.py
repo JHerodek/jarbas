@@ -44,15 +44,18 @@ class GeminiEngine:
         registry: ToolRegistry,
         model: str = DEFAULT_MODEL,
         client: genai.Client | None = None,
+        api_key: str | None = None,
     ) -> None:
         self.system_prompt = system_prompt
         self.registry = registry
         self.model = model
         self._client = client
+        # A chave é lida na construção: o app a tira do ambiente antes de o Bash do Claude existir.
+        self._api_key = api_key
 
     def _get_client(self) -> genai.Client:
         if self._client is None:
-            api_key = os.environ.get(GEMINI_API_KEY_ENV)
+            api_key = self._api_key or os.environ.get(GEMINI_API_KEY_ENV)
             if not api_key:
                 raise EngineUnavailable(f"{GEMINI_API_KEY_ENV} não definida no ambiente")
             self._client = genai.Client(api_key=api_key)

@@ -96,4 +96,37 @@ ApplicationWindow {
             }
         }
     }
+
+    Popup {
+        id: confirmPopup
+        objectName: "confirmPopup"
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        closePolicy: Popup.NoAutoClose
+        visible: chat.pendingConfirm.length > 0
+        padding: 16
+
+        ColumnLayout {
+            spacing: 12
+            Label {
+                objectName: "confirmText"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: chat.pendingConfirm + "\n\nPermitir?"
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Button {
+                    objectName: "denyButton"
+                    text: "Recusar"
+                    onClicked: chat.answerConfirmation(false)
+                }
+                Button {
+                    objectName: "allowButton"
+                    text: "Permitir"
+                    onClicked: chat.answerConfirmation(true)
+                }
+            }
+        }
+    }
 }

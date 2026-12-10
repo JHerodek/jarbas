@@ -73,6 +73,12 @@ def _sdk_tool(registry: ToolRegistry, spec: ToolSpec) -> SdkMcpTool[Any]:
             result = registry.call(spec.name, args)
         except ToolError as exc:
             return {"content": [{"type": "text", "text": str(exc)}], "is_error": True}
+        except Exception:
+            # Mensagem fixa: a exceção original pode trazer caminhos fora das pastas permitidas.
+            return {
+                "content": [{"type": "text", "text": f"erro ao executar {spec.name}"}],
+                "is_error": True,
+            }
         return {"content": [{"type": "text", "text": str(result)}]}
 
     return handler
