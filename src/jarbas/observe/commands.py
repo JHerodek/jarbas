@@ -27,6 +27,25 @@ _STOP = re.compile(
 _PREFIX = re.compile(r"^jarbas[,]?\s+", re.IGNORECASE)
 
 
+class AutomationRequest(Enum):
+    SUGGEST = "suggest"
+    CREATE = "create"
+
+
+_SUGGEST = re.compile(r"o que (d[aá]|posso|pode) (pra |para )?automatizar", re.IGNORECASE)
+_CREATE = re.compile(r"cria(r)? (uma |a )?automa[cç][aã]o( sugerida)?", re.IGNORECASE)
+
+
+def parse_automation_request(text: str) -> AutomationRequest | None:
+    """Pedido de sugestão ("o que dá para automatizar?") ou de rascunho, ou None."""
+    cleaned = _PREFIX.sub("", text.strip()).rstrip(" .!?")
+    if _SUGGEST.fullmatch(cleaned):
+        return AutomationRequest.SUGGEST
+    if _CREATE.fullmatch(cleaned):
+        return AutomationRequest.CREATE
+    return None
+
+
 def parse_observe_command(text: str) -> ObserveCommand | None:
     """Frase inteira que liga ou desliga a observação, ou None para qualquer outra coisa."""
     cleaned = _PREFIX.sub("", text.strip()).rstrip(" .!?")

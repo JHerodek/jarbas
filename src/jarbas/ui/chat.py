@@ -5,7 +5,7 @@ as mensagens pela propriedade `messages` e atualiza a cada pedaço de texto.
 """
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -63,7 +63,7 @@ class ChatController(QObject):
         low_power: bool = False,
         on_mode_changed: Callable[[str], None] | None = None,
         voice: VoiceServices | None = None,
-        observe: Callable[[str], str | None] | None = None,
+        observe: Callable[[str], Awaitable[str | None]] | None = None,
     ) -> None:
         super().__init__(parent)
         self._low_power = low_power
@@ -266,7 +266,11 @@ class ChatController(QObject):
             return
 
         if self._observe is not None:
-            answer = self._observe(text)
+            self._set_busy(True)
+            try:
+                answer = await self._observe(text)
+            finally:
+                self._set_busy(False)
             if answer is not None:
                 self._append("user", text)
                 self._save("user", text)

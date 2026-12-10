@@ -346,7 +346,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `src/jarbas/observe/aggregate.py`, `tests/observe/test_aggregate.py`.
   - Fazer: encontrar sequências repetidas, horários recorrentes e frequência por app/pasta/domínio; gerar resumo agregado.
   - Aceite: teste com eventos sintéticos confere os padrões e que o resumo não contém títulos de janela, caminhos completos nem URLs completas.
-- [ ] **F7-T08** — Sugestões de automação sob pedido · P0 · [PREENCHER] · deps: F7-T07, F6-T05, F3-T06
+- [x] **F7-T08** — Sugestões de automação sob pedido · P0 · [PREENCHER] · deps: F7-T07, F6-T05, F3-T06
   - Arquivos: `src/jarbas/observe/suggest.py`, `src/jarbas/ui/`, `tests/observe/test_suggest.py`.
   - Fazer: "Jarbas, o que dá para automatizar?" envia só o resumo ao motor ativo e mostra as sugestões; "criar automação" gera um rascunho em F6, desativado até o usuário confirmar.
   - Aceite: teste com `FakeEngine` confere que só o resumo foi enviado e que o rascunho nasce desativado.
