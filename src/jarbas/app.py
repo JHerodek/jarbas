@@ -3,7 +3,9 @@
 import asyncio
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import qasync
 from PySide6.QtCore import QUrl
@@ -21,7 +23,9 @@ from jarbas.storage.settings_repository import GEMINI_API_KEY, SettingsRepositor
 from jarbas.tools.basic import build_basic_tools
 from jarbas.tools.files import build_file_tools
 from jarbas.tools.registry import ToolRegistry
+from jarbas.tools.widgets import build_widget_tools
 from jarbas.ui.chat import ChatController, VoiceServices
+from jarbas.ui.dispatch import UiDispatcher
 from jarbas.ui.settings import SettingsController
 from jarbas.ui.voice_settings import PREVIEW_TEXT, VoiceSettingsController
 from jarbas.voice.capture import VoiceCapture
@@ -33,6 +37,8 @@ from jarbas.voice.wake_word import (
     WakeWordListener,
     vosk_recognizer_factory,
 )
+from jarbas.widgets.assembly import build_widget_panel
+from jarbas.widgets.panel import WidgetPanel
 
 DATABASE_FILENAME = "jarbas.sqlite3"
 
@@ -55,19 +61,39 @@ def load_persona(path: Path = CONTEXT_FILE) -> str:
     return text or DEFAULT_PERSONA
 
 
-def build_registry(config: Config) -> ToolRegistry:
-    """Registro de ferramentas do Jarbas: arquivos só nas pastas permitidas da configuração."""
+def build_registry(
+    config: Config,
+    panel: WidgetPanel | None = None,
+    run_on_ui: Callable[..., Any] | None = None,
+) -> ToolRegistry:
+    """Registro de ferramentas do Jarbas: arquivos só nas pastas permitidas da configuração.
+
+    Com `panel`, inclui as ferramentas de painel (voz e motores usam o mesmo registro).
+    """
     registry = build_basic_tools(ToolRegistry())
-    return build_file_tools(registry, _folders(config))
+    registry = build_file_tools(registry, _folders(config))
+    if panel is not None:
+        registry = build_widget_tools(registry, panel, run_on_ui or _direct_call)
+    return registry
 
 
-def build_engine(config: Config, persona: str, gemini_key: str | None) -> EngineRouter:
+def _direct_call(fn: Callable[..., Any], *args: Any) -> Any:
+    return fn(*args)
+
+
+def build_engine(
+    config: Config,
+    persona: str,
+    gemini_key: str | None,
+    registry: ToolRegistry | None = None,
+) -> EngineRouter:
     """Roteador Claude → Gemini → Gemma (local), conforme o modo da configuração.
 
     A chave do Gemini sai do ambiente do processo: o Bash do Claude herda o ambiente e não
     deve enxergá-la. O Gemini recebe a chave guardada aqui.
     """
-    registry = build_registry(config)
+    if registry is None:
+        registry = build_registry(config)
     return EngineRouter(
         primary=ClaudeEngine(system_prompt=persona, registry=registry, folders=_folders(config)),
         fallback=GeminiEngine(
@@ -121,14 +147,18 @@ def run() -> int:
     env_key = os.environ.pop(GEMINI_API_KEY_ENV, None)
     settings = SettingsRepository(conn)
     gemini_key = settings.get(GEMINI_API_KEY) or env_key
-    engine = build_engine(config, load_persona(), gemini_key)
     # Modelos de voz ficam na pasta de dados do usuário, fora do repositório.
     models_dir = store.data_dir / "models"
     selector = VoiceSelector(models_dir, config.tts_voice)
     speaker = Speaker(selector)
+    # Um só painel e um só registro: voz e os três motores usam as mesmas ferramentas.
+    dispatcher = UiDispatcher()
+    panel = build_widget_panel(_folders(config), conn, speaker)
+    registry = build_registry(config, panel, dispatcher.call)
+    engine = build_engine(config, load_persona(), gemini_key, registry)
     voice_services = VoiceServices(
         transcriber=WhisperTranscriber(models_dir),
-        router=VoiceRouter(build_registry(config)),
+        router=VoiceRouter(registry),
         speaker=speaker,
     )
     controller = ChatController(

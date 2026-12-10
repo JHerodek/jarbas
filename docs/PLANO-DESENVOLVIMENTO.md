@@ -264,7 +264,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 
 Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao fechar F5-T08): até F5-T08 os widgets têm só a lógica testada, sem tela e sem ligação no app.
 
-- [ ] **F5-T09** — Ligar o painel e os widgets no app · P0 · [PREENCHER] · deps: F5-T08, F4-T06
+- [x] **F5-T09** — Ligar o painel e os widgets no app · P0 · [PREENCHER] · deps: F5-T08, F4-T06
   - Arquivos: `src/jarbas/app.py`, `src/jarbas/voice/commands.py`, `src/jarbas/tools/widgets.py`, `src/jarbas/widgets/pomodoro.py`, `tests/test_app_widgets.py`.
   - Fazer: `app.py` cria um único `WidgetPanel` com o banco do usuário e o passa a `build_registry`, que chama `build_widget_tools` (o mesmo registro serve à voz e aos três motores); o `announce` do pomodoro chama o `Speaker` existente, fora da thread da interface; as ferramentas de `UI_TOOLS`, quando chamadas fora da thread da interface (motor rodando em outra thread ou em `asyncio.to_thread`), passam para a thread da interface por sinal Qt ou `QMetaObject.invokeMethod` com conexão em fila, e o resultado volta a quem chamou.
   - Aceite: teste pytest-qt com o app montado (motor, voz e banco simulados, banco em `tmp_path`) confere que "abre o pomodoro" e "feche todos os widgets" mudam o painel; teste chama `open_widget` de uma thread de trabalho e confere que o painel só é alterado na thread da interface; teste confere que o fim de uma etapa do pomodoro gera uma fala no `Speaker` simulado (AC002 da spec do pomodoro).
