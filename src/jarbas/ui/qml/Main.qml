@@ -22,6 +22,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: 200
             faceState: chat.faceState
+            lowPower: chat.faceLowPower
         }
 
         ListView {

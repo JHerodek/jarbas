@@ -89,6 +89,7 @@ def run() -> int:
     controller = ChatController(
         build_engine(config.engine, load_persona()),
         ChatRepository(conn),
+        face_low_power=config.low_power,
     )
     qml = QQmlApplicationEngine()
     qml.rootContext().setContextProperty("chat", controller)

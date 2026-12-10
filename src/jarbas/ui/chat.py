@@ -25,9 +25,11 @@ class ChatController(QObject):
         engine: Engine,
         repository: ChatRepository | None = None,
         parent: QObject | None = None,
+        face_low_power: bool = False,
     ) -> None:
         super().__init__(parent)
         self._engine = engine
+        self._face_low_power = face_low_power
         self._repository = repository
         self._conversation_id: int | None = None
         self._messages: list[dict[str, Any]] = []
@@ -42,6 +44,11 @@ class ChatController(QObject):
     @Property(bool, notify=busyChanged)
     def busy(self) -> bool:
         return self._busy
+
+    @Property(bool, constant=True)
+    def faceLowPower(self) -> bool:
+        """Modo leve do rosto, vindo de `low_power` na configuração."""
+        return self._face_low_power
 
     @Property(str, notify=faceStateChanged)
     def faceState(self) -> str:

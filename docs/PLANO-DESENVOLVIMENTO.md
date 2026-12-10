@@ -151,7 +151,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/ui/main_window.py`, `tests/ui/test_face_chat.py`.
   - Fazer: enviar mensagem → `thinking`; resposta chegando → `speaking`; fim → `idle`.
   - Aceite: teste pytest-qt com `FakeEngine` verifica a sequência de estados.
-- [ ] **F2-T05** — Modo leve para PC intermediário · P2 · [PREENCHER] · deps: F2-T03
+- [x] **F2-T05** — Modo leve para PC intermediário · P2 · [PREENCHER] · deps: F2-T03
   - Arquivos: `src/jarbas/ui/face/`, `tests/ui/test_face_low_power.py`.
   - Fazer: `low_power` da configuração reduz nós e taxa de quadros conforme a spec.
   - Aceite: teste confere menos nós com `low_power = true`.
