@@ -63,9 +63,12 @@ class ChatController(QObject):
         low_power: bool = False,
         on_mode_changed: Callable[[str], None] | None = None,
         voice: VoiceServices | None = None,
+        observe: Callable[[str], str | None] | None = None,
     ) -> None:
         super().__init__(parent)
         self._low_power = low_power
+        # Comandos da observação (texto e voz) são respondidos aqui, sem motor.
+        self._observe = observe
         self._voice = voice
         self._voice_active = False
         self.last_voice_task: asyncio.Task[None] | None = None
@@ -261,6 +264,15 @@ class ChatController(QObject):
         text = text.strip()
         if not text or self._busy:
             return
+
+        if self._observe is not None:
+            answer = self._observe(text)
+            if answer is not None:
+                self._append("user", text)
+                self._save("user", text)
+                self._append("assistant", answer)
+                self._save("assistant", answer)
+                return
 
         history = [Message(role=m["role"], content=m["content"]) for m in self._messages]
         history.append(Message(role="user", content=text))

@@ -22,8 +22,10 @@ from jarbas.engines.claude import ClaudeEngine
 from jarbas.engines.gemini import GEMINI_API_KEY_ENV, GeminiEngine
 from jarbas.engines.gemma import GemmaEngine
 from jarbas.engines.router import EngineRouter
+from jarbas.observe.session import ObservationSession
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.storage.db import Database
+from jarbas.storage.observe_repository import ObserveRepository
 from jarbas.storage.settings_repository import GEMINI_API_KEY, SettingsRepository
 from jarbas.tools.basic import build_basic_tools
 from jarbas.tools.files import build_file_tools
@@ -32,6 +34,7 @@ from jarbas.tools.widgets import build_widget_tools
 from jarbas.ui.automations_view import AutomationsController
 from jarbas.ui.chat import ChatController, VoiceServices
 from jarbas.ui.dispatch import UiDispatcher
+from jarbas.ui.observe_view import ObserveController
 from jarbas.ui.settings import SettingsController
 from jarbas.ui.voice_settings import PREVIEW_TEXT, VoiceSettingsController
 from jarbas.ui.widget_panel import WidgetPanelBridge
@@ -222,12 +225,14 @@ def run() -> int:
         router=VoiceRouter(registry),
         speaker=speaker,
     )
+    observe = ObserveController(ObservationSession(ObserveRepository(conn)))
     controller = ChatController(
         engine,
         ChatRepository(conn),
         low_power=config.low_power,
         on_mode_changed=save_mode,
         voice=voice_services,
+        observe=observe.handle_text,
     )
 
     def save_settings(model: str, key: str) -> None:
@@ -287,6 +292,7 @@ def run() -> int:
     qml.rootContext().setContextProperty("widgets", widget_bridge)
     qml.rootContext().setContextProperty("widgetViews", widget_views)
     qml.rootContext().setContextProperty("automations", automations)
+    qml.rootContext().setContextProperty("observe", observe)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
     if not qml.rootObjects():
         print("Não foi possível carregar a tela do Jarbas.", file=sys.stderr)
