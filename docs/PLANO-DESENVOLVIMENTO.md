@@ -304,7 +304,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Fazer: disparar automações no horário enquanto o Jarbas está aberto; ao iniciar, executar as perdidas conforme a regra da spec.
   - **Pergunta (F6-T04):** como agendar? Opções: "APScheduler dentro do app (Recomendado: biblioteca madura; roda com o Jarbas aberto, combinado com F1-T09)"; "Agendador próprio simples (menos dependências, mais código)"; "Também registrar no Agendador de Tarefas do Windows pelo próprio app (roda com o Jarbas fechado, mas mexe no sistema)".
   - Aceite: testes com relógio simulado cobrem disparo no horário e recuperação de execução perdida.
-- [ ] **F6-T05** — Interface de automações · P1 · [PREENCHER] · deps: F6-T04, F1-T06
+- [x] **F6-T05** — Interface de automações · P1 · [PREENCHER] · deps: F6-T04, F1-T06
   - Arquivos: `src/jarbas/ui/automations_view.py`, `tests/ui/test_automations_view.py`.
   - Fazer: listar, criar, pausar, rodar agora e ver log.
   - Aceite: teste pytest-qt cobre cada ação.
