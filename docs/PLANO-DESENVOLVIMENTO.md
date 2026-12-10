@@ -207,29 +207,33 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `specs/features/voice/spec.md` (via `/nova-spec`).
   - Fazer: fluxo de ativação, transcrição, comandos de voz (frase → ação da lista fechada), resposta falada, confirmações para ações irreversíveis.
   - Aceite: spec com critérios AC e tabela inicial de comandos.
-- [ ] **F4-T02** — Captura do microfone · P0 · [PREENCHER] · deps: F4-T01, F1-T06
+- [x] **F4-T02** — Captura do microfone · P0 · [PREENCHER] · deps: F4-T01, F1-T06
   - Arquivos: `src/jarbas/voice/capture.py`, `tests/voice/test_capture.py`.
   - Fazer: captura com `sounddevice`, emissão de amplitude, botão e atalho de teclado.
   - **Pergunta (F4-T02):** como ativar a escuta? Opções: "Push-to-talk por botão/atalho (Recomendado: sem escuta contínua, menos CPU e mais privacidade)"; "Palavra de ativação 'Jarbas' (escuta contínua, mais CPU, exige detector de palavra)".
   - Aceite: teste com fluxo de entrada simulado produz o buffer de áudio e a amplitude.
-- [ ] **F4-T03** — Fala→texto com Whisper local · P0 · [PREENCHER] · deps: F4-T02
+- [x] **F4-T03** — Fala→texto com Whisper local · P0 · [PREENCHER] · deps: F4-T02
   - Arquivos: `src/jarbas/voice/stt.py`, `tests/voice/test_stt.py`, `tests/fixtures/`.
   - Fazer: transcrição em pt-BR fora da thread da interface; modelo configurável, baixado de forma explícita para `models/` (fora do git), nunca no teste padrão.
   - **Pergunta (F4-T03):** qual biblioteca de Whisper? Opções: "faster-whisper (Recomendado: rápido em CPU, instalação simples com pip)"; "pywhispercpp / whisper.cpp (muito leve, modelos GGML como no vídeo)"; "openai-whisper (referência original, exige PyTorch e é pesado)".
   - Aceite: teste unitário com transcritor simulado; teste de integração marcado `model` transcreve um áudio curto de `tests/fixtures/`.
-- [ ] **F4-T04** — Texto→fala local · P0 · [PREENCHER] · deps: F4-T01
+- [x] **F4-T04** — Texto→fala local · P0 · [PREENCHER] · deps: F4-T01
   - Arquivos: `src/jarbas/voice/tts.py`, `tests/voice/test_tts.py`.
   - Fazer: falar a resposta fora da thread da interface e emitir a amplitude para o rosto.
   - **Pergunta (F4-T04):** qual mecanismo de voz? Opções: "Vozes do Windows via pyttsx3 (Recomendado: offline, já vem no Windows; a voz pt-BR depende das vozes instaladas)"; "Piper (offline, voz neural mais natural, baixa um modelo)"; "edge-tts (voz muito boa, mas online: contraria o local primeiro)".
   - Aceite: teste com backend simulado confere fala e emissão de amplitude.
-- [ ] **F4-T05** — Comandos de voz na lista fechada · P0 · [PREENCHER] · deps: F4-T03, F3-T01
+- [x] **F4-T05** — Comandos de voz na lista fechada · P0 · [PREENCHER] · deps: F4-T03, F3-T01
   - Arquivos: `src/jarbas/voice/commands.py`, `tests/voice/test_commands.py`.
   - Fazer: frases da tabela da spec acionam ferramentas do registro sem passar pelo motor (script antes de LLM); o resto vai ao motor como conversa; nada transcrito vira comando de shell.
   - Aceite: testes cobrem "que horas são" → `get_time` sem motor, frase desconhecida → motor, e texto com comando de shell nunca chegando a `subprocess`.
-- [ ] **F4-T06** — Conversa completa por voz · P1 · [PREENCHER] · deps: F4-T04, F4-T05, F2-T04
+- [x] **F4-T06** — Conversa completa por voz · P1 · [PREENCHER] · deps: F4-T04, F4-T05, F2-T04
   - Arquivos: `src/jarbas/ui/main_window.py`, `tests/ui/test_voice_flow.py`.
   - Fazer: falar → transcrever → responder → falar, com o rosto em `speaking` seguindo a amplitude.
   - Aceite: teste pytest-qt com captura, transcritor, motor e voz simulados confere a sequência completa.
+- [x] **F4-T07** — Palavra de ativação "Jarbas" e pendências da voz · P1 · [PREENCHER] · deps: F4-T06
+  - Arquivos: `src/jarbas/voice/wake_word.py`, `src/jarbas/config.py`, `src/jarbas/voice/capture.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/Main.qml`, `src/jarbas/app.py`, `tests/voice/test_wake_word.py`, `tests/voice/test_wake_word_model.py`, `tests/fixtures/`.
+  - Fazer: modo mãos livres opcional (`voice_activation = "wake_word"`) com Vosk e gramática fechada, indicador visível de microfone aberto; atalho de push-to-talk configurável (`talk_key`, F1 a F12); botões Sim e Não na tela para a confirmação pedida por voz; áudios de teste para as integrações marcadas `model`.
+  - Aceite: AC013 e AC014 da spec de voz; testes `model` do Whisper e do Vosk passam com os modelos baixados.
 
 ### F5 — Widgets e apps
 
@@ -367,6 +371,11 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F3-T04 | Nativas após a auditoria de segurança (risco alto) | Manter as nativas com confirmação na tela (resposta do usuário). Read, Glob e Grep só dentro das pastas permitidas; Edit, Write e Bash pedem confirmação; sem pasta permitida, nenhuma nativa roda. Chave do Gemini removida do ambiente. Risco residual: Bash herda o ambiente, então ANTHROPIC_API_KEY (se usada) fica visível a ele; exceção a registrar em security.md e CLAUDE.md antes do merge |
 | 2026-12-10 | F3-T05 | Modelo e chave do Gemini, login do Claude | Tela de configurações com o id do modelo (sem padrão no código, guardado em config.toml), a chave da API (digitada, guardada no SQLite na tabela settings, por decisão do usuário) e a forma de autenticação do Claude (só mostrada). CLAUDE.md, security.md e constitution.md atualizados para permitir isso |
 | 2026-12-10 | F4-T02 | Como ativar a escuta | Ambos, com o botão como padrão (resposta do usuário: "ambos. o botão, mas posso configurar para a palavra chave jarbas"). Push-to-talk por botão/atalho é o padrão; palavra "Jarbas" é opção configurável, desligada por padrão. O detector da palavra ainda não tem tarefa no plano |
+| 2026-12-10 | F4-T02 | Escopo: botão e atalho | Sim, ligar botão e atalho agora (Recomendado; resposta do usuário). A tarefa listava só `capture.py`; a tela (`Main.qml`), `app.py` e o `pyproject.toml` (dependência `sounddevice`) também mudaram |
+| 2026-12-10 | F4-T03 | Biblioteca de fala→texto | faster-whisper (Recomendado; resposta do usuário). Modelo carregado só de `models/` (sem download na transcrição); download por chamada explícita `download_model`. Tamanho padrão `small`, escolha minha: ajustável |
+| 2026-12-10 | F4-T04 | Mecanismo de voz (texto→fala) | pyttsx3 com vozes do Windows (Recomendado; resposta do usuário). Voz pt-BR escolhida entre as instaladas; sem voz pt-BR, a fala usa a padrão e o backend avisa. Amplitude para o rosto vem do ritmo das palavras, não do áudio |
+| 2026-12-10 | F4-T06 | Onde ligar a conversa por voz | Em `chat.py` e `Main.qml` (Recomendado; resposta do usuário). `ui/main_window.py` não existe e o `ChatController` já faz o papel da janela |
+| 2026-12-10 | F4-T07 | Detector da palavra "Jarbas" | Vosk com gramática fechada (Recomendado; resposta do usuário). Offline, sem treino, modelo pequeno pt-BR (~50 MB) baixado de alphacephei.com para `<pasta de dados>/models` |
 
 ## 8. Estratégia de testes
 

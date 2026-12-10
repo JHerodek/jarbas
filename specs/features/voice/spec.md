@@ -2,7 +2,7 @@
 
 - **Tipo:** feature
 - **Status:** rascunho
-- **Tarefas no plano:** F4-T01, F4-T02, F4-T03, F4-T04, F4-T05, F4-T06
+- **Tarefas no plano:** F4-T01, F4-T02, F4-T03, F4-T04, F4-T05, F4-T06, F4-T07
 
 ## Objetivo
 
@@ -25,8 +25,8 @@ Permitir conversar com o Jarbas falando com ele e ouvindo a resposta, sem tirar 
 
 ### Ativação
 
-- **Padrão: push-to-talk.** Segurar o botão da interface ou o atalho de teclado grava; soltar encerra a captura. O atalho é configurável e vem desligado de conflitos com o sistema.
-- **Opcional: palavra de ativação "Jarbas".** Configuração `activation = "wake_word"`, desligada por padrão. Quando ligada, o Jarbas escuta a palavra e começa a captura depois dela. O detector de palavra não está nas tarefas F4-T01 a F4-T06: precisa de tarefa própria antes de ser implementado (ver Questões em aberto).
+- **Padrão: push-to-talk.** Segurar o botão da interface ou o atalho de teclado grava; soltar encerra a captura. O atalho é `talk_key` em `config.toml`, de F1 a F12 (padrão F4): teclas de função não digitam texto no chat.
+- **Opcional: palavra de ativação "Jarbas".** Configuração `voice_activation = "wake_word"` em `config.toml`, desligada por padrão (`push_to_talk`). Quando ligada, o microfone fica aberto e um reconhecedor Vosk com gramática fechada (só a palavra "jarbas") escuta localmente. Depois da palavra, a fala seguinte é gravada até 1,2 s de silêncio (ou 15 s no máximo) e segue o fluxo principal; sem fala em 5 s, nada acontece. Um aviso na tela fica visível enquanto o microfone está aberto. O modelo pequeno pt-BR do Vosk fica em `<pasta de dados>/models`, baixado de forma explícita (F4-T07).
 - Escuta contínua sem palavra não existe. Sem ativação, o microfone fica fechado.
 
 ### Fluxo principal
@@ -91,6 +91,8 @@ Lista fechada. Cada frase bate com uma ferramenta já existente no registro (`sr
 - **AC010:** pasta ou app fora da configuração é recusado com a frase padrão de recusa, sem executar nada — verificado por `tests/voice/test_commands.py` (F4-T05).
 - **AC011:** o fluxo falar → transcrever → responder → falar acontece na ordem certa, com o rosto em `speaking` durante a fala e `idle` no fim — verificado por `tests/ui/test_voice_flow.py` (F4-T06), com captura, transcritor, motor e voz simulados.
 - **AC012:** nenhum teste padrão carrega modelo de voz real nem chama serviço externo — verificado por `uv run pytest` (a integração com Whisper real fica marcada `model`, fora do padrão, em F4-T03).
+- **AC013:** com `voice_activation = "wake_word"`, só a fala depois de "Jarbas" é entregue ao fluxo; áudio sem a palavra nunca é entregue — verificado por `tests/voice/test_wake_word.py` (F4-T07), e com o Vosk real por `tests/voice/test_wake_word_model.py` (marcado `model`).
+- **AC014:** a confirmação pedida por voz aparece na tela com os botões Sim e Não, que confirmam ou cancelam a ação — verificado por `tests/ui/test_voice_flow.py` (F4-T07).
 
 ## Motores e ferramentas
 
@@ -116,7 +118,7 @@ Lista fechada. Cada frase bate com uma ferramenta já existente no registro (`sr
 
 ## Questões em aberto
 
-- **Detector da palavra "Jarbas":** o usuário quer a opção, desligada por padrão (decisão de F4-T02). Nenhuma tarefa de F4 a implementa; falta uma tarefa própria no plano, com a escolha do detector e um teste sem microfone real, antes de a opção funcionar.
+- **Detector da palavra "Jarbas":** decidido em F4-T07 (Vosk com gramática fechada).
 - **Biblioteca de fala→texto:** decidida em F4-T03 (pergunta própria no plano).
-- **Mecanismo de fala:** decidido em F4-T04 (pergunta própria no plano).
+- **Mecanismo de fala:** decidido em F4-T04 (pyttsx3). O usuário está avaliando trocar por uma voz Piper do Hugging Face; a troca muda essa decisão e passa por esta spec.
 - **Frases de confirmação e tabela final:** a tabela acima é inicial. Mudanças depois passam por esta spec antes do código.

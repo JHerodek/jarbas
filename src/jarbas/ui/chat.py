@@ -6,6 +6,7 @@ as mensagens pela propriedade `messages` e atualiza a cada pedaço de texto.
 
 import asyncio
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
@@ -15,6 +16,9 @@ from jarbas.engines.base import Done, Engine, EngineError, EngineQuotaExceeded, 
 from jarbas.engines.router import EngineRouter
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.ui.face import item as _face_item  # noqa: F401  (registra NeuralFaceItem em Jarbas.Face)
+from jarbas.voice.commands import Reply, ToEngine, VoiceRouter
+from jarbas.voice.stt import TranscriptionError, WhisperTranscriber
+from jarbas.voice.tts import Speaker, SpeechError
 
 QUOTA_MESSAGE = "Os motores estão sem cota no momento. Tente de novo mais tarde."
 SWITCH_NOTICE = (
@@ -27,6 +31,16 @@ GEMMA_SWITCH_NOTICE = (
     "Ele tende a responder pior e mais devagar."
 )
 ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "Gemma local"}
+VOICE_UNAVAILABLE = "A voz não está pronta. Baixe o modelo de transcrição e tente de novo."
+
+
+@dataclass
+class VoiceServices:
+    """O que a conversa por voz usa: transcrição, tabela de comandos e fala."""
+
+    transcriber: WhisperTranscriber
+    router: VoiceRouter
+    speaker: Speaker
 
 
 class ChatController(QObject):
@@ -36,6 +50,10 @@ class ChatController(QObject):
     engineChanged = Signal()
     noticeChanged = Signal()
     confirmChanged = Signal()
+    amplitudeChanged = Signal()
+    voicePromptChanged = Signal()
+    # A amplitude da fala chega da thread de fala; este sinal a leva para a thread da interface.
+    _amplitudeArrived = Signal(float)
 
     def __init__(
         self,
@@ -44,9 +62,18 @@ class ChatController(QObject):
         parent: QObject | None = None,
         low_power: bool = False,
         on_mode_changed: Callable[[str], None] | None = None,
+        voice: VoiceServices | None = None,
     ) -> None:
         super().__init__(parent)
         self._low_power = low_power
+        self._voice = voice
+        self._voice_active = False
+        self.last_voice_task: asyncio.Task[None] | None = None
+        self._voice_prompt = ""
+        self._amplitude = 0.0
+        self._amplitudeArrived.connect(self._set_amplitude)
+        if voice is not None:
+            voice.speaker.bind_amplitude(self._amplitudeArrived.emit)
         self._face_state = "idle"
         self._engine = engine
         self._repository = repository
@@ -88,6 +115,100 @@ class ChatController(QObject):
     def notice(self) -> str:
         """Aviso da última resposta, por exemplo quando houve troca de motor."""
         return self._notice
+
+    @Property(float, notify=amplitudeChanged)
+    def amplitude(self) -> float:
+        """Amplitude da fala (0 a 1), para a boca do rosto acompanhar."""
+        return self._amplitude
+
+    @Slot(object)
+    def handleVoiceAudio(self, audio: object) -> None:
+        """Áudio pronto do botão Falar: agenda a conversa por voz e retorna na hora."""
+        if isinstance(audio, bytes) and audio and self._voice is not None:
+            self.last_voice_task = asyncio.ensure_future(self.voice_turn(audio))
+
+    async def voice_turn(self, audio: bytes) -> None:
+        """Áudio → texto → tabela de comandos ou motor → fala. Uma conversa por vez."""
+        voice = self._voice
+        if voice is None or self._busy or self._voice_active:
+            return
+        self._voice_active = True
+        self._set_face_state("thinking")
+        try:
+            try:
+                text = await voice.transcriber.transcribe(audio)
+            except TranscriptionError as exc:
+                self._set_notice(str(exc))
+                await self._speak(VOICE_UNAVAILABLE)
+                return
+
+            routed = await voice.router.route(text)
+            if isinstance(routed, ToEngine):
+                await self.submit(routed.text)
+                await self._speak(str(self._messages[-1]["content"]))
+                return
+
+            await self._deliver_reply(routed, user_text=text)
+        finally:
+            self._refresh_voice_prompt()
+            self._voice_active = False
+            self._set_face_state("idle")
+
+    @Property(str, notify=voicePromptChanged)
+    def voicePrompt(self) -> str:
+        """Confirmação pedida por voz (gravar arquivo, rodar script); vazia quando não há."""
+        return self._voice_prompt
+
+    @Slot()
+    def confirmVoice(self) -> None:
+        """Botão Sim da tela: confirma a ação pendente pedida por voz."""
+        self.last_voice_task = asyncio.ensure_future(self._answer_voice_prompt(True))
+
+    @Slot()
+    def cancelVoice(self) -> None:
+        """Botão Não da tela: cancela a ação pendente pedida por voz."""
+        self.last_voice_task = asyncio.ensure_future(self._answer_voice_prompt(False))
+
+    async def _answer_voice_prompt(self, allowed: bool) -> None:
+        voice = self._voice
+        if voice is None or self._voice_active:
+            return
+        self._voice_active = True
+        try:
+            reply = await voice.router.confirm() if allowed else voice.router.cancel()
+            await self._deliver_reply(reply, user_text="")
+        finally:
+            self._refresh_voice_prompt()
+            self._voice_active = False
+            self._set_face_state("idle")
+
+    async def _deliver_reply(self, reply: Reply, user_text: str) -> None:
+        """Mostra no chat e fala a resposta da tabela de comandos (sem motor)."""
+        if not reply.spoken and not reply.shown:
+            return  # ex.: "sim" sem nenhuma ação pendente
+        if user_text:
+            self._append("user", user_text)
+            self._save("user", user_text)
+        shown = reply.shown or reply.spoken
+        self._append("assistant", shown)
+        self._save("assistant", shown)
+        await self._speak(reply.spoken)
+
+    def _refresh_voice_prompt(self) -> None:
+        prompt = self._voice.router.pending_prompt if self._voice is not None else ""
+        if prompt != self._voice_prompt:
+            self._voice_prompt = prompt
+            self.voicePromptChanged.emit()
+
+    async def _speak(self, text: str) -> None:
+        """Fala o texto com o rosto em `speaking`; a amplitude chega pelo sinal."""
+        if not text or self._voice is None:
+            return
+        self._set_face_state("speaking")
+        try:
+            await self._voice.speaker.say(text)
+        except SpeechError as exc:
+            self._set_notice(str(exc))
 
     @Property(str, notify=confirmChanged)
     def pendingConfirm(self) -> str:
@@ -152,7 +273,8 @@ class ChatController(QObject):
         try:
             async for event in self._engine.reply(history, []):
                 if isinstance(event, TextDelta):
-                    self._set_face_state("speaking")
+                    if not self._voice_active:  # em conversa por voz, a fala começa depois
+                        self._set_face_state("speaking")
                     self._append_to_last_assistant(event.text)
                 elif isinstance(event, Done):
                     break
@@ -161,7 +283,8 @@ class ChatController(QObject):
         except EngineError as exc:
             self._replace_last_assistant(f"Não consegui responder agora: {exc}")
         finally:
-            self._set_face_state("idle")
+            if not self._voice_active:
+                self._set_face_state("idle")
             self._set_busy(False)
             self._refresh_engine_label()
             if self._switched_to_fallback():
@@ -222,6 +345,11 @@ class ChatController(QObject):
         if self._face_state != value:
             self._face_state = value
             self.faceStateChanged.emit()
+
+    def _set_amplitude(self, value: float) -> None:
+        if self._amplitude != value:
+            self._amplitude = value
+            self.amplitudeChanged.emit()
 
     def _set_busy(self, value: bool) -> None:
         if self._busy != value:

@@ -115,3 +115,32 @@ def test_remote_or_invalid_gemma_settings_are_rejected(tmp_path: Path, content: 
 
     with pytest.raises(ConfigError):
         ConfigStore(tmp_path).load()
+
+
+def test_voice_defaults_are_push_to_talk_on_f4(tmp_path: Path) -> None:
+    config = ConfigStore(tmp_path).load()
+    assert config.voice_activation == "push_to_talk"
+    assert config.talk_key == "F4"
+
+
+def test_voice_settings_round_trip(tmp_path: Path) -> None:
+    store = ConfigStore(tmp_path)
+    store.save(Config(voice_activation="wake_word", talk_key="F9"))
+
+    loaded = store.load()
+
+    assert loaded.voice_activation == "wake_word"
+    assert loaded.talk_key == "F9"
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        ({"voice_activation": "sempre"}, "voice_activation"),
+        ({"talk_key": "A"}, "talk_key"),
+        ({"talk_key": "F13"}, "talk_key"),
+    ],
+)
+def test_invalid_voice_settings_are_rejected(data: dict[str, str], message: str) -> None:
+    with pytest.raises(ConfigError, match=message):
+        Config.from_dict(data)
