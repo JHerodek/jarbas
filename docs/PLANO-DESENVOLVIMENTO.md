@@ -175,7 +175,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Fazer: expor o registro ao Claude como servidor MCP em processo do Agent SDK.
   - **Pergunta (F3-T04):** o Claude usa só as ferramentas do Jarbas? Opções: "Só o registro do Jarbas (Recomendado: mesmos poderes e mesmas restrições do Gemini, como decidido)"; "Registro do Jarbas + ferramentas nativas do Claude Code (Bash, Edit): mais poder, mas quebra a igualdade entre os motores e a lista fechada".
   - Aceite: teste com SDK simulado confere que as opções do cliente trazem o servidor MCP e que as ferramentas permitidas são exatamente as do registro.
-- [ ] **F3-T05** — `GeminiEngine` com function calling · P0 · [PREENCHER] · deps: F3-T01, F1-T04
+- [x] **F3-T05** — `GeminiEngine` com function calling · P0 · [PREENCHER] · deps: F3-T01, F1-T04
   - Arquivos: `src/jarbas/engines/gemini.py`, `tests/engines/test_gemini.py`.
   - Fazer: implementar `Engine` com `google-genai`, chave em `GEMINI_API_KEY`; converter o registro em declarações de função; laço de chamada de ferramenta; erro de cota (HTTP 429) vira `EngineQuotaExceeded`.
   - **Pergunta (F3-T05):** qual modelo do Gemini usar? Opções montadas na hora a partir dos modelos que o plano gratuito do Google AI Studio oferece naquele momento (confira a documentação do Google; não fixe nome de memória), com o mais capaz do plano gratuito recomendado.
@@ -347,6 +347,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | Git | Estratégia de branches | `feat/<ID>-<slug>` empilhadas, um PR por tarefa (resposta do usuário; sobrescreve a branch única da sessão para este projeto) |
 | 2026-12-10 | F3-T04 | Claude usa só o registro do Jarbas ou também ferramentas nativas? | Registro do Jarbas + nativas do Claude Code (resposta do usuário, não a recomendada; o CLAUDE.md diz 'mesmas regras para os dois motores', e o Gemini não terá as nativas) |
 | 2026-12-10 | F3-T04 | Quais nativas liberar | Read, Glob, Grep, Edit, Write e Bash (resposta do usuário, marcadas as seis; Bash executa shell fora da lista fechada). Pré-aprovadas, sem pergunta de permissão |
+| 2026-12-10 | F3-T05 | Modelo do Gemini no plano gratuito | Gemini 4 Hydrogen (resposta do usuário, em texto livre; não consegui consultar ai.google.dev para confirmar o id da API, que precisa ser verificado antes do uso real) |
 
 ## 8. Estratégia de testes
 
