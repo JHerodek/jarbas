@@ -57,6 +57,10 @@ class WidgetPanel(QObject):
     def available(self) -> list[str]:
         return list(self._widgets)
 
+    def widget(self, widget_id: str) -> Widget:
+        """O objeto do widget, para quem precisa da lógica dele (ex.: o pomodoro conta o tempo)."""
+        return self._get(widget_id)
+
     def open_ids(self) -> list[str]:
         """Ids dos widgets abertos, do fundo para o topo."""
         return list(self._open)

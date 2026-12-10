@@ -5,7 +5,8 @@ o editor Markdown não são abertos por ferramenta: o terminal nunca é alcança
 (F5-T07), e o editor precisa de um arquivo. Fechar aceita qualquer widget do painel.
 """
 
-from typing import Protocol
+from collections.abc import Callable
+from typing import Any, Protocol
 
 from jarbas.tools.registry import ToolError, ToolRegistry
 
@@ -25,31 +26,46 @@ class WidgetControl(Protocol):
     def is_open(self, widget_id: str) -> bool: ...
 
 
-def build_widget_tools(registry: ToolRegistry, panel: WidgetControl) -> ToolRegistry:
-    """Registra `open_widget`, `close_widget` e `close_all_widgets` no registro informado."""
+def _direct(fn: Callable[..., Any], *args: Any) -> Any:
+    return fn(*args)
 
-    def open_widget(name: str) -> str:
-        """Abre um widget do painel pelo nome: relogio, calculadora ou pomodoro."""
-        if name not in OPENABLE:
-            raise ToolError(f"widget não permitido: {name}")
+
+def build_widget_tools(
+    registry: ToolRegistry,
+    panel: WidgetControl,
+    run_on_ui: Callable[..., Any] = _direct,
+) -> ToolRegistry:
+    """Registra `open_widget`, `close_widget` e `close_all_widgets` no registro informado.
+
+    `run_on_ui` executa a mudança no painel na thread da interface (ver `jarbas.ui.dispatch`):
+    o painel é Qt, e a ferramenta pode ser chamada de outra thread por um motor.
+    """
+
+    def _open(name: str) -> None:
         try:
             panel.open(name)
         except KeyError:
             raise ToolError(f"widget não cadastrado: {name}") from None
         if not panel.is_open(name):
             raise ToolError(f"widget não abriu: {name}")
+
+    def open_widget(name: str) -> str:
+        """Abre um widget do painel pelo nome: relogio, calculadora ou pomodoro."""
+        if name not in OPENABLE:
+            raise ToolError(f"widget não permitido: {name}")
+        run_on_ui(_open, name)
         return f"{name} aberto."
 
     def close_widget(name: str) -> str:
         """Fecha um widget do painel pelo nome."""
         if name not in CLOSABLE:
             raise ToolError(f"widget não permitido: {name}")
-        panel.close(name)
+        run_on_ui(panel.close, name)
         return f"{name} fechado."
 
     def close_all_widgets() -> str:
         """Fecha todos os widgets do painel."""
-        panel.close_all()
+        run_on_ui(panel.close_all)
         return "Widgets fechados."
 
     registry.add(open_widget, "Abre um widget do painel: relogio, calculadora ou pomodoro.")
