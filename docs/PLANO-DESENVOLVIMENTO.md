@@ -250,7 +250,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Aceite: teste abre, fecha e restaura a posição de um widget de teste.
 - [x] **F5-T03** — Relógio · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/clock.py`, `tests/widgets/test_clock.py` · Aceite: com relógio simulado, mostra a hora certa.
 - [x] **F5-T04** — Calculadora · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/calculator.py`, `tests/widgets/test_calculator.py` · Fazer: avaliação por parser próprio ou `ast` restrito, nunca `eval` · Aceite: testes de operações e de expressão maliciosa rejeitada.
-- [ ] **F5-T05** — Pomodoro · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/pomodoro.py`, `tests/widgets/test_pomodoro.py` · Fazer: ciclos configuráveis, aviso falado ao fim, histórico no SQLite · Aceite: com relógio simulado, ciclo completo registrado.
+- [x] **F5-T05** — Pomodoro · P1 · [PREENCHER] · deps: F5-T02 · Arquivos: `src/jarbas/widgets/pomodoro.py`, `tests/widgets/test_pomodoro.py` · Fazer: ciclos configuráveis, aviso falado ao fim, histórico no SQLite · Aceite: com relógio simulado, ciclo completo registrado.
 - [ ] **F5-T06** — Editor Markdown · P1 · [PREENCHER] · deps: F5-T02, F3-T02 · Arquivos: `src/jarbas/widgets/markdown_editor.py`, `tests/widgets/test_markdown_editor.py` · Fazer: editar e pré-visualizar `.md` só em pastas permitidas · Aceite: abre, edita e salva em `tmp_path` permitido; recusa pasta não permitida.
 - [ ] **F5-T07** — Terminal embutido · P2 · [PREENCHER] · deps: F5-T02
   - Arquivos: `src/jarbas/widgets/terminal.py`, `tests/widgets/test_terminal.py`.
