@@ -41,7 +41,7 @@ Dar um lugar único para abrir, fechar e posicionar os widgets (relógio, calcul
 - **AC006:** `close_all_widgets` fecha todos os cartões sem apagar posições salvas — verificado por `tests/widgets/test_panel.py`.
 - **AC007:** exceção de um widget fecha só esse widget e não derruba o painel — verificado por `tests/widgets/test_panel.py` com widget de teste que falha.
 - **AC008:** a migração que cria a tabela de posições tem `up` e `down` e os dois funcionam em `tmp_path` — verificado por `tests/storage/test_migrations.py`.
-- **AC009:** as ferramentas `open_widget`, `close_widget` e `close_all_widgets` estão no registro, com nome de widget validado contra a lista fechada (nome desconhecido é rejeitado) — verificado por `tests/tools/test_widget_tools.py`.
+- **AC009:** as ferramentas `open_widget`, `close_widget` e `close_all_widgets` estão no registro, com nome de widget validado contra a lista fechada (nome desconhecido é rejeitado) — verificado por `tests/widgets/test_widget_commands.py`.
 
 ## Motores e ferramentas
 
