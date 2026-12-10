@@ -92,6 +92,7 @@ ApplicationWindow {
         WidgetPanel {
             id: widgetPanel
             bridge: widgets
+            views: widgetViews
             visible: root.showWidgets
             Layout.fillWidth: true
         }
