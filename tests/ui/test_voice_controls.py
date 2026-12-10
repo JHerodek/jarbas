@@ -84,7 +84,9 @@ def test_talk_button_shows_error_when_microphone_fails(qtbot: QtBot, qapp: Any) 
 
 
 def test_talk_button_shows_the_configured_key(qtbot: QtBot, qapp: Any) -> None:
-    _qml, root = _load(VoiceCapture(stream_factory=_Mic(), talk_key="F9"), qapp)
+    # Guarda a captura: sem referência, o Python a destrói e a tela recebe `voice` nulo.
+    voice = VoiceCapture(stream_factory=_Mic(), talk_key="F9")
+    _qml, root = _load(voice, qapp)
     button = root.findChild(QObject, "talkButton")
     assert button is not None
     assert button.property("text") == "Falar (F9)"

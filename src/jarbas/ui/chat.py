@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtGui import QGuiApplication
 
 from jarbas.config import ENGINES
 from jarbas.engines.base import Done, Engine, EngineError, EngineQuotaExceeded, Message, TextDelta
@@ -31,6 +32,10 @@ GEMMA_SWITCH_NOTICE = (
 )
 ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "Gemma local"}
 VOICE_UNAVAILABLE = "A voz não está pronta. Baixe o modelo de transcrição e tente de novo."
+STOPPED_NOTICE = "Resposta interrompida."
+STOPPED_EMPTY = "(resposta interrompida antes do primeiro trecho)"
+BUSY_NOTICE = "Espere a resposta atual terminar ou clique em Parar."
+TITLE_LENGTH = 60
 
 
 @dataclass
@@ -52,6 +57,8 @@ class ChatController(QObject):
     amplitudeChanged = Signal()
     visemeChanged = Signal()
     voicePromptChanged = Signal()
+    conversationsChanged = Signal()
+    conversationChanged = Signal()
     # A amplitude da fala chega da thread de fala; este sinal a leva para a thread da interface.
     _amplitudeArrived = Signal(float)
     # O formato de boca de cada fonema chega da mesma thread de fala.
@@ -94,7 +101,102 @@ class ChatController(QObject):
         self._confirm_text = ""
         self._confirm_future: asyncio.Future[bool] | None = None
         self.last_task: asyncio.Task[None] | None = None
+        self._conversations: list[dict[str, Any]] = []
         self._refresh_engine_label()
+        self._reload_conversations()
+
+    # --- Conversas (barra lateral) -------------------------------------------------------
+
+    @Property(list, notify=conversationsChanged)
+    def conversations(self) -> list[dict[str, Any]]:
+        """Conversas guardadas, as mais recentes primeiro: `id`, `title` e `updated`."""
+        return list(self._conversations)
+
+    @Property(int, notify=conversationChanged)
+    def conversationId(self) -> int:
+        """Conversa aberta (0 = nova conversa, ainda sem mensagens)."""
+        return self._conversation_id or 0
+
+    @Property(str, notify=conversationChanged)
+    def conversationTitle(self) -> str:
+        """Título da conversa aberta; vazio na conversa nova."""
+        for item in self._conversations:
+            if item["id"] == self._conversation_id:
+                return str(item["title"])
+        return ""
+
+    @Slot()
+    def newConversation(self) -> None:
+        """Começa uma conversa vazia. A anterior continua guardada no histórico."""
+        if self._busy:
+            self._set_notice(BUSY_NOTICE)
+            return
+        self._conversation_id = None
+        self._messages = []
+        self._set_notice("")
+        self.messagesChanged.emit()
+        self.conversationChanged.emit()
+
+    @Slot(int)
+    def openConversation(self, conversation_id: int) -> None:
+        """Carrega uma conversa guardada; as próximas mensagens continuam nela."""
+        if self._repository is None or conversation_id == self._conversation_id:
+            return
+        if self._busy:
+            self._set_notice(BUSY_NOTICE)
+            return
+        rows = self._repository.messages(conversation_id)
+        self._conversation_id = conversation_id
+        self._messages = [{"role": role, "content": content} for role, content in rows]
+        self._set_notice("")
+        self.messagesChanged.emit()
+        self.conversationChanged.emit()
+
+    @Slot(int)
+    def deleteConversation(self, conversation_id: int) -> None:
+        """Apaga uma conversa guardada. Apagar a aberta volta para uma conversa nova."""
+        if self._repository is None:
+            return
+        if conversation_id == self._conversation_id:
+            if self._busy:
+                self._set_notice(BUSY_NOTICE)
+                return
+            self._conversation_id = None
+            self._messages = []
+            self.messagesChanged.emit()
+        self._repository.delete_conversation(conversation_id)
+        self._reload_conversations()
+        self.conversationChanged.emit()
+
+    def _reload_conversations(self) -> None:
+        if self._repository is None:
+            return
+        self._conversations = [
+            {"id": c.id, "title": c.title, "updated": c.updated_at}
+            for c in self._repository.conversations()
+        ]
+        self.conversationsChanged.emit()
+
+    # --- Ações da tela --------------------------------------------------------------------
+
+    @Slot()
+    def stop(self) -> None:
+        """Interrompe a resposta em andamento; o trecho já recebido fica no histórico."""
+        task = self.last_task
+        if self._busy and task is not None and not task.done():
+            task.cancel()
+
+    @Slot(str)
+    def copyText(self, text: str) -> None:
+        """Copia o texto de uma mensagem para a área de transferência."""
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(text)
+
+    @Slot()
+    def dismissNotice(self) -> None:
+        """Fecha o aviso mostrado acima da caixa de mensagem."""
+        self._set_notice("")
 
     @Property(list, notify=messagesChanged)
     def messages(self) -> list[dict[str, Any]]:
@@ -272,7 +374,7 @@ class ChatController(QObject):
         if self._confirm_future is not None and not self._confirm_future.done():
             self._confirm_future.set_result(allowed)
 
-    @Property(str, constant=True)
+    @Property(str, notify=engineChanged)
     def engineMode(self) -> str:
         """Modo escolhido: `auto`, `claude` ou `gemini`."""
         return self._engine.mode if isinstance(self._engine, EngineRouter) else ""
@@ -286,6 +388,7 @@ class ChatController(QObject):
         if self._on_mode_changed is not None:
             self._on_mode_changed(mode)
         self._refresh_engine_label()
+        self.engineChanged.emit()
 
     @Slot(str)
     def send(self, text: str) -> None:
@@ -330,12 +433,17 @@ class ChatController(QObject):
             self._replace_last_assistant(QUOTA_MESSAGE)
         except EngineError as exc:
             self._replace_last_assistant(f"Não consegui responder agora: {exc}")
+        except asyncio.CancelledError:
+            if not self._messages[-1]["content"]:
+                self._replace_last_assistant(STOPPED_EMPTY)
+            self._set_notice(STOPPED_NOTICE)
+            raise
         finally:
             if not self._voice_active:
                 self._set_face_state("idle")
             self._set_busy(False)
             self._refresh_engine_label()
-            if self._switched_to_fallback():
+            if self._switched_to_fallback() and self._notice != STOPPED_NOTICE:
                 self._set_notice(self._switch_notice())
             reply = str(self._messages[-1]["content"])
             if reply:
@@ -373,9 +481,14 @@ class ChatController(QObject):
         """Grava a mensagem no histórico; a conversa é criada na primeira mensagem."""
         if self._repository is None:
             return
+        created = self._conversation_id is None
         if self._conversation_id is None:
-            self._conversation_id = self._repository.create_conversation(content[:60])
+            title = " ".join(content.split())[:TITLE_LENGTH] or "Conversa"
+            self._conversation_id = self._repository.create_conversation(title)
         self._repository.add_message(self._conversation_id, role, content)
+        self._reload_conversations()  # a conversa sobe para o topo da lista
+        if created:
+            self.conversationChanged.emit()
 
     def _append(self, role: str, content: str) -> None:
         self._messages.append({"role": role, "content": content})
