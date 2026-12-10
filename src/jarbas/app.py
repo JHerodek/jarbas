@@ -29,6 +29,7 @@ from jarbas.ui.dispatch import UiDispatcher
 from jarbas.ui.settings import SettingsController
 from jarbas.ui.voice_settings import PREVIEW_TEXT, VoiceSettingsController
 from jarbas.ui.widget_panel import WidgetPanelBridge
+from jarbas.ui.widget_views import WidgetViewsBridge
 from jarbas.voice.capture import VoiceCapture
 from jarbas.voice.commands import VoiceRouter
 from jarbas.voice.stt import WhisperTranscriber
@@ -40,6 +41,7 @@ from jarbas.voice.wake_word import (
 )
 from jarbas.widgets.assembly import build_widget_panel
 from jarbas.widgets.panel import WidgetPanel
+from jarbas.widgets.pomodoro import PomodoroSettings
 
 DATABASE_FILENAME = "jarbas.sqlite3"
 
@@ -120,6 +122,15 @@ def claude_auth_label() -> str:
     return "login do Claude Code (assinatura)"
 
 
+def _pomodoro_settings(config: Config) -> PomodoroSettings:
+    return PomodoroSettings(
+        focus_minutes=config.pomodoro_focus_minutes,
+        short_break_minutes=config.pomodoro_short_break_minutes,
+        long_break_minutes=config.pomodoro_long_break_minutes,
+        focus_before_long_break=config.pomodoro_focus_before_long_break,
+    )
+
+
 def _folders(config: Config) -> list[Path]:
     return [Path(f) for f in config.allowed_folders]
 
@@ -144,6 +155,13 @@ def run() -> int:
         config.engine = mode  # type: ignore[assignment]  # validado pela tela contra ENGINES
         store.save(config)
 
+    def save_pomodoro(pomodoro: PomodoroSettings) -> None:
+        config.pomodoro_focus_minutes = pomodoro.focus_minutes
+        config.pomodoro_short_break_minutes = pomodoro.short_break_minutes
+        config.pomodoro_long_break_minutes = pomodoro.long_break_minutes
+        config.pomodoro_focus_before_long_break = pomodoro.focus_before_long_break
+        store.save(config)
+
     # A chave do Gemini sai do ambiente do processo: o Bash do Claude herda o ambiente.
     env_key = os.environ.pop(GEMINI_API_KEY_ENV, None)
     settings = SettingsRepository(conn)
@@ -154,9 +172,15 @@ def run() -> int:
     speaker = Speaker(selector)
     # Um só painel e um só registro: voz e os três motores usam as mesmas ferramentas.
     dispatcher = UiDispatcher()
-    panel = build_widget_panel(_folders(config), conn, speaker)
+    panel = build_widget_panel(
+        _folders(config),
+        conn,
+        speaker,
+        pomodoro_settings=_pomodoro_settings(config),
+    )
     registry = build_registry(config, panel, dispatcher.call)
     widget_bridge = WidgetPanelBridge(panel)
+    widget_views = WidgetViewsBridge(panel, save_pomodoro)
     engine = build_engine(config, load_persona(), gemini_key, registry)
     voice_services = VoiceServices(
         transcriber=WhisperTranscriber(models_dir),
@@ -226,6 +250,7 @@ def run() -> int:
     qml.rootContext().setContextProperty("voiceSettings", voice_settings)
     qml.rootContext().setContextProperty("wake", wake)
     qml.rootContext().setContextProperty("widgets", widget_bridge)
+    qml.rootContext().setContextProperty("widgetViews", widget_views)
     qml.load(QUrl.fromLocalFile(str(QML_MAIN)))
     if not qml.rootObjects():
         print("Não foi possível carregar a tela do Jarbas.", file=sys.stderr)

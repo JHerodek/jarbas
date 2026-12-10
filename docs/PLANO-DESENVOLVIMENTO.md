@@ -272,15 +272,15 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `src/jarbas/ui/qml/WidgetPanel.qml`, `src/jarbas/ui/qml/Main.qml`, `src/jarbas/ui/widget_panel.py` (ponte Python↔QML, se preciso), `tests/ui/test_widget_panel_ui.py`.
   - Fazer: lista de widgets para abrir por clique; cartões com botão de fechar e arrasto pelo título; posição gravada no SQLite ao soltar, pelo `WidgetPanel` existente; posição fora da área visível ajustada.
   - Aceite: teste pytest-qt offscreen cobre, pela tela, AC001 a AC006 da spec do painel: clicar na lista abre, clicar em fechar fecha, arrastar grava e um painel novo no mesmo banco restaura a posição.
-- [ ] **F5-T11** — Tela de cada widget · P1 · [PREENCHER] · deps: F5-T10
+- [x] **F5-T11** — Tela de cada widget · P1 · [PREENCHER] · deps: F5-T10
   - Arquivos: `src/jarbas/ui/qml/widgets/ClockWidget.qml`, `CalculatorWidget.qml`, `PomodoroWidget.qml`, `MarkdownEditorWidget.qml`, `TerminalWidget.qml`, as pontes necessárias em `src/jarbas/widgets/`, `tests/ui/test_widget_views.py`.
   - Fazer: relógio mostra a hora; calculadora com campo de expressão, Enter calcula e mostra o resultado ou o erro; pomodoro com tempo restante, etapa atual e botões iniciar, pausar, retomar e reiniciar; editor Markdown com edição, pré-visualização, abrir e salvar (só pastas permitidas); terminal com área de saída e campo de digitação, Enter envia a linha ao PowerShell. A tela só chama a lógica já existente: nenhuma regra nova no QML.
   - Aceite: teste pytest-qt offscreen por widget: relógio simulado mostra a hora certa; Enter na calculadora com `2+3*4` mostra `14` e expressão maliciosa mostra erro; pomodoro com relógio simulado troca de etapa na tela; editor abre e salva em `tmp_path` permitido; terminal com processo simulado recebe a linha digitada e mostra a saída.
-- [ ] **F5-T12** — Configuração do pomodoro · P1 · [PREENCHER] · deps: F5-T11
+- [x] **F5-T12** — Configuração do pomodoro · P1 · [PREENCHER] · deps: F5-T11
   - Arquivos: `src/jarbas/config.py`, `src/jarbas/widgets/pomodoro.py`, `src/jarbas/ui/qml/widgets/PomodoroWidget.qml`, `tests/test_config.py`, `tests/widgets/test_pomodoro.py`.
   - Fazer: tempos de foco, pausa curta, pausa longa e focos até a pausa longa lidos e gravados no `config.toml` (padrões 25, 5, 15 e 4); edição no próprio widget, como pede a spec; valores inválidos (zero, negativos, texto) rejeitados com aviso na tela.
   - Aceite: teste grava tempos novos num `config.toml` em `tmp_path`, recarrega e o pomodoro usa os novos tempos; teste de valor inválido mantém o anterior; teste pytest-qt edita um tempo no widget e confere a gravação.
-- [ ] **F5-T13** — Terminal confirmado no Windows · P2 · [PREENCHER] · deps: F5-T11
+- [ ] **F5-T13** — Terminal confirmado no Windows · P2 · [PREENCHER] · deps: F5-T11 · BLOQUEADA: precisa de máquina Windows; o teste novo `test_saida_com_acentos_chega_intacta` ainda não rodou. Rodar `uv run pytest -m windows tests/widgets/test_terminal.py` no Windows e colar o resultado.
   - Arquivos: `src/jarbas/widgets/terminal.py`, `tests/widgets/test_terminal.py`.
   - Fazer: rodar no Windows os testes marcados `windows` (hoje nunca rodaram); confirmar a codificação da saída do PowerShell com acentos (ex.: `Write-Output "ação"`) e, se vier errada, forçar UTF-8 na inicialização do shell (ex.: `[Console]::OutputEncoding = [Text.Encoding]::UTF8`) ou ajustar a decodificação.
   - Exige uma máquina Windows: na nuvem (Linux) a tarefa fica `BLOQUEADA` até o usuário rodar `uv run pytest -m windows` no Windows e colar o resultado.

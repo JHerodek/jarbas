@@ -19,7 +19,7 @@ from jarbas.widgets.calculator import CalculatorWidget
 from jarbas.widgets.clock import ClockWidget
 from jarbas.widgets.markdown_editor import MarkdownEditorWidget
 from jarbas.widgets.panel import WidgetPanel
-from jarbas.widgets.pomodoro import PomodoroWidget, utc_now
+from jarbas.widgets.pomodoro import PomodoroSettings, PomodoroWidget, utc_now
 from jarbas.widgets.terminal import TerminalWidget
 
 log = logging.getLogger(__name__)
@@ -31,6 +31,7 @@ def build_widget_panel(
     speaker: Speaker,
     now: Callable[[], datetime] = datetime.now,
     pomodoro_clock: Callable[[], datetime] = utc_now,
+    pomodoro_settings: PomodoroSettings | None = None,
 ) -> WidgetPanel:
     """Cria o painel com os cinco widgets. Deve ser chamado na thread da interface."""
     pending: set[asyncio.Future[None]] = set()
@@ -49,7 +50,7 @@ def build_widget_panel(
     widgets = [
         ClockWidget(now),
         CalculatorWidget(),
-        PomodoroWidget(PomodoroStepRepository(conn), announce, pomodoro_clock),
+        PomodoroWidget(PomodoroStepRepository(conn), announce, pomodoro_clock, pomodoro_settings),
         MarkdownEditorWidget(folders),
         TerminalWidget(folders),
     ]

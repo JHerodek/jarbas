@@ -11,6 +11,8 @@ ColumnLayout {
 
     // A ponte Python (WidgetPanelBridge) entra por propriedade, não pelo contexto.
     required property var bridge
+    // Pontes das telas dos widgets (WidgetViewsBridge), também por propriedade.
+    required property var views
 
     readonly property var snapshot: bridge ? JSON.parse(bridge.stateJson) : ({ widgets: [], error: "" })
 
@@ -19,6 +21,16 @@ ColumnLayout {
     function closeWidget(widgetId: string) { bridge.close(widgetId) }
     // Chamado ao soltar o cartão: grava a posição (fração da área) pelo painel.
     function moveTo(widgetId: string, px: real, py: real) { bridge.move(widgetId, px, py) }
+
+    // Tela de cada widget (arquivo em widgets/). Id sem tela fica vazio.
+    readonly property var viewSources: ({
+        "relogio": "widgets/ClockWidget.qml",
+        "calculadora": "widgets/CalculatorWidget.qml",
+        "pomodoro": "widgets/PomodoroWidget.qml",
+        "editor-markdown": "widgets/MarkdownEditorWidget.qml",
+        "terminal": "widgets/TerminalWidget.qml"
+    })
+    function sourceFor(widgetId: string): string { return viewSources[widgetId] || "" }
 
     RowLayout {
         Layout.fillWidth: true
@@ -57,7 +69,7 @@ ColumnLayout {
         id: area
         objectName: "widgetArea"
         Layout.fillWidth: true
-        Layout.preferredHeight: 240
+        Layout.preferredHeight: 380
         clip: true
 
         onWidthChanged: if (bridge) bridge.setArea(width, height)
@@ -115,6 +127,18 @@ ColumnLayout {
                         drag.maximumY: Math.max(0, area.height - card.height)
                         onReleased: panel.moveTo(modelData.id, card.x / Math.max(1, area.width), card.y / Math.max(1, area.height))
                     }
+                }
+
+                // Corpo do cartão: a tela do widget, carregada pelo id com a ponte dele.
+                Loader {
+                    id: body
+                    anchors.top: titleBar.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 8
+                    Component.onCompleted: setSource(panel.sourceFor(modelData.id),
+                                                     { "view": panel.views.viewFor(modelData.id) })
                 }
             }
         }

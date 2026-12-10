@@ -10,6 +10,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
+from jarbas.config import (
+    DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK,
+    DEFAULT_POMODORO_FOCUS_MINUTES,
+    DEFAULT_POMODORO_LONG_BREAK_MINUTES,
+    DEFAULT_POMODORO_SHORT_BREAK_MINUTES,
+    ConfigError,
+    check_positive_int,
+)
 from jarbas.voice.tts import SpeechError
 from jarbas.widgets.base import Widget
 
@@ -25,12 +33,37 @@ ANNOUNCEMENTS = {
 LONG_BREAK_ANNOUNCEMENT = "Foco concluído. Hora de uma pausa longa."
 
 
+class PomodoroError(ValueError):
+    """Ajuste recusado pelo pomodoro. A mensagem já está em pt-BR para a tela."""
+
+
 @dataclass(frozen=True)
 class PomodoroSettings:
-    focus_minutes: int = 25
-    short_break_minutes: int = 5
-    long_break_minutes: int = 15
-    focus_before_long_break: int = 4
+    focus_minutes: int = DEFAULT_POMODORO_FOCUS_MINUTES
+    short_break_minutes: int = DEFAULT_POMODORO_SHORT_BREAK_MINUTES
+    long_break_minutes: int = DEFAULT_POMODORO_LONG_BREAK_MINUTES
+    focus_before_long_break: int = DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK
+
+
+def parse_settings(focus: str, short: str, long: str, count: str) -> PomodoroSettings:
+    """Lê os quatro campos da tela. Valor vazio, texto, zero ou negativo levanta PomodoroError."""
+    fields = (
+        ("Foco (minutos)", focus),
+        ("Pausa curta (minutos)", short),
+        ("Pausa longa (minutos)", long),
+        ("Focos até a pausa longa", count),
+    )
+    values: list[int] = []
+    for label, text in fields:
+        try:
+            number: object = int(text.strip())
+        except ValueError:
+            number = None
+        try:
+            values.append(check_positive_int(label, number))
+        except ConfigError as error:
+            raise PomodoroError(str(error)) from None
+    return PomodoroSettings(*values)
 
 
 class StepStore(Protocol):
@@ -44,7 +77,7 @@ class PomodoroWidget(Widget):
     widget_id = "pomodoro"
     title = "Pomodoro"
     width = 300
-    height = 220
+    height = 360
 
     def __init__(
         self,
@@ -67,6 +100,13 @@ class PomodoroWidget(Widget):
     @property
     def running(self) -> bool:
         return self._running
+
+    def set_settings(self, settings: PomodoroSettings) -> None:
+        """Troca os tempos e zera o ciclo atual. Não muda com o relógio andando."""
+        if self._running:
+            raise PomodoroError("Pare o pomodoro antes de mudar os tempos.")
+        self.settings = settings
+        self.reset()
 
     @property
     def current_kind(self) -> str:
