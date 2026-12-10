@@ -166,7 +166,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/tools/files.py`, `tests/tools/test_files.py`.
   - Fazer: `list_dir`, `read_file`, `write_file` só dentro de `allowed_folders` (`Path.resolve()` antes de conferir).
   - Aceite: testes cobrem uso válido, `..`, links simbólicos e caminho absoluto fora das pastas permitidas.
-- [ ] **F3-T03** — Executar scripts registrados · P0 · [PREENCHER] · deps: F3-T01
+- [x] **F3-T03** — Executar scripts registrados · P0 · [PREENCHER] · deps: F3-T01
   - Arquivos: `src/jarbas/tools/scripts.py`, `tests/tools/test_scripts.py`.
   - Fazer: `run_script(name, args)` executa só scripts cadastrados na configuração, com `subprocess` sem `shell=True`, tempo limite e saída capturada.
   - Aceite: testes cobrem script cadastrado, nome desconhecido rejeitado e argumentos com metacaracteres de shell tratados como texto.
