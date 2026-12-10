@@ -69,7 +69,7 @@ ColumnLayout {
         id: area
         objectName: "widgetArea"
         Layout.fillWidth: true
-        Layout.preferredHeight: 240
+        Layout.preferredHeight: 380
         clip: true
 
         onWidthChanged: if (bridge) bridge.setArea(width, height)

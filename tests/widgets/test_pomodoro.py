@@ -2,6 +2,8 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from jarbas.storage.db import Database
 from jarbas.storage.pomodoro_steps import PomodoroStepRepository
 from jarbas.voice.tts import SpeechError
@@ -188,4 +190,85 @@ def test_migracao_4_cria_e_remove_historico(tmp_path: Path) -> None:
     assert "pomodoro_steps" not in tabelas
     assert db.upgrade(conn) == 4
     assert PomodoroStepRepository(conn).list() == []
+    conn.close()
+
+
+def test_texto_invalido_nos_campos_e_recusado() -> None:
+    from jarbas.widgets.pomodoro import PomodoroError, parse_settings
+
+    for campos in [
+        ("0", "5", "15", "4"),
+        ("-1", "5", "15", "4"),
+        ("dez", "5", "15", "4"),
+        ("", "5", "15", "4"),
+        ("25", "5", "15", "0"),
+    ]:
+        with pytest.raises(PomodoroError):
+            parse_settings(*campos)
+
+
+def test_campos_validos_viram_ajustes() -> None:
+    from jarbas.widgets.pomodoro import parse_settings
+
+    assert parse_settings(" 10 ", "5", "20", "3") == PomodoroSettings(10, 5, 20, 3)
+
+
+def test_mudar_tempos_com_o_relogio_andando_e_recusado(tmp_path: Path) -> None:
+    from jarbas.widgets.pomodoro import PomodoroError
+
+    conn = _database(tmp_path)
+    clock = SimulatedClock()
+    widget = _widget(conn, clock, SpeechSpy())
+    widget.start()
+
+    with pytest.raises(PomodoroError, match="Pare o pomodoro"):
+        widget.set_settings(PomodoroSettings(focus_minutes=10))
+    assert widget.settings == PomodoroSettings()
+    conn.close()
+
+
+def test_mudar_tempos_parado_zera_o_ciclo_e_mantem_o_historico(tmp_path: Path) -> None:
+    conn = _database(tmp_path)
+    clock = SimulatedClock()
+    widget = _widget(conn, clock, SpeechSpy())
+    _run_full_cycle(widget, clock)
+    widget.pause()
+
+    widget.set_settings(PomodoroSettings(focus_minutes=10))
+
+    assert widget.settings.focus_minutes == 10
+    assert widget.duration_seconds() == 10 * 60
+    assert widget.current_kind == FOCUS
+    assert PomodoroStepRepository(conn).list()  # histórico continua gravado
+    conn.close()
+
+
+def test_pomodoro_usa_os_tempos_gravados_no_config(tmp_path: Path) -> None:
+    from jarbas.config import ConfigStore
+
+    store = ConfigStore(tmp_path / "dados")
+    config = store.load()
+    config.pomodoro_focus_minutes = 2
+    config.pomodoro_short_break_minutes = 1
+    config.pomodoro_long_break_minutes = 3
+    config.pomodoro_focus_before_long_break = 2
+    store.save(config)
+
+    recarregada = ConfigStore(tmp_path / "dados").load()
+    ajuste = PomodoroSettings(
+        recarregada.pomodoro_focus_minutes,
+        recarregada.pomodoro_short_break_minutes,
+        recarregada.pomodoro_long_break_minutes,
+        recarregada.pomodoro_focus_before_long_break,
+    )
+    conn = _database(tmp_path)
+    clock = SimulatedClock()
+    widget = PomodoroWidget(PomodoroStepRepository(conn), SpeechSpy(), clock, ajuste)
+
+    widget.start()
+    clock.advance(2 * 60)
+    widget.tick()
+
+    assert widget.current_kind == SHORT_BREAK
+    assert widget.duration_seconds() == 60
     conn.close()

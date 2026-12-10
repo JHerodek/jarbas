@@ -14,7 +14,15 @@ from jarbas.widgets.calculator import CalculatorWidget
 from jarbas.widgets.clock import ClockWidget
 from jarbas.widgets.markdown_editor import CHANGED_ON_DISK, EditorError, MarkdownEditorWidget
 from jarbas.widgets.panel import WidgetPanel
-from jarbas.widgets.pomodoro import FOCUS, LONG_BREAK, SHORT_BREAK, PomodoroWidget
+from jarbas.widgets.pomodoro import (
+    FOCUS,
+    LONG_BREAK,
+    SHORT_BREAK,
+    PomodoroError,
+    PomodoroSettings,
+    PomodoroWidget,
+    parse_settings,
+)
 from jarbas.widgets.terminal import TerminalError, TerminalWidget
 
 STEP_LABELS = {FOCUS: "Foco", SHORT_BREAK: "Pausa curta", LONG_BREAK: "Pausa longa"}
@@ -98,10 +106,17 @@ class CalculatorView(QObject):
 class PomodoroView(QObject):
     changed = Signal()
 
-    def __init__(self, panel: WidgetPanel, widget: PomodoroWidget) -> None:
+    def __init__(
+        self,
+        panel: WidgetPanel,
+        widget: PomodoroWidget,
+        save_settings: Callable[[PomodoroSettings], None] | None = None,
+    ) -> None:
         super().__init__()
         self._panel = panel
         self._widget = widget
+        self._save_settings = save_settings
+        self._settings_error = ""
         self._timer = QTimer(self)
         self._timer.setInterval(1000)
         self._timer.timeout.connect(self.sync)
@@ -133,6 +148,43 @@ class PomodoroView(QObject):
         """Parado no meio de uma etapa: o botão Retomar aparece."""
         started = self._widget.remaining_seconds() < self._widget.duration_seconds()
         return not self._widget.running and started
+
+    @Property(str, notify=changed)
+    def focusText(self) -> str:  # noqa: N802 - nome usado pela tela
+        return str(self._widget.settings.focus_minutes)
+
+    @Property(str, notify=changed)
+    def shortText(self) -> str:  # noqa: N802 - nome usado pela tela
+        return str(self._widget.settings.short_break_minutes)
+
+    @Property(str, notify=changed)
+    def longText(self) -> str:  # noqa: N802 - nome usado pela tela
+        return str(self._widget.settings.long_break_minutes)
+
+    @Property(str, notify=changed)
+    def countText(self) -> str:  # noqa: N802 - nome usado pela tela
+        return str(self._widget.settings.focus_before_long_break)
+
+    @Property(str, notify=changed)
+    def settingsError(self) -> str:  # noqa: N802 - nome usado pela tela
+        return self._settings_error
+
+    @Slot(str, str, str, str)
+    def saveSettings(  # noqa: N802 - nome usado pela tela
+        self, focus: str, short: str, long: str, count: str
+    ) -> None:
+        """Valida os quatro campos, grava no config.toml e só então troca os tempos do widget."""
+        try:
+            settings = parse_settings(focus, short, long, count)
+            if self._save_settings is not None:
+                self._save_settings(settings)
+            self._widget.set_settings(settings)
+            self._settings_error = ""
+        except PomodoroError as error:
+            self._settings_error = str(error)
+        except OSError as error:
+            self._settings_error = f"Não foi possível gravar a configuração: {error}"
+        self.changed.emit()
 
     @Slot()
     def start(self) -> None:
@@ -261,14 +313,18 @@ class TerminalView(QObject):
             self.changed.emit()
 
 
-def build_widget_view(panel: WidgetPanel, widget: Widget) -> QObject | None:
+def build_widget_view(
+    panel: WidgetPanel,
+    widget: Widget,
+    save_pomodoro_settings: Callable[[PomodoroSettings], None] | None = None,
+) -> QObject | None:
     """Ponte da tela do widget. Widget sem tela própria devolve None."""
     if isinstance(widget, ClockWidget):
         return ClockView(panel, widget)
     if isinstance(widget, CalculatorWidget):
         return CalculatorView(panel, widget)
     if isinstance(widget, PomodoroWidget):
-        return PomodoroView(panel, widget)
+        return PomodoroView(panel, widget, save_pomodoro_settings)
     if isinstance(widget, MarkdownEditorWidget):
         return MarkdownView(panel, widget)
     if isinstance(widget, TerminalWidget):
@@ -279,11 +335,15 @@ def build_widget_view(panel: WidgetPanel, widget: Widget) -> QObject | None:
 class WidgetViewsBridge(QObject):
     """Entrega à tela a ponte de cada widget, pelo id. Exposta como `widgetViews`."""
 
-    def __init__(self, panel: WidgetPanel) -> None:
+    def __init__(
+        self,
+        panel: WidgetPanel,
+        save_pomodoro_settings: Callable[[PomodoroSettings], None] | None = None,
+    ) -> None:
         super().__init__()
         self._views: dict[str, QObject] = {}
         for widget_id in panel.available():
-            view = build_widget_view(panel, panel.widget(widget_id))
+            view = build_widget_view(panel, panel.widget(widget_id), save_pomodoro_settings)
             if view is not None:
                 self._views[widget_id] = view
 
