@@ -77,7 +77,8 @@ def test_ferramentas_permitidas_sao_as_do_registro_mais_as_nativas(
     )
 
     expected_mcp = {f"mcp__{MCP_SERVER_NAME}__{name}" for name in REGISTRY_TOOLS}
-    assert set(options.allowed_tools) == expected_mcp | set(NATIVE_TOOLS)
+    # Pré-aprovadas: só o registro. As nativas passam por can_use_tool (ver test_permissoes).
+    assert set(options.allowed_tools) == expected_mcp
     assert options.tools == list(NATIVE_TOOLS)
 
 
@@ -85,7 +86,7 @@ def test_sem_registro_nao_ha_servidor_mcp(monkeypatch: pytest.MonkeyPatch) -> No
     options = _capture_options(monkeypatch, ClaudeEngine(system_prompt=PERSONA))
 
     assert options.mcp_servers == {}
-    assert options.allowed_tools == list(NATIVE_TOOLS)
+    assert options.allowed_tools == []
 
 
 def test_handler_executa_a_ferramenta_e_devolve_texto(tmp_path: Path) -> None:
