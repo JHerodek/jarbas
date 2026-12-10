@@ -69,6 +69,10 @@ class FilesCollector:
         self._pending: queue.SimpleQueue[tuple[str, Path, str]] = queue.SimpleQueue()
         self._observer: BaseObserver | None = None
 
+    @property
+    def folders(self) -> list[Path]:
+        return list(self._folders)
+
     def start_watching(self) -> None:
         """Começa a observar as pastas escolhidas (uma thread do watchdog)."""
         if self._observer is not None:

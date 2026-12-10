@@ -22,7 +22,13 @@ from jarbas.engines.claude import ClaudeEngine
 from jarbas.engines.gemini import GEMINI_API_KEY_ENV, GeminiEngine
 from jarbas.engines.gemma import GemmaEngine
 from jarbas.engines.router import EngineRouter
+from jarbas.observe.collectors.browser import BrowserHistoryCollector, chrome_history_path
 from jarbas.observe.collectors.jarbas_history import JarbasHistoryCollector
+from jarbas.observe.collectors.windows_activity import (
+    ActiveWindowSource,
+    WindowsForegroundSource,
+)
+from jarbas.observe.runner import NoForegroundSource, ObservationRunner
 from jarbas.observe.session import ObservationSession
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.storage.db import Database
@@ -230,12 +236,29 @@ def run() -> int:
         router=VoiceRouter(registry),
         speaker=speaker,
     )
+    # Fontes reais só no Windows; nos outros sistemas a janela não é amostrada.
+    window_source: ActiveWindowSource = (
+        WindowsForegroundSource() if sys.platform == "win32" else NoForegroundSource()
+    )
+    chrome_file = chrome_history_path()
+    browser = (
+        BrowserHistoryCollector(observation, chrome_file, store.data_dir / "observe-tmp")
+        if chrome_file is not None
+        else None
+    )
+    runner = ObservationRunner(
+        observation,
+        window_source,
+        _folders(config),
+        browser=browser,
+    )
     observe = ObserveController(
         observation,
         ObserveRepository(conn),
         history=history,
         engine=engine,
         automations=AutomationRepository(conn),
+        runner=runner,
     )
     controller = ChatController(
         engine,

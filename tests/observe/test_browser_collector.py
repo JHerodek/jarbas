@@ -1,3 +1,4 @@
+import asyncio
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -22,6 +23,7 @@ def _webkit(moment: datetime) -> int:
 
 def _make_history(path: Path, visits: list[tuple[str, datetime]]) -> None:
     """Histórico sintético no formato do Chrome: tabelas `urls` e `visits`."""
+    path.unlink(missing_ok=True)
     conn = sqlite3.connect(path)
     conn.execute("CREATE TABLE urls (id INTEGER PRIMARY KEY, url TEXT, title TEXT)")
     conn.execute("CREATE TABLE visits (id INTEGER PRIMARY KEY, url INTEGER, visit_time INTEGER)")
@@ -58,7 +60,7 @@ def test_only_domains_from_the_observed_period_are_recorded(
     session.start(frozenset({"navegador"}))
     collector = BrowserHistoryCollector(session, history, tmp_path / "scratch")
 
-    assert collector.collect() == 2
+    assert asyncio.run(collector.collect()) == 2
 
     rows = conn.execute("SELECT detail FROM observe_events ORDER BY id").fetchall()
     details = [str(r[0]) for r in rows]
@@ -76,7 +78,7 @@ def test_nothing_is_read_while_session_is_off(tmp_path: Path, conn: sqlite3.Conn
     session = ObservationSession(ObserveRepository(conn))
     collector = BrowserHistoryCollector(session, history, tmp_path / "scratch")
 
-    assert collector.collect() == 0
+    assert asyncio.run(collector.collect()) == 0
     assert not (tmp_path / "scratch").exists()
 
 
@@ -87,7 +89,7 @@ def test_copy_is_removed_after_reading(tmp_path: Path, conn: sqlite3.Connection)
     session.start(frozenset({"navegador"}))
     scratch = tmp_path / "scratch"
 
-    BrowserHistoryCollector(session, history, scratch).collect()
+    asyncio.run(BrowserHistoryCollector(session, history, scratch).collect())
 
     assert list(scratch.iterdir()) == []
 
@@ -98,7 +100,7 @@ def test_missing_history_file_records_nothing(tmp_path: Path, conn: sqlite3.Conn
 
     collector = BrowserHistoryCollector(session, tmp_path / "nao-existe", tmp_path / "scratch")
 
-    assert collector.collect() == 0
+    assert asyncio.run(collector.collect()) == 0
 
 
 def test_chrome_path_comes_from_local_app_data() -> None:
@@ -108,3 +110,51 @@ def test_chrome_path_comes_from_local_app_data() -> None:
         Path("C:/Users/x/AppData/Local") / "Google" / "Chrome" / "User Data" / "Default" / "History"
     )
     assert chrome_history_path(local_app_data="") is None
+
+
+def test_second_read_does_not_duplicate_visits(tmp_path: Path, conn: sqlite3.Connection) -> None:
+    history = tmp_path / "History"
+    _make_history(history, [("https://a.example.com/", START + timedelta(minutes=1))])
+    session = ObservationSession(ObserveRepository(conn), clock=lambda: START)
+    session.start(frozenset({"navegador"}))
+    collector = BrowserHistoryCollector(session, history, tmp_path / "scratch")
+
+    assert asyncio.run(collector.collect()) == 1
+    assert asyncio.run(collector.collect()) == 0
+
+    # visita nova depois da primeira leitura entra, e só ela
+    _make_history(
+        history,
+        [
+            ("https://a.example.com/", START + timedelta(minutes=1)),
+            ("https://b.example.org/", START + timedelta(minutes=2)),
+        ],
+    )
+    assert asyncio.run(collector.collect()) == 1
+    assert conn.execute("SELECT COUNT(*) FROM observe_events").fetchone()[0] == 2
+
+
+def test_history_is_read_outside_the_ui_thread(
+    tmp_path: Path, conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+
+    import jarbas.observe.collectors.browser as browser_module
+
+    history = tmp_path / "History"
+    _make_history(history, [("https://exemplo.com.br/", START + timedelta(minutes=1))])
+    session = ObservationSession(ObserveRepository(conn), clock=lambda: START)
+    session.start(frozenset({"navegador"}))
+    ui_thread = threading.current_thread()
+    seen: list[threading.Thread] = []
+    original = browser_module._visits_after
+
+    def spy(path: Path, since: int) -> list[tuple[int, str]]:
+        seen.append(threading.current_thread())
+        return original(path, since)
+
+    monkeypatch.setattr(browser_module, "_visits_after", spy)
+
+    asyncio.run(BrowserHistoryCollector(session, history, tmp_path / "scratch").collect())
+
+    assert seen and seen[0] is not ui_thread

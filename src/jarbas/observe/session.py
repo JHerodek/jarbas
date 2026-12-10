@@ -11,6 +11,7 @@ na inicialização.
 import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from jarbas.storage.observe_repository import ObserveRepository
@@ -40,6 +41,7 @@ class ObservationSession:
         self._session_id: int | None = None
         self._started_at: datetime | None = None
         self._sources: frozenset[str] = frozenset()
+        self._folders: tuple[Path, ...] = ()
         repository.close_open_sessions(clock().isoformat())
 
     @property
@@ -51,11 +53,20 @@ class ObservationSession:
         return self._sources
 
     @property
+    def folders(self) -> tuple[Path, ...]:
+        """Pastas de arquivos escolhidas para esta sessão (vazio se a fonte não foi ligada)."""
+        return self._folders
+
+    @property
     def started_at(self) -> datetime | None:
         return self._started_at
 
-    def start(self, sources: frozenset[str] = DEFAULT_SOURCES) -> bool:
-        """Liga a observação com as fontes pedidas. Devolve False se já estava ligada."""
+    def start(
+        self,
+        sources: frozenset[str] = DEFAULT_SOURCES,
+        folders: tuple[Path, ...] = (),
+    ) -> bool:
+        """Liga a observação com as fontes e pastas pedidas. Devolve False se já estava ligada."""
         unknown = sources - set(SOURCES)
         if unknown:
             raise ObserveError(f"fonte desconhecida: {sorted(unknown)}")
@@ -66,6 +77,7 @@ class ObservationSession:
             self._session_id = self._repo.open_session(now.isoformat(), sorted(sources))
             self._started_at = now
             self._sources = frozenset(sources)
+            self._folders = tuple(folders)
             return True
 
     def stop(self) -> bool:
@@ -77,6 +89,7 @@ class ObservationSession:
             self._session_id = None
             self._started_at = None
             self._sources = frozenset()
+            self._folders = ()
             return True
 
     def record(
@@ -109,6 +122,7 @@ class ObservationSession:
             self._session_id = None
             self._started_at = None
             self._sources = frozenset()
+            self._folders = ()
             self._repo.clear_all()
 
     def indicator(self) -> str:
