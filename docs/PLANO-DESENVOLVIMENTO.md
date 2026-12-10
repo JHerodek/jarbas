@@ -241,7 +241,7 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
 
 ### F5 — Widgets e apps
 
-- [ ] **F5-T01** — Spec do painel de widgets e apps · P0 · [PREENCHER] · deps: F1-T02
+- [x] **F5-T01** — Spec do painel de widgets e apps · P0 · [PREENCHER] · deps: F1-T02
   - Arquivos: `specs/widgets/panel/spec.md` e uma spec curta por widget (via `/nova-spec`).
   - Aceite: specs com critérios AC.
 - [ ] **F5-T02** — Painel de widgets · P0 · [PREENCHER] · deps: F5-T01, F1-T06, F1-T07
@@ -385,6 +385,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F4-T08 | Voz do Windows (pyttsx3) | Manter como opção e reserva (Recomendado; resposta do usuário). Sem o modelo Piper baixado, a fala usa a voz do Windows |
 | 2026-12-10 | F4-T08 | Como os modelos chegam ao computador | Botão "Baixar" nas configurações (Recomendado; resposta do usuário). Revisão fixa do `rhasspy/piper-voices` e SHA-256 conferido; nada vem no `.exe` |
 | 2026-12-10 | F4-T08 | Voz padrão numa instalação nova | faber (resposta do usuário, não a recomendada, que era a voz do Windows até a escolha). Até ser baixada, a fala cai na voz do Windows |
+| 2026-12-10 | F5-T01 | Como os widgets aparecem na tela | Painel dentro da janela principal, com cartões arrastáveis (Recomendado; resposta do usuário). Sem janelas flutuantes separadas do Qt |
 
 ## 8. Estratégia de testes
 
