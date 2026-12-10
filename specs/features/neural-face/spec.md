@@ -1,4 +1,4 @@
-# Rosto em rede neural — spec
+# Rosto do Jarbas: esfera de energia — spec
 
 - **Tipo:** feature
 - **Status:** rascunho
@@ -6,46 +6,44 @@
 
 ## Objetivo
 
-Dar ao Jarbas um rosto visível e vivo: neurônios e sinapses luminosos que formam uma cabeça, com olhos digitais e boca articulada, mudando de cor e de movimento conforme o Jarbas está em repouso, escutando, pensando ou falando. Assim o usuário sabe o estado do assistente sem ler a tela.
+Dar ao Jarbas um rosto visível e vivo: uma esfera de energia feita de partículas, com núcleo brilhante, anéis em órbita e um anel de voz no centro que forma cada som da fala. A esfera muda de cor e de movimento conforme o Jarbas está em repouso, escutando, pensando ou falando. Assim o usuário sabe o estado do assistente sem ler a tela.
 
 ## Escopo
 
-- **Dentro:** aparência do rosto; estados `idle`, `listening`, `thinking` e `speaking`; boca e olhos seguindo o volume (0 a 1); modo leve para computadores intermediários; reação aos eventos do chat.
-- **Fora:** voz (captura e síntese), motores de IA, expressões faciais além dos três estados, personalização de cores pelo usuário, emoções inferidas do texto.
+- **Dentro:** aparência do rosto; estados `idle`, `listening`, `thinking` e `speaking`; anel de voz seguindo o volume (0 a 1) e o formato de boca de cada fonema da voz Piper; modo leve para computadores intermediários; reação aos eventos do chat.
+- **Fora:** voz (captura e síntese), motores de IA, formato de boca com a voz do Windows (ela não informa fonemas), personalização de cores pelo usuário, emoções inferidas do texto.
 
 ## Histórias de usuário
 
-- Como usuário, quero ver o rosto pulsando devagar quando o Jarbas aguarda, para saber que ele está disponível.
-- Como usuário, quero ver o rosto mudar de cor e reagir à minha voz enquanto o microfone grava, para saber que ele está me escutando.
-- Como usuário, quero ver a rede pulsar mais rápido enquanto o Jarbas pensa, para saber que a resposta está a caminho.
-- Como usuário, quero ver a boca abrir e fechar conforme a fala, para acompanhar a resposta falada.
+- Como usuário, quero ver a esfera girando devagar quando o Jarbas aguarda, para saber que ele está disponível.
+- Como usuário, quero ver a esfera mudar de cor e reagir à minha voz enquanto o microfone grava, para saber que ele está me escutando.
+- Como usuário, quero ver a esfera girar mais rápido enquanto o Jarbas pensa, para saber que a resposta está a caminho.
+- Como usuário, quero ver o anel de voz formar cada som da fala, para acompanhar a resposta falada.
 - Como usuário em computador mais fraco, quero um modo leve, para o chat continuar fluido.
 
 ## Comportamento
 
 ### Aparência
 
-Ideia do usuário (rede neural com pontos nos traços do rosto, ligados aos vizinhos como sinapses), com o contorno de uma cabeça de verdade em vez de uma elipse. A malha é gerada em `faceMesh.js` e desenhada em `NeuralFace.qml`.
+Escolhida pelo usuário entre as opções pesquisadas (cabeça holográfica 3D, efeitos sobre o rosto 2D, esfera de energia). Desenhada em `src/jarbas/ui/qml/EnergyOrb.qml`.
 
-- **Linhas do rosto** (neurônios em sequência, com traço mais forte): contorno da cabeça com têmporas, maçãs, mandíbula e queixo; orelhas; pescoço e ombros; olhos amendoados com íris, pupila e dobra da pálpebra; sobrancelhas em duas fileiras; nariz (ponte, asas, narinas e ponta); lábio de cima com o arco do cupido, linha da boca e lábio de baixo; maçãs do rosto, sulcos do nariz até a boca, dobra do queixo e linha do cabelo.
-- **Malha neural:** nós internos espalhados sem amontoar, dentro da cabeça, no pescoço e nos ombros. Cada nó se liga aos 5 vizinhos mais próximos a menos de 0,9 unidade; quanto mais perto, mais forte a linha. Ao todo, 518 neurônios e 1541 sinapses.
-- A semente do sorteio é fixa (42), então o rosto é o mesmo em toda execução.
-- Cada neurônio tem brilho externo na cor do estado e núcleo branco. As pupilas são maiores.
-- **Onda de brilho** percorrendo as sinapses: sai do centro em repouso, do alto da cabeça ao pensar e da boca ao falar, e entra no rosto ao escutar.
-- **Boca:** os lábios se afastam conforme o volume (o de baixo mais que o de cima), os cantos ficam no lugar, o queixo acompanha e o interior da boca brilha. O pescoço e os ombros ficam parados.
-- **Olhos:** piscam a cada 4,5 s (menos ao escutar). Ao escutar, abrem conforme o volume e as sobrancelhas sobem. Ao pensar, a ponta de dentro das sobrancelhas desce.
-- **Halo** de energia atrás da cabeça, na cor do estado.
-- O desenho mantém a proporção (8,4 x 11,4 unidades) e se ajusta ao espaço da tela sem deformar.
+- **Partículas:** 520 pontos espalhados por igual numa esfera (espiral de Fibonacci). A esfera gira e é inclinada; as partículas da frente são maiores, brancas e com brilho; as de trás, menores e mais apagadas. Duas ondas percorrem a superfície, e a voz empurra as partículas para fora (ou puxa para dentro, ao escutar).
+- **Malha:** meridianos e paralelos finos que giram junto com a esfera, mais fortes na frente.
+- **Núcleo:** brilho branco no centro, na cor do estado, que pulsa devagar e cresce com a voz.
+- **Anéis em órbita:** três elipses inclinadas em volta da esfera, cada uma com uma faísca que corre por ela.
+- **Anel de voz:** curva brilhante no centro da esfera (ver "Anel de voz").
+- **Halo** de energia atrás da esfera, na cor do estado.
+- A esfera ocupa 30% do menor lado da área e fica centralizada, sem deformar.
 - A troca de cor entre estados dura 400 ms.
 
 ### Estados
 
 | Estado | Cor | Comportamento visual |
 |---|---|---|
-| `idle` (repouso) | ciano `#00f0ff` | Onda lenta saindo do centro. Boca fechada; olhos piscam. |
-| `listening` (escutando) | verde `#00ff88` | Microfone gravando (botão Falar ou palavra "Jarbas"). Olhos abrem e sobrancelhas sobem com o volume do microfone; a onda entra no rosto; boca mexe pouco. |
-| `thinking` (pensando) | roxo `#a855f7` | Onda rápida saindo do alto da cabeça; sobrancelhas franzem. Boca fechada. |
-| `speaking` (falando) | rosa `#ff007f` | Boca e queixo abrem conforme o volume da fala; a onda sai da boca; neurônios e pupilas crescem com a voz. |
+| `idle` (repouso) | ciano `#00e5ff` | Giro lento; o anel de voz é uma linha fina que respira. |
+| `listening` (escutando) | verde `#00ff88` | Microfone gravando (botão Falar ou palavra "Jarbas"). O anel de voz vira uma onda que segue o volume do microfone, e as partículas são puxadas para dentro. |
+| `thinking` (pensando) | roxo `#a855f7` | Giro e faíscas rápidos, ondas mais fortes, núcleo pulsando rápido. Anel de voz parado. |
+| `speaking` (falando) | rosa `#ff2d95` | O anel de voz forma cada som; o núcleo cresce e as partículas são empurradas com a voz. |
 
 - A cor muda em 400 ms e o volume é suavizado (90 ms): nada corta bruscamente.
 - Estado desconhecido aparece como repouso, sem erro.
@@ -54,43 +52,64 @@ Ideia do usuário (rede neural com pontos nos traços do rosto, ligados aos vizi
 
 - Entrada `amplitude`: valor real entre 0 e 1. Valores fora do intervalo são limitados; `NaN` vira 0.
 - Em `speaking`, é o volume da fala do Jarbas; em `listening`, o volume do microfone. Nos outros estados, é ignorado.
-- Com volume 0, a boca volta a fechar.
+
+### Anel de voz
+
+- Entrada `viseme`: o formato de boca do fonema que está soando, vindo da voz Piper (`src/jarbas/voice/visemes.py`). A Piper 1.9 informa quantas amostras de áudio cada fonema ocupa (`include_alignments`, com o pacote `onnx`); cada fonema em IPA vira um formato:
+
+| Formato | Sons | Anel |
+|---|---|---|
+| `open` | a, ɐ | bem aberto |
+| `wide` | e, ɛ, i | esticado e pouco aberto |
+| `round` | o, ɔ, u, w | estreito e arredondado |
+| `closed` | m, b, p | fechado |
+| `teeth` | f, v | quase fechado e esticado |
+| `narrow` | outras consoantes | entreaberto |
+| `rest` | pausa, pontuação | parado |
+
+- Acento tônico, alongamento e diacríticos (como o til) não mudam a boca: herdam o formato anterior.
+- O formato é enviado quando muda, bloco a bloco do áudio tocado (50 ms), e volta a vazio no fim da fala.
+- A abertura do anel em `speaking` é a do formato vezes `0,6 + 0,4 × volume`. Sem formato (voz do Windows, modelo sem alinhamento ou valor desconhecido), a abertura segue só o volume.
+- Em `listening`, o anel abre só um pouco (25% do volume); em `idle` e `thinking`, fica parado. O formato é ignorado fora de `speaking`.
+- Abertura e largura mudam em 70 ms, para o anel não pular.
 
 ### Modo leve
 
-- Configuração `low_power` (padrão `false`). Quando `true`, o rosto desenha a 30 quadros por segundo (em vez de 60) e sem o halo.
+- Configuração `low_power` (padrão `false`). Quando `true`, o rosto desenha a 30 quadros por segundo (em vez de 60), com 260 partículas (em vez de 520), sem o halo, sem o brilho das partículas e com o anel de voz em um traço só.
 - A troca de modo não reinicia o estado atual.
 
 ### Reação ao chat e ao microfone
 
 - Microfone começa a gravar (botão Falar ou palavra "Jarbas") com o rosto em repouso → `listening`; para de gravar → `idle`. Se o Jarbas estiver pensando ou falando, o microfone não interrompe o estado.
 - Mensagem enviada pelo usuário → `thinking`.
-- Resposta começando a ser falada → `speaking`.
+- Resposta começando a ser falada → `speaking`; cada fonema da Piper atualiza o anel de voz.
 - Fim da resposta → `idle`.
 - Erro de motor → `idle`, sem deixar o rosto preso em `thinking`.
 
 ## Critérios de aceite
 
-- **AC001:** o componente carrega offscreen sem erros de QML, desenha e tem 518 neurônios e 1541 sinapses — verificado por `tests/ui/test_face.py`.
-- **AC002:** com `low_power = true`, a taxa de quadros alvo é menor — verificado por `tests/ui/test_face_low_power.py`.
-- **AC003:** a malha é determinística (duas gerações dão o mesmo resultado) e fica dentro da área do rosto — verificado por `tests/ui/test_face.py`.
+- **AC001:** o componente carrega offscreen sem erros de QML, desenha e tem 520 partículas — verificado por `tests/ui/test_face.py`.
+- **AC002:** com `low_power = true`, a taxa de quadros alvo e o número de partículas são menores — verificado por `tests/ui/test_face_low_power.py`.
+- **AC003:** cada fonema da Piper vira um formato de boca, marcas herdam o formato anterior, e o formato que soa em cada bloco de áudio chega ao controlador e volta a vazio no fim da fala — verificado por `tests/voice/test_visemes.py`, `tests/voice/test_piper_voices.py` e `tests/ui/test_voice_flow.py`.
 - **AC004:** cada um dos estados `idle`, `listening`, `thinking` e `speaking` é mostrado com cor própria, com transição suave — verificado por `tests/ui/test_face_states.py`.
-- **AC005:** em `speaking`, a abertura da boca acompanha o volume; em `listening`, mexe pouco; em `idle` e `thinking`, fica fechada — verificado por `tests/ui/test_face_states.py`.
+- **AC005:** em `speaking` sem fonemas, a abertura do anel acompanha o volume; em `listening`, mexe pouco; em `idle` e `thinking`, fica parado — verificado por `tests/ui/test_face_states.py`.
 - **AC006:** volume fora de 0 a 1 (e `NaN`) é limitado — verificado por `tests/ui/test_face_states.py`.
 - **AC007:** estado desconhecido aparece como repouso, sem erro — verificado por `tests/ui/test_face_states.py`.
 - **AC008:** a sequência de eventos do chat e do microfone (gravando → `listening`, envio → `thinking`, fala → `speaking`, fim → `idle`, erro → `idle`; microfone não interrompe resposta) é respeitada — verificado por `tests/ui/test_face_chat.py` com `FakeEngine`.
-- **AC009:** o componente só recebe estado, volume e modo leve; não acessa chat, voz nem motores — verificado por `tests/ui/test_face.py`.
+- **AC009:** o componente só recebe estado, volume, formato de boca e modo leve; não acessa chat, voz nem motores — verificado por `tests/ui/test_face.py`.
+- **AC010:** ao falar, o anel de voz toma a forma de cada som (aberto em `open`, fechado em `closed`, estreito em `round`, esticado em `wide`); formato vazio ou desconhecido segue o volume; fora da fala, o formato é ignorado — verificado por `tests/ui/test_face_states.py`.
 
 ## Desempenho
 
 - **Modo normal:** 60 quadros por segundo alvo. **Modo leve:** 30 quadros por segundo, sem o halo.
-- O desenho é um `Canvas` 2D do QML (`NeuralFace.qml`) com desenho em thread própria (`Canvas.Threaded`), para a tela não travar. A malha é gerada uma vez ao carregar; a cada quadro só os nós da boca, olhos e sobrancelhas se movem, as sinapses são desenhadas em 8 traços (um por intensidade) e as linhas do rosto em mais um. Medido em teste offscreen (software, 4 núcleos): 60 quadros por segundo.
-- Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado e volume por propriedade. O volume do microfone chega da thread de áudio por sinal enfileirado.
+- O desenho é um `Canvas` 2D do QML (`EnergyOrb.qml`) com desenho em thread própria (`Canvas.Threaded`), para a tela não travar. As partículas são calculadas uma vez; a cada quadro só giram e ondulam, e são desenhadas em poucos traços (um por camada de profundidade). Medido em teste offscreen (software, 4 núcleos): 60 quadros por segundo.
+- Qt Quick 3D foi descartado para o rosto: não funciona sem placa de vídeo nem nos testes offscreen.
+- Nenhuma atualização do rosto roda na thread da chamada ao motor: o rosto só recebe estado, volume e formato de boca por propriedade. O volume do microfone chega da thread de áudio, e o volume e o formato de boca da fala chegam da thread de fala, todos por sinal enfileirado.
 - Teste de desempenho automatizado não é exigido; a verificação é manual no Windows.
 
 ## Motores e ferramentas
 
-Não usa motor de IA nem ferramenta do registro. Funciona offline e independe do motor ativo (Claude, Gemini ou Gemma), porque só recebe estado e amplitude.
+Não usa motor de IA nem ferramenta do registro. Funciona offline e independe do motor ativo (Claude, Gemini ou Gemma), porque só recebe estado, volume e formato de boca. Os fonemas vêm da voz Piper local, sem rede.
 
 ## Segurança
 
@@ -105,6 +124,5 @@ Nenhum dado novo. Nenhuma migração.
 
 ## Questões em aberto
 
-- O script original do usuário (elipse com NumPy) virou um "ovo" na tela; o contorno passou a ser o de uma cabeça, com orelhas, pescoço e ombros. Os nós internos usam o gerador próprio do `faceMesh.js`, não o do NumPy.
+- O mapa de fonemas para formatos de boca foi feito para o português da Piper (espeak-ng); ainda não foi testado com uma voz real, porque a voz não pôde ser baixada no ambiente de desenvolvimento. Verificar no Windows.
 - A cor do estado `thinking` (roxo) foi escolhida para combinar com as outras. Ajustável.
-- Nenhuma outra questão aberta nesta spec.

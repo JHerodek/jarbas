@@ -1,4 +1,4 @@
-"""Fixtures da tela do rosto: uma janela mínima que usa NeuralFace.qml de src/."""
+"""Fixtures da tela do rosto: uma janela mínima que usa EnergyOrb.qml de src/."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -15,11 +15,11 @@ import QtQuick
 import QtQuick.Window
 
 Window {
-    width: 420
-    height: 570
+    width: 460
+    height: 460
     visible: true
 
-    NeuralFace {
+    EnergyOrb {
         objectName: "face"
         anchors.fill: parent
     }

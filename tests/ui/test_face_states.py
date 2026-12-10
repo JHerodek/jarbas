@@ -1,4 +1,4 @@
-"""Estados, cores e volume do rosto (AC004 a AC007 de specs/features/neural-face)."""
+"""Estados, cores, volume e anel de voz do rosto (AC004-AC007 e AC010 da spec neural-face)."""
 
 import math
 from typing import Any
@@ -82,3 +82,36 @@ def test_ac007_unknown_state_is_shown_as_idle_without_error(
 
     assert face.property("shownState") == "idle"
     assert warnings == []
+
+
+def test_ac010_voice_ring_takes_the_shape_of_each_sound(qtbot: QtBot, face: Any) -> None:
+    face.setProperty("faceState", "speaking")
+    face.setProperty("amplitude", 1.0)
+    qtbot.waitUntil(lambda: face.property("smoothLevel") == pytest.approx(1.0), timeout=2000)
+
+    shapes = {}
+    for viseme in ("open", "round", "wide", "closed"):
+        face.setProperty("viseme", viseme)
+        shapes[viseme] = (face.property("mouthLevel"), face.property("mouthWidth"))
+
+    assert shapes["open"][0] == pytest.approx(1.0)  # A: bem aberta
+    assert shapes["closed"][0] == pytest.approx(0.0)  # M, B, P: fechada
+    assert shapes["round"][1] < 1.0 < shapes["wide"][1]  # O e U estreitam; E e I esticam
+
+
+def test_ac010_without_phonemes_the_ring_follows_the_volume(qtbot: QtBot, face: Any) -> None:
+    face.setProperty("faceState", "speaking")
+    face.setProperty("viseme", "")
+    face.setProperty("amplitude", 0.5)
+    qtbot.waitUntil(lambda: face.property("mouthLevel") == pytest.approx(0.5), timeout=2000)
+
+    face.setProperty("viseme", "desconhecido")
+    assert face.property("mouthLevel") == pytest.approx(0.5)
+    assert face.property("mouthWidth") == pytest.approx(1.0)
+
+
+def test_ac010_mouth_shape_is_ignored_outside_speech(face: Any) -> None:
+    face.setProperty("viseme", "open")
+    for state in ("idle", "thinking"):
+        face.setProperty("faceState", state)
+        assert face.property("mouthLevel") == 0.0

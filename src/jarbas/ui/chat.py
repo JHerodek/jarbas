@@ -50,9 +50,12 @@ class ChatController(QObject):
     noticeChanged = Signal()
     confirmChanged = Signal()
     amplitudeChanged = Signal()
+    visemeChanged = Signal()
     voicePromptChanged = Signal()
     # A amplitude da fala chega da thread de fala; este sinal a leva para a thread da interface.
     _amplitudeArrived = Signal(float)
+    # O formato de boca de cada fonema chega da mesma thread de fala.
+    _visemeArrived = Signal(str)
 
     def __init__(
         self,
@@ -76,6 +79,9 @@ class ChatController(QObject):
         self._amplitudeArrived.connect(self._set_amplitude)
         if voice is not None:
             voice.speaker.bind_amplitude(self._amplitudeArrived.emit)
+            voice.speaker.bind_viseme(self._visemeArrived.emit)
+        self._viseme = ""
+        self._visemeArrived.connect(self._set_viseme)
         self._face_state = "idle"
         self._engine = engine
         self._repository = repository
@@ -141,6 +147,12 @@ class ChatController(QObject):
     def amplitude(self) -> float:
         """Volume (0 a 1) para o rosto: a fala do Jarbas, ou o microfone enquanto escuta."""
         return self._amplitude
+
+    @Property(str, notify=visemeChanged)
+    def viseme(self) -> str:
+        """Formato de boca do fonema que o Jarbas está falando (voice/visemes.py); vazio quando
+        a voz não informa os fonemas ou fora da fala."""
+        return self._viseme
 
     @Slot(object)
     def handleVoiceAudio(self, audio: object) -> None:
@@ -230,6 +242,8 @@ class ChatController(QObject):
             await self._voice.speaker.say(text)
         except SpeechError as exc:
             self._set_notice(str(exc))
+        finally:
+            self._set_viseme("")
 
     @Property(str, notify=confirmChanged)
     def pendingConfirm(self) -> str:
@@ -384,6 +398,11 @@ class ChatController(QObject):
         if self._amplitude != value:
             self._amplitude = value
             self.amplitudeChanged.emit()
+
+    def _set_viseme(self, value: str) -> None:
+        if self._viseme != value:
+            self._viseme = value
+            self.visemeChanged.emit()
 
     def _set_busy(self, value: bool) -> None:
         if self._busy != value:
