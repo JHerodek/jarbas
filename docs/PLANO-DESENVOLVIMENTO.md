@@ -329,7 +329,7 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Arquivos: `src/jarbas/observe/session.py`, nova migração (`observe_events`), `src/jarbas/ui/`, `tests/observe/test_session.py`.
   - Fazer: ligar e desligar por texto, voz e botão; indicador visível; coletores só rodam com a sessão ligada; retenção conforme a spec.
   - Aceite: testes confirmam que nenhum coletor grava com a sessão desligada e que o indicador acompanha o estado.
-- [ ] **F7-T03** — Coletor do histórico do Jarbas · P0 · [PREENCHER] · deps: F7-T02 · Arquivos: `src/jarbas/observe/collectors/jarbas_history.py`, `tests/observe/test_jarbas_history.py` · Aceite: comandos e ações executadas viram eventos durante a sessão.
+- [x] **F7-T03** — Coletor do histórico do Jarbas · P0 · [PREENCHER] · deps: F7-T02 · Arquivos: `src/jarbas/observe/collectors/jarbas_history.py`, `tests/observe/test_jarbas_history.py` · Aceite: comandos e ações executadas viram eventos durante a sessão.
 - [ ] **F7-T04** — Coletor de apps e janelas do Windows · P1 · [PREENCHER] · deps: F7-T02
   - Arquivos: `src/jarbas/observe/collectors/windows_activity.py`, `tests/observe/test_windows_activity.py`.
   - Fazer: amostrar processo e título da janela ativa (API do Windows via `ctypes`), com tempo de uso; títulos guardados só localmente.

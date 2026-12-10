@@ -22,6 +22,7 @@ from jarbas.engines.claude import ClaudeEngine
 from jarbas.engines.gemini import GEMINI_API_KEY_ENV, GeminiEngine
 from jarbas.engines.gemma import GemmaEngine
 from jarbas.engines.router import EngineRouter
+from jarbas.observe.collectors.jarbas_history import JarbasHistoryCollector
 from jarbas.observe.session import ObservationSession
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.storage.db import Database
@@ -215,7 +216,11 @@ def run() -> int:
         speaker,
         pomodoro_settings=_pomodoro_settings(config),
     )
+    # Uma só sessão de observação: os coletores gravam só por ela (regra da spec de F7).
+    observation = ObservationSession(ObserveRepository(conn))
+    history = JarbasHistoryCollector(observation)
     registry = build_registry(config, panel, dispatcher.call)
+    registry.add_listener(history.record_action)
     widget_bridge = WidgetPanelBridge(panel)
     widget_views = WidgetViewsBridge(panel, save_pomodoro)
     engine = build_engine(config, load_persona(), gemini_key, registry)
@@ -225,7 +230,7 @@ def run() -> int:
         router=VoiceRouter(registry),
         speaker=speaker,
     )
-    observe = ObserveController(ObservationSession(ObserveRepository(conn)))
+    observe = ObserveController(observation, history=history)
     controller = ChatController(
         engine,
         ChatRepository(conn),

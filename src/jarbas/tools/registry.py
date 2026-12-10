@@ -33,6 +33,15 @@ class ToolRegistry:
 
     def __init__(self) -> None:
         self._entries: dict[str, _Entry] = {}
+        self._listeners: list[Callable[[str, bool], None]] = []
+
+    def add_listener(self, listener: Callable[[str, bool], None]) -> None:
+        """Avisa `listener(nome, ok)` depois de cada ação executada (ok=False se ela falhou).
+
+        Chamadas recusadas antes de executar (ferramenta desconhecida, argumento inválido)
+        não avisam ninguém: nada foi executado.
+        """
+        self._listeners.append(listener)
 
     def register(self, description: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorador: registra a função com o nome dela e a descrição dada."""
@@ -108,7 +117,17 @@ class ToolRegistry:
                     f"recebido {type(value).__name__}"
                 )
 
-        return entry.func(**args)
+        try:
+            result = entry.func(**args)
+        except Exception:
+            self._notify(name, False)
+            raise
+        self._notify(name, True)
+        return result
+
+    def _notify(self, name: str, ok: bool) -> None:
+        for listener in self._listeners:
+            listener(name, ok)
 
 
 def _matches(value: Any, expected: type) -> bool:
