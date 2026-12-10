@@ -10,6 +10,7 @@ ApplicationWindow {
     visible: true
     title: "Jarbas"
     color: "#0b0f14"
+    property bool showWidgets: false
 
     onActiveChanged: {
         // Se a janela perde o foco, a tecla pode ser solta sem avisar: encerra a gravação.
@@ -59,6 +60,12 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
 
             Button {
+                objectName: "widgetsToggle"
+                text: root.showWidgets ? "Ocultar widgets" : "Widgets"
+                onClicked: root.showWidgets = !root.showWidgets
+            }
+
+            Button {
                 objectName: "settingsButton"
                 text: "Configurações"
                 onClicked: settingsPopup.open()
@@ -80,6 +87,13 @@ ApplicationWindow {
             wrapMode: Text.WordWrap
             color: "#f0b400"
             text: chat.notice
+        }
+
+        WidgetPanel {
+            id: widgetPanel
+            bridge: widgets
+            visible: root.showWidgets
+            Layout.fillWidth: true
         }
 
         ListView {
