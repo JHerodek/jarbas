@@ -55,7 +55,7 @@ def test_failed_action_is_recorded_as_falhou(conn: sqlite3.Connection) -> None:
     session, registry = _wired(conn)
     session.start(frozenset({"historico"}))
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(ToolError, match="erro ao executar broken"):
         registry.call("broken", {})
 
     assert _rows(conn) == [("historico", "acao", '{"nome": "broken", "resultado": "falhou"}')]
