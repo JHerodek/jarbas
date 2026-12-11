@@ -37,6 +37,8 @@ MAX_TOOL_ROUNDS = 10
 # 400 tokens a ~8 tokens/s: pior caso ~50 s no notebook de referência (F9-T15).
 MAX_TOKENS = 400
 ERROR_PREFIX = "erro:"
+# Na segunda rodada com erro de ferramenta, a próxima vai sem ferramentas para explicar (F9-T07).
+MAX_FAILED_ROUNDS = 2
 TEMPERATURE = 0.2
 REQUEST_TIMEOUT_SECONDS = 180.0
 CLI_TIMEOUT_SECONDS = 300.0
@@ -195,6 +197,7 @@ class LocalEngine:
         tool_defs = self._tool_defs(messages[-1].content)
         done_calls: set[str] = set()
         answer_now = False
+        failed_rounds = 0
 
         for _ in range(MAX_TOOL_ROUNDS):
             message = await self._round(history, [] if answer_now else tool_defs)
@@ -232,8 +235,11 @@ class LocalEngine:
                     }
                 )
             # Modelo pequeno inventa "próximos passos": com tudo certo, a próxima rodada vai
-            # sem ferramentas e pede a resposta (F9-T15). Com erro, ele pode tentar de novo.
-            answer_now = answer_now or all_ok
+            # sem ferramentas e pede a resposta (F9-T15). Com erro, ele pode tentar de novo,
+            # até a segunda rodada com erro (F9-T07).
+            if not all_ok:
+                failed_rounds += 1
+            answer_now = answer_now or all_ok or failed_rounds >= MAX_FAILED_ROUNDS
             if answer_now:
                 history.append({"role": "user", "content": ANSWER_NOW + suffix})
 
