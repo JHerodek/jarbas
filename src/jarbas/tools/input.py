@@ -148,6 +148,21 @@ class PyAutoGuiBackend:
         return int(width), int(height)
 
 
+def run_guarded(state: InputGuard, action: Callable[[], object]) -> None:
+    """Roda uma ação de teclado ou mouse respeitando a parada de emergência.
+
+    Se a parada já foi acionada, recusa; se o mouse for ao canto durante a ação, marca a parada
+    e recusa. Quem chama não precisa conhecer `EmergencyStop`.
+    """
+    if state.stopped:
+        raise ToolError(STOPPED_MESSAGE)
+    try:
+        action()
+    except EmergencyStop as exc:
+        state.stopped = True
+        raise ToolError(STOPPED_MESSAGE) from exc
+
+
 def check_combo(combo: str) -> tuple[str, ...]:
     """Valida um atalho e devolve as teclas; levanta `ToolError` se não for permitido."""
     tokens = tuple(part.strip().lower() for part in combo.split("+") if part.strip())
@@ -172,13 +187,7 @@ def build_input_tools(
     state = guard if guard is not None else InputGuard()
 
     def act(action: Callable[[], object]) -> None:
-        if state.stopped:
-            raise ToolError(STOPPED_MESSAGE)
-        try:
-            action()
-        except EmergencyStop as exc:
-            state.stopped = True
-            raise ToolError(STOPPED_MESSAGE) from exc
+        run_guarded(state, action)
 
     def type_text(text: str) -> str:
         """Digita o texto na janela em foco (até 2000 caracteres)."""
