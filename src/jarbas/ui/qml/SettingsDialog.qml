@@ -115,7 +115,7 @@ AppDialog {
                 Text {
                     Layout.fillWidth: true
                     leftPadding: claudeSwitch.indicator.width + Theme.s3
-                    text: "Desligado, o Jarbas não chama o Claude e usa o Gemini e o Gemma local."
+                    text: "Desligado, o Jarbas não chama o Claude e usa o Gemini e a IA local."
                     color: Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSm
@@ -157,7 +157,7 @@ AppDialog {
             placeholderText: dialog.st && dialog.st.geminiKeySaved ? "••••••••••••" : "Cole a chave"
         }
 
-        FieldLabel { text: "Modelo do Gemma local"; help: "Tag do modelo no Ollama, usado offline." }
+        FieldLabel { text: "Modelo da IA local"; help: "Apelido do modelo no Foundry Local (ex.: qwen3-4b), usado offline." }
         AppTextField {
             id: gemmaField
             objectName: "gemmaField"

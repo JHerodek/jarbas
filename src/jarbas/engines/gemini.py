@@ -125,7 +125,7 @@ class GeminiEngine:
             raise EngineUnavailable(f"Gemini indisponível (código {exc.code})") from exc
         except Exception as exc:
             # Sem rede o SDK lança erro de transporte (httpx), que não é `APIError`: sem isto o
-            # roteador não tentaria o Gemma.
+            # roteador não tentaria a IA local.
             raise EngineUnavailable("Gemini fora do alcance: confira a conexão") from exc
 
     async def _run_call(self, name: str, args: dict[str, Any]) -> types.Part:

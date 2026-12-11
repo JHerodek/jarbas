@@ -19,9 +19,8 @@ CONFIG_FILENAME = "config.toml"
 
 Engine = Literal["claude", "gemini", "gemma", "auto"]
 ENGINES: tuple[Engine, ...] = ("claude", "gemini", "gemma", "auto")
-# Ollama roda no próprio PC: o Jarbas só aceita endereço local, para os dados não saírem da máquina.
-DEFAULT_OLLAMA_URL = "http://localhost:11434"
-DEFAULT_GEMMA_MODEL = "gemma4:e4b"
+# IA local pelo Foundry Local (F9-T13): apelido do modelo no catálogo do Foundry.
+DEFAULT_LOCAL_MODEL = "qwen3-4b"
 _LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 # Como a escuta começa: botão/atalho (padrão) ou palavra "Jarbas" (microfone sempre aberto).
@@ -66,14 +65,20 @@ def check_positive_int(label: str, value: object) -> int:
     return value
 
 
-def validate_ollama_url(url: str) -> str:
-    """Aceita só `http(s)://localhost` ou `127.0.0.1`; qualquer outro endereço é rejeitado."""
+def validate_local_url(url: str) -> str:
+    """Vazio (descobrir pelo `foundry status`) ou `http(s)://localhost`/`127.0.0.1`.
+
+    O servidor local roda no próprio PC: endereço remoto é rejeitado, para os dados não
+    saírem da máquina.
+    """
+    if not url:
+        return ""
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or parts.hostname not in _LOCAL_HOSTS:
         raise ConfigError(
-            "ollama_url deve apontar para localhost ou 127.0.0.1; endereço remoto não é aceito"
+            "local_url deve apontar para localhost ou 127.0.0.1; endereço remoto não é aceito"
         )
-    return url
+    return url.rstrip("/")
 
 
 def default_data_dir() -> Path:
@@ -91,9 +96,9 @@ class Config:
     start_with_windows: bool = False
     # Id do modelo do Gemini: não é segredo, e não há padrão no código (defina nas configurações).
     gemini_model: str = ""
-    # Modelo local do Gemma (tag do Ollama) e endereço do Ollama, que deve ser local.
-    gemma_model: str = DEFAULT_GEMMA_MODEL
-    ollama_url: str = DEFAULT_OLLAMA_URL
+    # IA local: apelido do modelo no Foundry Local e endereço do servidor (vazio = descobrir).
+    local_model: str = DEFAULT_LOCAL_MODEL
+    local_url: str = ""
     voice_activation: VoiceActivation = "push_to_talk"
     talk_key: str = DEFAULT_TALK_KEY
     tts_voice: str = DEFAULT_TTS_VOICE
@@ -115,8 +120,8 @@ class Config:
             "low_power": self.low_power,
             "start_with_windows": self.start_with_windows,
             "gemini_model": self.gemini_model,
-            "gemma_model": self.gemma_model,
-            "ollama_url": self.ollama_url,
+            "local_model": self.local_model,
+            "local_url": self.local_url,
             "voice_activation": self.voice_activation,
             "talk_key": self.talk_key,
             "tts_voice": self.tts_voice,
@@ -153,14 +158,15 @@ class Config:
         if not isinstance(gemini_model, str):
             raise ConfigError("gemini_model deve ser um texto")
 
-        gemma_model = data.get("gemma_model", DEFAULT_GEMMA_MODEL)
-        if not isinstance(gemma_model, str):
-            raise ConfigError("gemma_model deve ser um texto")
+        # `gemma_model` e `ollama_url` (Ollama, antes de F9-T13) são aceitos e ignorados.
+        local_model = data.get("local_model", DEFAULT_LOCAL_MODEL)
+        if not isinstance(local_model, str) or not local_model.strip():
+            raise ConfigError("local_model deve ser um texto")
 
-        ollama_url = data.get("ollama_url", DEFAULT_OLLAMA_URL)
-        if not isinstance(ollama_url, str):
-            raise ConfigError("ollama_url deve ser um texto")
-        validate_ollama_url(ollama_url)
+        local_url = data.get("local_url", "")
+        if not isinstance(local_url, str):
+            raise ConfigError("local_url deve ser um texto")
+        local_url = validate_local_url(local_url)
 
         voice_activation = data.get("voice_activation", "push_to_talk")
         if voice_activation not in VOICE_ACTIVATIONS:
@@ -236,8 +242,8 @@ class Config:
             low_power=low_power,
             start_with_windows=start_with_windows,
             gemini_model=gemini_model,
-            gemma_model=gemma_model,
-            ollama_url=ollama_url,
+            local_model=local_model.strip(),
+            local_url=local_url,
             voice_activation=cast(VoiceActivation, voice_activation),
             talk_key=talk_key,
             tts_voice=tts_voice,

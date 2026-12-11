@@ -2,7 +2,9 @@
 
 - **Tipo:** feature
 - **Status:** aprovada
-- **Tarefas no plano:** F9-T01 a F9-T12
+- **Tarefas no plano:** F9-T01 a F9-T13
+
+> **Revisão (F9-T13, 2026-12-11):** o Ollama foi trocado pelo **Foundry Local** (decisão do usuário: a rede do notebook bloqueia o Ollama e o Hugging Face). Onde esta spec diz "Ollama", leia "servidor do Foundry Local em `localhost`". Opções exclusivas do Ollama (`keep_alive`, `num_ctx`) não se aplicam: o Foundry mantém o modelo carregado com `foundry model load`. O modelo padrão é o `qwen3-4b` (medido no notebook). Detalhes em `specs/features/foundry-local/spec.md`.
 
 ## Objetivo
 

@@ -418,7 +418,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
 
 ### F9 — Modo offline acelerado
 
-Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Claude (interruptor de F3-T09), offline com IA local pelo Ollama, rápido num notebook sem GPU dedicada. Testes nunca chamam o Ollama real.
+Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Claude (interruptor de F3-T09), offline com IA local, rápido num notebook sem GPU dedicada. Desde F9-T13 a IA local roda pelo **Foundry Local** (o Ollama é bloqueado na rede do notebook); onde as tarefas abaixo dizem "Ollama", leia "Foundry Local". Testes nunca chamam o servidor real.
 
 - [x] **F9-T01** — Spec do modo online/offline e da IA local acelerada · P0 · [PREENCHER] · deps: F3-T09
   - Arquivos: `specs/features/offline-mode/spec.md`.
@@ -447,7 +447,7 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
 - [ ] **F9-T07** — Nova tentativa com o erro do registro · P1 · [PREENCHER] · deps: F9-T04
   - Arquivos: `src/jarbas/engines/gemma.py`, `tests/engines/test_gemma.py`.
   - Aceite: AC008.
-- [ ] **F9-T08** — Medição no Windows e escolha do modelo · P0 · [PREENCHER] · deps: F9-T02, F9-T04, F9-T06 · BLOQUEADA: requer o notebook Windows com Ollama
+- [ ] **F9-T08** — Medição no Windows e escolha do modelo · P0 · [PREENCHER] · deps: F9-T02, F9-T04, F9-T06 · BLOQUEADA: requer o notebook Windows com o Foundry Local
   - Arquivos: `docs/checklists/offline-windows.md`, `docs/PLANO-DESENVOLVIMENTO.md` (decisão).
   - Fazer: rodar `scripts/bench_local.py` com candidatos de Qwen, Llama e Gemma (1 a 8 bilhões de parâmetros, tags conferidas na biblioteca do Ollama), modo de raciocínio desligado onde existir; registrar acerto e tempos.
   - **Pergunta (F9-T08):** qual modelo principal e se vale um modelo rápido? Opções montadas com os números, com a recomendada primeiro.
@@ -468,6 +468,10 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
   - Arquivos: `specs/features/native-tools/spec.md`, `src/jarbas/tools/dev.py`, `src/jarbas/tools/registry.py`, `src/jarbas/config.py`, `src/jarbas/app.py`, `src/jarbas/ui/chat.py`, `tests/tools/test_dev_tools.py`, `tests/test_app_wiring.py`, `tests/test_config.py`, `.claude/rules/security.md`, `specs/constitution.md`, `CLAUDE.md`.
   - Fazer: `find_files` (Glob), `search_text` (Grep), `edit_file` (Edit, com confirmação) e `run_powershell` (Bash, com confirmação, bloqueado em pedidos por voz, só com `shell_enabled`) no registro único, para os três motores.
   - Aceite: AC da spec `native-tools`.
+- [x] **F9-T13** — Motor local pelo Foundry Local no lugar do Ollama · P0 · M · deps: F9-T12 (pedido do usuário)
+  - Arquivos: `specs/features/foundry-local/spec.md`, `src/jarbas/engines/local.py` (substitui `engines/gemma.py`), `src/jarbas/config.py` (`local_model`, `local_url`), `src/jarbas/app.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/settings.py`, `src/jarbas/ui/qml/Theme.qml`, `src/jarbas/ui/qml/SettingsDialog.qml`, `pyproject.toml` (sai `ollama`), `tests/engines/test_local.py`, `tests/test_config.py`, `tests/test_app_wiring.py`.
+  - Contexto: medido pelo usuário no notebook de referência: `qwen3-4b` na Iris Xe, cerca de 8 tokens/s gerando, chamada de ferramenta correta em 9,1 s com 3 ferramentas e `/no_think`.
+  - Aceite: AC001 a AC008 da spec `foundry-local`.
 
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
@@ -577,6 +581,9 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F9-T01 | Motor de execução local | Ollama primeiro; comparar com llama.cpp/Vulkan só se a medição mostrar lentidão (Recomendado; resposta do usuário) |
 | 2026-12-11 | F9-T11 | Revisão das decisões sobre o Gemini (pedido do usuário: "mude as minhas decisões para incluir o gemini") | O Gemini volta à ordem automática (Claude → Gemini → IA local) e passa a receber os resumos de e-mail e Teams. Revê F8-T01 ("nunca ao Gemini") e F9-T01 ("Gemini só manual"). Motivo: na rede do notebook, a API do Gemini é o único serviço de IA liberado (Anthropic, Ollama e Hugging Face bloqueados). Risco aceito: no plano gratuito, o Google pode usar o conteúdo enviado |
 | 2026-12-11 | F9-T12 | Ferramentas do Claude Code para todos os motores (pedido do usuário: "pense em ferramentas substitutas... e coloque o bash nele") | Registro único ganha equivalentes de Glob, Grep, Edit e Bash para Claude, Gemini e IA local. Terminal: PowerShell (o Windows não traz bash; mesma escolha de F5-T07), com confirmação, nunca por voz |
+| 2026-12-11 | F9-T13 | Servidor da IA local (o Ollama e o Hugging Face são bloqueados na rede do notebook; o Foundry Local funcionou) | Foundry Local no lugar do Ollama (Recomendado; resposta do usuário). Revê F9-T01 ("Ollama primeiro") e torna F9-T10 (llama.cpp) desnecessária por ora |
+| 2026-12-11 | F9-T13 | Modelo local padrão | `qwen3-4b` (Recomendado; resposta do usuário). Medido: 2,9 GB, 9,1 s até a chamada de ferramenta, argumentos corretos com boas descrições, raciocínio desligado com `/no_think` |
+| 2026-12-11 | F9-T13 | Ordem: motor local ou voz primeiro | Motor local pelo Foundry primeiro (Recomendado; resposta do usuário); voz pelo Whisper do Foundry depois |
 | 2026-12-11 | F8-T04 | Biblioteca de teclado e mouse | pyautogui (Recomendado; resposta do usuário). Parada de emergência no canto da tela; dependência nova em `pyproject.toml` |
 
 ## 8. Estratégia de testes

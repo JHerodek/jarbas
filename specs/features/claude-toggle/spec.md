@@ -11,7 +11,7 @@ Deixar o Claude configurado, mas sem rodar, quando ele não pode ser usado (por 
 ## Escopo
 
 - **Dentro:** chave `claude_enabled` no `config.toml`; interruptor "Usar o Claude" nas Configurações; roteador que pula o Claude quando ele está desligado; seletor de motor sem a opção Claude enquanto ele está desligado.
-- **Fora:** desligar o Gemini ou o Gemma (o Gemini já fica desligado sem chave; o Gemma, sem Ollama); apagar o login do Claude; mudar a ordem do modo automático.
+- **Fora:** desligar o Gemini ou o Gemma (o Gemini já fica desligado sem chave; a IA local, sem o Foundry Local); apagar o login do Claude; mudar a ordem do modo automático.
 
 ## Histórias de usuário
 

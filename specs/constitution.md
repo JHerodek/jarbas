@@ -11,6 +11,6 @@ Regras invioláveis. Toda feature, widget, app e revisão de código as respeita
 7. **Ferramentas com escopo.** Ferramentas que leem, escrevem ou executam só agem dentro das pastas permitidas na configuração.
 8. **Sistema do Windows intocável.** Nada em `C:\Windows`, no registro do Windows, em `schtasks` ou em `Program Files`. O hook do projeto bloqueia.
 9. **Dados reais do usuário são sagrados.** Testes nunca leem nem escrevem no diretório de dados real. Mudança de banco só por migração numerada e reversível, dentro de PR.
-10. **Testes sem APIs reais.** Nenhum teste chama Claude, Gemini, Google ou Ollama, nem usa a conta do usuário.
+10. **Testes sem APIs reais.** Nenhum teste chama Claude, Gemini, Google ou o Foundry Local, nem usa a conta do usuário.
 11. **Mapeamento de ações só com consentimento.** Coleta só com a observação ligada pelo usuário, com indicador visível. Ao motor só vai resumo agregado, sem títulos de janela, caminhos completos nem URLs completas.
 12. **Interface nunca bloqueia.** Chamadas a motores, voz e disco rodam fora da thread da interface.

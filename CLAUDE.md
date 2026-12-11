@@ -1,12 +1,12 @@
 # Jarbas
 
-Assistente pessoal em pt-BR que recebe comandos por texto ou voz e executa automações recorrentes com o Claude, como relatórios enviados por e-mail. É um app desktop para Windows, com um rosto em esfera de energia como interface, e usa o Gemini (API gratuita) como motor reserva quando o Claude esgota ou quando o usuário escolhe, e o Gemma 4 local (pelo Ollama) como último recurso offline. Projeto solo, repositório **público**: `JHerodek/jarbas`.
+Assistente pessoal em pt-BR que recebe comandos por texto ou voz e executa automações recorrentes com o Claude, como relatórios enviados por e-mail. É um app desktop para Windows, com um rosto em esfera de energia como interface, e usa o Gemini (API gratuita) como motor reserva quando o Claude esgota ou quando o usuário escolhe, e uma IA local (Qwen3 4B pelo Foundry Local, da Microsoft) como último recurso offline. Projeto solo, repositório **público**: `JHerodek/jarbas`.
 
 ## Stack
 
 - Python, com dependências e ambiente gerenciados pelo **uv** (`pyproject.toml` + `uv.lock`).
 - Interface: **PySide6 / Qt** (QML para tela e animações; lógica em Python).
-- Motor principal: **Claude Agent SDK** (Python). Motor reserva: **Gemini** via SDK `google-genai` (chave do Google AI Studio). Motor local: **Gemma 4** pelo Ollama, via pacote `ollama`.
+- Motor principal: **Claude Agent SDK** (Python). Motor reserva: **Gemini** via SDK `google-genai` (chave do Google AI Studio). Motor local: **Foundry Local** (modelo padrão `qwen3-4b`) pela API compatível com a OpenAI em `localhost`, via `httpx`.
 - Persistência: SQLite local, com migrações numeradas e reversíveis.
 - Testes: pytest + pytest-qt. Estilo: Ruff. Tipos: mypy. Empacotamento: PyInstaller.
 - Sistema-alvo: **Windows** (macOS e Linux fora do escopo).

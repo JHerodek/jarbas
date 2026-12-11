@@ -1,6 +1,6 @@
 """Registro único de ferramentas do Jarbas.
 
-É a lista fechada de ações que um motor pode executar. Claude, Gemini e Gemma recebem
+É a lista fechada de ações que um motor pode executar. Claude, Gemini e a IA local recebem
 as mesmas entradas daqui, e nenhuma ferramenta existe fora deste registro.
 Os argumentos são validados antes de qualquer chamada; nada é executado por texto.
 

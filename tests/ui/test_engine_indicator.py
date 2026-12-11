@@ -166,12 +166,12 @@ def test_troca_ate_o_gemma_mostra_o_aviso_de_qualidade(
     _send(root, "oi")
     _run(loop, controller)
 
-    assert controller.engineLabel == "Motor: Gemma local"
+    assert controller.engineLabel == "Motor: IA local"
     assert controller.notice == GEMMA_SWITCH_NOTICE
     assert "pior e mais devagar" in controller.notice
     label = root.findChild(QObject, "engineLabel")
     assert label is not None
-    qtbot.waitUntil(lambda: label.property("text") == "Motor: Gemma local", timeout=2000)
+    qtbot.waitUntil(lambda: label.property("text") == "Motor: IA local", timeout=2000)
 
 
 def test_seletor_da_tela_oferece_o_modo_gemma(loop: qasync.QEventLoop, qapp: Any) -> None:

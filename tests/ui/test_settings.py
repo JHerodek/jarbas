@@ -54,16 +54,16 @@ def test_modelo_do_gemma_vem_da_configuracao_e_e_gravado(qapp: Any) -> None:
         key_saved=False,
         claude_auth="login do Claude Code (assinatura)",
         on_save=lambda model, key: None,
-        gemma_model="gemma4:e4b",
+        gemma_model="qwen3-4b",
         on_save_gemma=saved.append,
     )
 
-    assert controller.gemmaModel == "gemma4:e4b"
+    assert controller.gemmaModel == "qwen3-4b"
 
-    controller.saveGemma("  gemma4:e2b ")
+    controller.saveGemma("  qwen3-1.7b ")
 
-    assert saved == ["gemma4:e2b"]
-    assert controller.gemmaModel == "gemma4:e2b"
+    assert saved == ["qwen3-1.7b"]
+    assert controller.gemmaModel == "qwen3-1.7b"
 
 
 def test_modelo_do_gemma_vazio_nao_e_gravado(qapp: Any) -> None:
@@ -73,11 +73,11 @@ def test_modelo_do_gemma_vazio_nao_e_gravado(qapp: Any) -> None:
         key_saved=False,
         claude_auth="login do Claude Code (assinatura)",
         on_save=lambda model, key: None,
-        gemma_model="gemma4:e4b",
+        gemma_model="qwen3-4b",
         on_save_gemma=saved.append,
     )
 
     controller.saveGemma("   ")
 
     assert saved == []
-    assert controller.gemmaModel == "gemma4:e4b"
+    assert controller.gemmaModel == "qwen3-4b"

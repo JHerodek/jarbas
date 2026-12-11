@@ -1,0 +1,265 @@
+"""Motor local (offline) pelo Foundry Local, na API compatível com a OpenAI (F9-T13).
+
+O Jarbas só fala com o servidor em `localhost`. O endereço vem da configuração ou da saída
+de `foundry status`; o nome da variante do modelo vem de `foundry model load`. O laço de
+chamadas de ferramenta é feito aqui, com as mesmas ferramentas do registro dos outros
+motores. Nenhum dado sai do PC por este motor.
+
+Spec: `specs/features/foundry-local/spec.md`.
+"""
+
+import asyncio
+import json
+import re
+import shutil
+import subprocess
+from collections.abc import AsyncIterator, Callable, Sequence
+from typing import Any
+
+import httpx
+
+from jarbas.config import DEFAULT_LOCAL_MODEL, validate_local_url
+from jarbas.engines.base import (
+    Done,
+    EngineEvent,
+    EngineUnavailable,
+    Message,
+    TextDelta,
+    ToolSpec,
+)
+from jarbas.tools.registry import ToolError, ToolRegistry
+
+# Limite de rodadas de ferramenta numa única resposta, para não entrar em laço.
+MAX_TOOL_ROUNDS = 10
+MAX_TOKENS = 1024
+TEMPERATURE = 0.2
+REQUEST_TIMEOUT_SECONDS = 180.0
+CLI_TIMEOUT_SECONDS = 300.0
+NO_THINK = "/no_think"
+_LOCAL_URL = re.compile(r"http://(?:127\.0\.0\.1|localhost):\d{1,5}")
+_VARIANT = re.compile(r"variant '([^']+)'")
+_THINK_BLOCK = re.compile(r"<think>.*?(</think>|$)", re.DOTALL)
+
+NOT_INSTALLED = "Foundry Local não encontrado: instale com `winget install Microsoft.FoundryLocal`"
+OFFLINE = "Foundry Local fora do ar: rode `foundry status` e tente de novo"
+
+# (argumentos) → saída do comando. Injetável nos testes: nunca roda o Foundry real.
+CliRunner = Callable[[list[str]], str]
+
+
+def run_foundry(args: list[str]) -> str:
+    """Roda o CLI do Foundry com argumentos fixos e devolve stdout + stderr."""
+    exe = shutil.which("foundry")
+    if exe is None:
+        raise EngineUnavailable(NOT_INSTALLED)
+    # Sem janela de console piscando no Windows.
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        completed = subprocess.run(
+            [exe, *args],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=CLI_TIMEOUT_SECONDS,
+            shell=False,
+            check=False,
+            creationflags=flags,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise EngineUnavailable(f"o Foundry Local não respondeu a `foundry {args[0]}`") from exc
+    return completed.stdout + completed.stderr
+
+
+def find_local_url(output: str) -> str | None:
+    """Primeiro endereço local (127.0.0.1 ou localhost) na saída do CLI."""
+    match = _LOCAL_URL.search(output)
+    return match.group(0) if match else None
+
+
+def find_variant(output: str) -> str | None:
+    """Nome da variante carregada (ex.: qwen3-4b-generic-gpu:2) na saída de `model load`."""
+    match = _VARIANT.search(output)
+    return match.group(1) if match else None
+
+
+def strip_thinking(text: str) -> str:
+    return _THINK_BLOCK.sub("", text).strip()
+
+
+class LocalEngine:
+    """Implementa `Engine` com o Foundry Local e chamadas de ferramenta no formato OpenAI."""
+
+    # Id interno mantido (configuração e seletor); a tela mostra "IA local".
+    name = "gemma"
+
+    def __init__(
+        self,
+        system_prompt: str,
+        registry: ToolRegistry,
+        model: str = DEFAULT_LOCAL_MODEL,
+        url: str = "",
+        cli: CliRunner = run_foundry,
+        client: httpx.AsyncClient | None = None,
+    ) -> None:
+        self.system_prompt = system_prompt
+        self.registry = registry
+        self.model = model
+        self.url = validate_local_url(url)
+        self._cli = cli
+        self._client = client
+        self._base_url: str | None = None
+        self._model_id: str | None = None
+        self._lock = asyncio.Lock()
+
+    def configure(self, model: str, url: str = "") -> None:
+        """Atualiza modelo e endereço (vindos das configurações)."""
+        self.url = validate_local_url(url)
+        self.model = model
+        self._base_url = None
+        self._model_id = None
+
+    async def warm_up(self) -> None:
+        """Descobre o servidor e carrega o modelo antes do primeiro pedido."""
+        await self._ensure_ready()
+
+    async def _ensure_ready(self) -> tuple[str, str]:
+        async with self._lock:
+            if self._base_url is None:
+                self._base_url = self.url or await self._discover()
+            if self._model_id is None:
+                output = await asyncio.to_thread(self._cli, ["model", "load", self.model])
+                if "error" in output.lower() and find_variant(output) is None:
+                    raise EngineUnavailable(
+                        f"não consegui carregar {self.model!r} no Foundry Local; "
+                        f"rode `foundry model download {self.model}`"
+                    )
+                self._model_id = find_variant(output) or self.model
+            return self._base_url, self._model_id
+
+    async def _discover(self) -> str:
+        url = find_local_url(await asyncio.to_thread(self._cli, ["status"]))
+        if url is None:
+            raise EngineUnavailable(OFFLINE)
+        return url
+
+    def _forget_server(self) -> None:
+        # A porta pode mudar quando o serviço reinicia: descobre de novo na próxima vez.
+        self._base_url = None
+        self._model_id = None
+
+    async def reply(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec],
+    ) -> AsyncIterator[EngineEvent]:
+        # `tools` não é usado: o motor recebe o registro do Jarbas na construção.
+        if not messages:
+            raise ValueError("a conversa precisa de ao menos uma mensagem")
+        history: list[dict[str, Any]] = [
+            {"role": "system", "content": self.system_prompt},
+            *({"role": m.role, "content": m.content} for m in messages),
+        ]
+        if "qwen3" in self.model.lower():
+            _add_no_think(history)
+        tool_defs = self._tool_defs()
+
+        for _ in range(MAX_TOOL_ROUNDS):
+            message = await self._round(history, tool_defs)
+            text = strip_thinking(str(message.get("content") or ""))
+            calls = message.get("tool_calls") or []
+            if text:
+                yield TextDelta(text)
+            if not calls:
+                yield Done()
+                return
+
+            history.append({"role": "assistant", "content": text, "tool_calls": calls})
+            for call in calls:
+                function = call.get("function") or {}
+                history.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call.get("id", ""),
+                        "content": await self._run_call(
+                            str(function.get("name") or ""), function.get("arguments")
+                        ),
+                    }
+                )
+
+        raise EngineUnavailable("a IA local passou do limite de chamadas de ferramenta")
+
+    async def _round(
+        self, history: list[dict[str, Any]], tool_defs: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Uma chamada ao servidor: devolve a mensagem do assistente."""
+        base_url, model_id = await self._ensure_ready()
+        payload: dict[str, Any] = {
+            "model": model_id,
+            "messages": history,
+            "temperature": TEMPERATURE,
+            "max_tokens": MAX_TOKENS,
+            "stream": False,
+        }
+        if tool_defs:
+            payload["tools"] = tool_defs
+        client = self._client or httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS)
+        try:
+            response = await client.post(f"{base_url}/v1/chat/completions", json=payload)
+        except httpx.TransportError as exc:
+            self._forget_server()
+            raise EngineUnavailable(OFFLINE) from exc
+        finally:
+            if self._client is None:
+                await client.aclose()
+        if response.status_code >= 400:
+            if "not found" in response.text.lower():
+                self._model_id = None
+                raise EngineUnavailable(
+                    f"modelo {self.model!r} não está no Foundry Local; "
+                    f"rode `foundry model download {self.model}`"
+                )
+            raise EngineUnavailable(
+                f"o Foundry Local recusou a resposta (código {response.status_code})"
+            )
+        try:
+            message = response.json()["choices"][0]["message"]
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise EngineUnavailable("resposta inesperada do Foundry Local") from exc
+        if not isinstance(message, dict):
+            raise EngineUnavailable("resposta inesperada do Foundry Local")
+        return message
+
+    def _tool_defs(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": spec.name,
+                    "description": spec.description,
+                    "parameters": spec.parameters,
+                },
+            }
+            for spec in self.registry.specs()
+        ]
+
+    async def _run_call(self, name: str, raw_args: object) -> str:
+        """Executa uma chamada pelo registro e devolve o texto do resultado ao modelo."""
+        try:
+            args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args or {}
+        except json.JSONDecodeError:
+            return "erro: argumentos não são JSON válido"
+        if not isinstance(args, dict):
+            return "erro: argumentos devem ser um objeto JSON"
+        try:
+            return str(await self.registry.acall(name, args))
+        except ToolError as exc:
+            return f"erro: {exc}"
+
+
+def _add_no_think(history: list[dict[str, Any]]) -> None:
+    """Desliga o raciocínio do Qwen3: a chave vale na última mensagem do usuário."""
+    for message in reversed(history):
+        if message["role"] == "user":
+            if not str(message["content"]).rstrip().endswith(NO_THINK):
+                message["content"] = f"{message['content']} {NO_THINK}"
+            return

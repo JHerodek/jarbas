@@ -24,15 +24,15 @@ QUOTA_MESSAGE = "Os motores estão sem cota no momento. Tente de novo mais tarde
 SWITCH_NOTICE = (
     "O Claude está sem cota ou indisponível: esta resposta veio do Gemini (motor reserva)."
 )
-# O Gemma local só responde quando Claude e Gemini não podem.
+# A IA local só responde quando Claude e Gemini não podem.
 # O aviso diz que ele tende a ser pior e mais lento.
 GEMMA_SWITCH_NOTICE = (
-    "Claude e Gemini estão indisponíveis: esta resposta veio do Gemma local. "
+    "Claude e Gemini estão indisponíveis: esta resposta veio da IA local. "
     "Ele tende a responder pior e mais devagar."
 )
 # Ordem das opções no seletor de motor.
 ENGINE_MODE_ORDER = ("auto", "claude", "gemini", "gemma")
-ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "Gemma local"}
+ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "IA local"}
 VOICE_UNAVAILABLE = "A voz não está pronta. Baixe o modelo de transcrição e tente de novo."
 STOPPED_NOTICE = "Resposta interrompida."
 STOPPED_EMPTY = "(resposta interrompida antes do primeiro trecho)"

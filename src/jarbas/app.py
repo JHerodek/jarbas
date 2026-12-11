@@ -18,9 +18,10 @@ from jarbas.automations.model import AutomationRepository
 from jarbas.automations.runner import AutomationRunner
 from jarbas.automations.scheduler import AutomationScheduler
 from jarbas.config import Config, ConfigError, ConfigStore
+from jarbas.engines.base import EngineUnavailable
 from jarbas.engines.claude import ClaudeEngine
 from jarbas.engines.gemini import GEMINI_API_KEY_ENV, GeminiEngine
-from jarbas.engines.gemma import GemmaEngine
+from jarbas.engines.local import LocalEngine
 from jarbas.engines.router import EngineRouter
 from jarbas.observe.collectors.browser import BrowserHistoryCollector, chrome_history_path
 from jarbas.observe.collectors.jarbas_history import JarbasHistoryCollector
@@ -131,7 +132,7 @@ def build_engine(
     gemini_key: str | None,
     registry: ToolRegistry | None = None,
 ) -> EngineRouter:
-    """Roteador Claude → Gemini → Gemma (local), conforme o modo da configuração.
+    """Roteador Claude → Gemini → IA local (Foundry Local), conforme o modo da configuração.
 
     A chave do Gemini sai do ambiente do processo: o Bash do Claude herda o ambiente e não
     deve enxergá-la. O Gemini recebe a chave guardada aqui.
@@ -150,13 +151,26 @@ def build_engine(
         ),
         mode=mode,
         claude_enabled=config.claude_enabled,
-        local=GemmaEngine(
+        local=LocalEngine(
             system_prompt=persona,
             registry=registry,
-            model=config.gemma_model,
-            url=config.ollama_url,
+            model=config.local_model,
+            url=config.local_url,
         ),
     )
+
+
+async def warm_up_local(engine: EngineRouter) -> None:
+    """Carrega o modelo local antes do primeiro pedido, quando o modo é só a IA local.
+
+    Falha aqui não é erro: o primeiro pedido tenta de novo e mostra o aviso.
+    """
+    if engine.mode != "gemma" or not isinstance(engine.local, LocalEngine):
+        return
+    try:
+        await engine.local.warm_up()
+    except EngineUnavailable:
+        return
 
 
 def build_automations(
@@ -328,17 +342,17 @@ def run() -> int:
             engine.fallback.configure(model, current_key)
 
     def save_gemma(model: str) -> None:
-        config.gemma_model = model
+        config.local_model = model
         store.save(config)
-        if isinstance(engine.local, GemmaEngine):
-            engine.local.configure(model, config.ollama_url)
+        if isinstance(engine.local, LocalEngine):
+            engine.local.configure(model, config.local_url)
 
     settings_controller = SettingsController(
         gemini_model=config.gemini_model,
         key_saved=bool(gemini_key),
         claude_auth=claude_auth_label(),
         on_save=save_settings,
-        gemma_model=config.gemma_model,
+        gemma_model=config.local_model,
         on_save_gemma=save_gemma,
         on_claude_login=open_claude_login,
     )
@@ -404,6 +418,7 @@ def run() -> int:
         app.aboutToQuit.connect(wake.stop)
         wake_task = asyncio.ensure_future(wake.start())  # noqa: F841 - mantém a tarefa viva
     app.aboutToQuit.connect(loop.stop)
+    warm_task = asyncio.ensure_future(warm_up_local(engine))  # noqa: F841 - mantém a tarefa viva
     with loop:
         loop.run_forever()
     return 0

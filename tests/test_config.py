@@ -84,30 +84,42 @@ def test_gemma_is_an_accepted_engine(tmp_path: Path) -> None:
     assert ConfigStore(tmp_path).load().engine == "gemma"
 
 
-def test_gemma_defaults_are_local_and_standard(tmp_path: Path) -> None:
+def test_ia_local_padrao_e_qwen3_com_endereco_descoberto(tmp_path: Path) -> None:
     config = ConfigStore(tmp_path).load()
 
-    assert config.gemma_model == "gemma4:e4b"
-    assert config.ollama_url == "http://localhost:11434"
+    assert config.local_model == "qwen3-4b"
+    assert config.local_url == ""
 
 
-def test_gemma_settings_round_trip(tmp_path: Path) -> None:
+def test_ia_local_round_trip(tmp_path: Path) -> None:
     store = ConfigStore(tmp_path)
-    store.save(Config(engine="gemma", gemma_model="gemma4:e2b", ollama_url="http://127.0.0.1:9000"))
+    store.save(Config(engine="gemma", local_model="phi-4-mini", local_url="http://127.0.0.1:56379"))
 
     loaded = store.load()
 
-    assert loaded.gemma_model == "gemma4:e2b"
-    assert loaded.ollama_url == "http://127.0.0.1:9000"
+    assert loaded.local_model == "phi-4-mini"
+    assert loaded.local_url == "http://127.0.0.1:56379"
+
+
+def test_chaves_antigas_do_ollama_sao_ignoradas(tmp_path: Path) -> None:
+    (tmp_path / "config.toml").write_text(
+        'gemma_model = "gemma4:e4b"\nollama_url = "http://localhost:11434"\n', encoding="utf-8"
+    )
+
+    loaded = ConfigStore(tmp_path).load()
+
+    assert loaded.local_model == "qwen3-4b"
+    assert "gemma_model" not in loaded.to_dict()
 
 
 @pytest.mark.parametrize(
     "content",
     [
-        'ollama_url = "http://192.168.0.10:11434"\n',
-        'ollama_url = "https://ollama.example.com"\n',
-        'ollama_url = "ftp://localhost:11434"\n',
-        "gemma_model = 4\n",
+        'local_url = "http://192.168.0.10:11434"\n',
+        'local_url = "https://foundry.example.com"\n',
+        'local_url = "ftp://localhost:11434"\n',
+        "local_model = 4\n",
+        'local_model = "  "\n',
     ],
 )
 def test_remote_or_invalid_gemma_settings_are_rejected(tmp_path: Path, content: str) -> None:
