@@ -80,9 +80,10 @@ QtObject {
         return mode
     }
 
-    function engineHint(mode) {
+    // `autoHint` vem do controlador: a ordem do automático depende do interruptor do Claude.
+    function engineHint(mode, autoHint) {
         switch (mode) {
-        case "auto": return "Claude primeiro; Gemini e IA local se ele falhar"
+        case "auto": return autoHint
         case "claude": return "Só o Claude"
         case "gemini": return "Só o Gemini (API gratuita)"
         case "gemma": return "Só a IA local, offline, pelo Foundry Local"
