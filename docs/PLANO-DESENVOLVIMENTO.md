@@ -394,7 +394,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - Arquivos: `src/jarbas/tools/teams.py`, `tests/tools/test_teams.py`, `tests/tools/test_contacts.py`.
   - Fazer: procurar a pessoa na busca do Teams, escolha na tela quando houver várias, abrir o chat e iniciar ligação de áudio ou vídeo; `teams_hang_up` pelo atalho de encerrar.
   - Aceite: AC007 (parte do Teams), AC009.
-- [ ] **F8-T08** — WhatsApp Desktop: mensagem e chamada · P1 · [PREENCHER] · deps: F8-T05
+- [x] **F8-T08** — WhatsApp Desktop: mensagem e chamada · P1 · [PREENCHER] · deps: F8-T05
   - Arquivos: `src/jarbas/tools/whatsapp.py`, `tests/tools/test_whatsapp.py`, `tests/tools/test_contacts.py`.
   - Fazer: procurar o contato na busca do WhatsApp, abrir a conversa, parar se houver rascunho, digitar e só apertar Enter após a confirmação; `whatsapp_answer` atende ou recusa.
   - Aceite: AC007 (parte do WhatsApp), AC010.
