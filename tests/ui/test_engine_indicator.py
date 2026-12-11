@@ -15,6 +15,8 @@ from jarbas.engines.local import LocalEngine
 from jarbas.engines.router import EngineRouter
 from jarbas.tools.registry import ToolRegistry
 from jarbas.ui.chat import (
+    AUTO_HINT_WITH_CLAUDE,
+    AUTO_HINT_WITHOUT_CLAUDE,
     GEMMA_SWITCH_NOTICE,
     SWITCH_NOTICE,
     ChatController,
@@ -207,3 +209,37 @@ def test_aviso_de_troca_para_a_ia_local_mostra_o_modelo() -> None:
         "Claude e Gemini estão indisponíveis: esta resposta veio da IA local · qwen3-4b."
     )
     assert gemma_switch_notice() == GEMMA_SWITCH_NOTICE
+
+
+def test_dica_do_automatico_acompanha_o_interruptor_do_claude(qapp: Any) -> None:
+    controller = ChatController(_router(FakeEngine(name="claude"), FakeEngine(name="gemini")))
+
+    assert controller.autoHint == AUTO_HINT_WITH_CLAUDE
+    controller.setClaudeEnabled(False)
+    assert controller.autoHint == AUTO_HINT_WITHOUT_CLAUDE
+    controller.setClaudeEnabled(True)
+    assert controller.autoHint == AUTO_HINT_WITH_CLAUDE
+
+
+def test_com_claude_desligado_a_troca_pula_o_claude_e_avisa(
+    qtbot: QtBot, loop: qasync.QEventLoop, qapp: Any
+) -> None:
+    primary = FakeEngine(name="claude", script=[])  # não pode ser chamado
+    fallback = FakeEngine(name="gemini", script=[EngineQuotaExceeded("cota")])
+    local = FakeEngine(name="gemma", script=[OK])
+    router = EngineRouter(
+        primary,  # type: ignore[arg-type]
+        fallback,  # type: ignore[arg-type]
+        mode="auto",
+        local=local,  # type: ignore[arg-type]
+        claude_enabled=False,
+    )
+    controller = ChatController(router)
+    _qml, root = _load_screen(controller)
+
+    _send(root, "oi")
+    _run(loop, controller)
+
+    assert primary.calls == []
+    assert controller.engineLabel == "Motor: IA local"
+    assert controller.notice == GEMMA_SWITCH_NOTICE

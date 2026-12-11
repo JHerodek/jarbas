@@ -42,6 +42,8 @@ GEMMA_SWITCH_NOTICE = gemma_switch_notice()
 # Ordem das opções no seletor de motor.
 ENGINE_MODE_ORDER = ("auto", "claude", "gemini", "gemma")
 ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "IA local"}
+AUTO_HINT_WITH_CLAUDE = "Claude primeiro; Gemini e IA local se ele falhar"
+AUTO_HINT_WITHOUT_CLAUDE = "Gemini primeiro; IA local se ele falhar"
 VOICE_UNAVAILABLE = "A voz não está pronta. Baixe o modelo de transcrição e tente de novo."
 STOPPED_NOTICE = "Resposta interrompida."
 STOPPED_EMPTY = "(resposta interrompida antes do primeiro trecho)"
@@ -413,6 +415,11 @@ class ChatController(QObject):
     def engineModes(self) -> list[str]:
         """Opções do seletor de motor; sem `claude` enquanto ele está desligado."""
         return [mode for mode in ENGINE_MODE_ORDER if mode != "claude" or self.claudeEnabled]
+
+    @Property(str, notify=engineChanged)
+    def autoHint(self) -> str:
+        """Dica do modo automático, conforme o interruptor do Claude (F9-T05)."""
+        return AUTO_HINT_WITH_CLAUDE if self.claudeEnabled else AUTO_HINT_WITHOUT_CLAUDE
 
     @Property(bool, notify=engineChanged)
     def claudeEnabled(self) -> bool:

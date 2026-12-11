@@ -84,7 +84,7 @@ Rectangle {
                 Accessible.name: "Motor de IA: " + displayText
                 ToolTip.visible: hovered && !popup.visible
                 ToolTip.delay: 600
-                ToolTip.text: "Motor de IA · " + Theme.engineHint(currentText)
+                ToolTip.text: "Motor de IA · " + Theme.engineHint(currentText, chat.autoHint)
 
                 contentItem: Text {
                     leftPadding: Theme.s3
@@ -133,7 +133,7 @@ Rectangle {
                             }
                         }
                         Text {
-                            text: Theme.engineHint(option.modelData)
+                            text: Theme.engineHint(option.modelData, chat.autoHint)
                             color: Theme.textMuted
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontXs

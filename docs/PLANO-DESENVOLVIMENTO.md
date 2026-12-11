@@ -462,7 +462,7 @@ Spec: `specs/features/offline-mode/spec.md` e `specs/features/foundry-local/spec
     3. Indicador: quando o motor ativo é a IA local, o rótulo mostra "IA local · <local_model>" (ex.: "IA local · qwen3-4b"). Faça no Python (`ChatController`, que já expõe o nome do motor) e só exiba no QML. Nas mensagens de aviso de `chat.py` que dizem "IA local", inclua o modelo da mesma forma.
   - Testes: com 20 mensagens e `history_messages=12`, o pedido leva o sistema e só as 12 últimas; dois pedidos seguidos com o mesmo assunto mandam o mesmo system prompt e a mesma lista de ferramentas, na mesma ordem (AC006); configuração lê, grava e recusa `local_history_messages`; o indicador mostra "IA local · qwen3-4b".
   - Aceite: AC003, AC004 e AC006 da spec `offline-mode` (AC005 já cumprido em F9-T13).
-- [ ] **F9-T05** — Avisos e dicas do modo automático · P1 · P · deps: F9-T04, F3-T09
+- [x] **F9-T05** — Avisos e dicas do modo automático · P1 · P · deps: F9-T04, F3-T09
   - Arquivos: `src/jarbas/ui/chat.py` (avisos de troca), `src/jarbas/ui/qml/Theme.qml` (dica do modo automático), `tests/ui/test_engine_indicator.py`.
   - Contexto: a ordem Claude → Gemini → IA local (e Gemini → IA local com o Claude desligado) já existe desde F3-T06 e F3-T09 e cobre AC001. Hoje a dica do automático em `Theme.qml` é fixa: "Claude primeiro; Gemini e IA local se ele falhar".
   - Fazer: a dica do automático acompanha o interruptor do Claude. Com o Claude desligado: "Gemini primeiro; IA local se ele falhar". O texto vem do Python (propriedade do controlador ou da ponte de configurações) e o QML só exibe. Os avisos de troca dizem "IA local · <modelo>" (de F9-T04).
