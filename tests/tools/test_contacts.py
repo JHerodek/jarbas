@@ -42,3 +42,13 @@ def test_sem_resultado_recusa_e_nao_inventa() -> None:
 def test_nome_vazio_e_recusado() -> None:
     with pytest.raises(ToolError, match="nome do contato"):
         find_contacts(CONTATOS, "   ")
+
+
+def test_nomes_de_resultado_de_busca_sem_acento_e_com_igual_antes_de_parcial() -> None:
+    from jarbas.tools.contacts import match_names
+
+    resultados = ["Carlos Lima, Online", "Carla Mota", "Carlos"]
+
+    assert match_names(resultados, "CARLOS") == ["Carlos"]
+    assert match_names(resultados, "carla") == ["Carla Mota"]
+    assert match_names(resultados, "Pedro") == []

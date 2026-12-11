@@ -390,7 +390,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - Arquivos: `src/jarbas/tools/outlook.py`, `pyproject.toml` (`pywin32`), `tests/tools/test_contacts.py`, `tests/tools/test_outlook.py`.
   - Fazer: busca de contato por nome e apelido sem acento nem maiúscula, com escolha na tela quando houver vários; `send_email` com anexo de pasta permitida; mensagem clara sem Outlook clássico.
   - Aceite: AC007 (parte do Outlook), AC008.
-- [ ] **F8-T07** — Teams: ligar e encerrar · P1 · [PREENCHER] · deps: F8-T05
+- [x] **F8-T07** — Teams: ligar e encerrar · P1 · [PREENCHER] · deps: F8-T05
   - Arquivos: `src/jarbas/tools/teams.py`, `tests/tools/test_teams.py`, `tests/tools/test_contacts.py`.
   - Fazer: procurar a pessoa na busca do Teams, escolha na tela quando houver várias, abrir o chat e iniciar ligação de áudio ou vídeo; `teams_hang_up` pelo atalho de encerrar.
   - Aceite: AC007 (parte do Teams), AC009.
