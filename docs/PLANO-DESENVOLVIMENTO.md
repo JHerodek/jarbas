@@ -4,13 +4,13 @@
 
 ## 1. Objetivo e escopo
 
-**Objetivo:** lançar o MVP do Jarbas, um assistente pessoal em pt-BR para Windows que recebe comandos por texto ou voz, aparece como um rosto em rede neural e executa automações recorrentes com o Claude, usando o Gemini gratuito como motor reserva e o Gemma 4, rodando no próprio PC, como último recurso offline.
+**Objetivo:** lançar o MVP do Jarbas, um assistente pessoal em pt-BR para Windows que recebe comandos por texto ou voz, aparece como um rosto em rede neural e executa automações recorrentes com o Claude, usando o Gemini gratuito como motor reserva e uma IA local (Qwen3 4B pelo Foundry Local, da Microsoft), rodando no próprio PC, como último recurso offline.
 
 **Dentro do escopo:**
 - Núcleo: app desktop PySide6 com chat de texto usando o Claude (Agent SDK).
 - Rosto em rede neural: nós e conexões luminosos formando um rosto que pulsa e mexe a boca quando o Jarbas fala.
 - Motor reserva Gemini (API gratuita do AI Studio), com troca automática quando o Claude esgota ou por escolha nas configurações, com os mesmos poderes do Claude.
-- Motor local Gemma 4 (família aberta do Google, licença Apache 2.0) rodando no PC pelo Ollama: último recurso do modo `auto` (Claude → Gemini → Gemma) e opção de motor único nas configurações. Funciona offline e não envia dados para fora do PC; tem os mesmos poderes e as mesmas restrições dos outros motores.
+- Motor local ("IA local") rodando no PC pelo Foundry Local, modelo padrão `qwen3-4b` (desde F9-T13; antes era o Gemma 4 pelo Ollama, bloqueado na rede do notebook): último recurso do modo `auto` (Claude → Gemini → IA local) e opção de motor único nas configurações. Funciona offline e não envia dados para fora do PC; tem os mesmos poderes e as mesmas restrições dos outros motores.
 - Voz: fala→texto com Whisper local, texto→fala, tabela de comandos de voz.
 - Widgets e apps: relógio, calculadora, pomodoro, editor Markdown, terminal.
 - Automações agendadas pelo agendador interno.
@@ -23,9 +23,9 @@
 ## 2. Premissas e restrições
 
 - **Prazo:** sem prazo fixo. **Equipe:** 1 pessoa (solo). Estimativas: [PREENCHER].
-- **Stack:** Python + uv, PySide6/Qt (QML), Claude Agent SDK, `google-genai`, `ollama` (cliente Python do Ollama), SQLite, pytest + pytest-qt, Ruff, mypy, PyInstaller.
+- **Stack:** Python + uv, PySide6/Qt (QML), Claude Agent SDK, `google-genai`, `httpx` (API compatível com a OpenAI do Foundry Local), SQLite, pytest + pytest-qt, Ruff, mypy, PyInstaller.
 - **Sistema-alvo:** Windows. Desenvolvimento com o Claude Code rodando localmente no Windows.
-- **Dependências externas:** conta do Claude (Agent SDK) e chave gratuita do Google AI Studio para o Gemini, ambas em variáveis de ambiente. Opcional: Ollama instalado no PC com o modelo Gemma 4 baixado; sem ele, o motor local fica indisponível e o Jarbas segue com os outros dois.
+- **Dependências externas:** conta do Claude (Agent SDK) e chave gratuita do Google AI Studio para o Gemini, ambas em variáveis de ambiente. Opcional: Foundry Local instalado no PC (`winget install Microsoft.FoundryLocal`) com o modelo baixado (`foundry model download qwen3-4b`); sem ele, o motor local fica indisponível e o Jarbas segue com os outros dois.
 - **Restrições:** local e offline primeiro; script antes de LLM; voz nunca vira shell; spec antes do código (`specs/`). Veja `.claude/rules/security.md`.
 
 ## 3. Arquitetura e decisões técnicas
@@ -43,7 +43,7 @@ flowchart TB
     ROUTER -->|reserva: limite ou escolha| GEMINI[GeminiEngine<br/>google-genai]
     CLAUDE -->|MCP em processo| TOOLS[Registro de ferramentas<br/>lista fechada]
     GEMINI -->|function calling| TOOLS
-    ROUTER -->|último recurso: offline ou escolha| GEMMA[GemmaEngine<br/>Ollama local · Gemma 4]
+    ROUTER -->|último recurso: offline ou escolha| GEMMA[LocalEngine<br/>Foundry Local · qwen3-4b]
     GEMMA -->|tool calling| TOOLS
     TOOLS --> FS[Arquivos em pastas permitidas]
     TOOLS --> SCRIPTS[Scripts registrados]
@@ -418,48 +418,82 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
 
 ### F9 — Modo offline acelerado
 
-Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Claude (interruptor de F3-T09), offline com IA local, rápido num notebook sem GPU dedicada. Desde F9-T13 a IA local roda pelo **Foundry Local** (o Ollama é bloqueado na rede do notebook); onde as tarefas abaixo dizem "Ollama", leia "Foundry Local". Testes nunca chamam o servidor real.
+Spec: `specs/features/offline-mode/spec.md` e `specs/features/foundry-local/spec.md`. Pedido do usuário: online com o Claude (interruptor de F3-T09), offline com IA local, rápido no notebook de referência. Desde F9-T13 a IA local roda pelo **Foundry Local**. O Ollama e o Hugging Face são bloqueados na rede do notebook.
+
+**Configuração atual (vale para todas as tarefas abaixo; não pergunte de novo):**
+- Motor local: `src/jarbas/engines/local.py`, classe `LocalEngine`. O nome interno do motor continua `"gemma"` no roteador, na configuração (`engine = "gemma"`) e no QML; na tela ele aparece como "IA local". **Não renomeie** esse identificador.
+- Servidor: Foundry Local em `localhost`, API compatível com a OpenAI (`POST <url>/v1/chat/completions`), chamada com `httpx`. O endereço vem de `local_url` ou da saída de `foundry status`; o nome completo da variante vem de `foundry model load <apelido>`.
+- Modelo padrão: `qwen3-4b` (`local_model`). Com Qwen3, `/no_think` vai no fim da última mensagem do usuário e de cada resultado de ferramenta.
+- Já existe em `local.py` e **não deve ser refeito**: temperatura 0,2 (`TEMPERATURE`), `MAX_TOKENS = 400`, `MAX_TOOL_ROUNDS = 10`, guarda contra chamada repetida (`REPEATED_CALL`), rodada sem ferramentas depois de uma rodada com todas as ferramentas certas (`ANSWER_NOW`), aviso de resposta vazia (`EMPTY_ANSWER`), filtro por assunto (`select_tools`, F9-T06), aquecimento (`warm_up`, chamado por `warm_up_local` em `app.py` só no modo "IA local").
+- Opções exclusivas do Ollama (`keep_alive`, `num_ctx`) **não se aplicam** e não devem ser criadas.
+- Medido no notebook (i5-1145G7, Iris Xe, 16 GB, 0,4 a 1,3 GB livres): cerca de 8 tokens/s gerando e 170 tokens/s lendo o prompt. Depois de F9-T15: pedido "procure reuniao nos .md" em 2 rodadas e 20,7 s (1.453 tokens de prompt na primeira rodada).
+- Testes da IA local usam o cliente `httpx` simulado de `tests/engines/test_local.py` (funções `_client`, `_answer`, `_engine`, `_registry`, `_collect`). Testes **nunca** chamam o Foundry real nem rodam o `foundry`.
+- Arquivos citados como `engines/gemma.py` ou `tests/engines/test_gemma.py` em tarefas antigas agora são `engines/local.py` e `tests/engines/test_local.py`.
 
 - [x] **F9-T01** — Spec do modo online/offline e da IA local acelerada · P0 · [PREENCHER] · deps: F3-T09
   - Arquivos: `specs/features/offline-mode/spec.md`.
   - Aceite: spec com AC001 a AC011 e decisões registradas na tabela.
-- [ ] **F9-T02** — Script de medição dos modelos locais · P0 · [PREENCHER] · deps: F9-T01
-  - Arquivos: `scripts/bench_local.py`, `scripts/bench_prompts.toml` (~30 pedidos pt-BR com a ferramenta esperada), `tests/scripts/test_bench_local.py`.
-  - Fazer: manda cada pedido a cada modelo informado (`--models qwen3:4b,gemma4:e4b`), só ao Ollama em `localhost`; confere nome e argumentos principais da ferramenta escolhida **sem executá-la**; mede tempo até o primeiro trecho e total; imprime tabela e grava CSV opcional (`--csv`).
-  - Aceite: AC009.
-- [ ] **F9-T03** — Comandos fixos também no texto digitado · P0 · [PREENCHER] · deps: F9-T01
+- [ ] **F9-T02** — Script de medição dos modelos locais · P0 · M · deps: F9-T06
+  - Arquivos: `src/jarbas/engines/local.py` (método `probe`), `scripts/bench_local.py`, `scripts/bench_prompts.toml`, `tests/engines/test_local.py`, `tests/scripts/test_bench_local.py`.
+  - Contexto: a regra de estilo proíbe falar com o servidor da IA local fora de `src/jarbas/engines/`. Por isso o script usa um método novo do `LocalEngine` e não monta pedidos HTTP sozinho.
+  - Fazer:
+    1. Em `LocalEngine`, criar `async def probe(self, request: str) -> ProbeResult`. Hoje `_round` devolve só a mensagem; separe a chamada HTTP num `_post(history, tool_defs) -> dict[str, Any]` que devolve o JSON inteiro (com `usage`) e faça `_round` usar `_post`, sem mudar o comportamento. `probe` faz **uma** chamada a `_post` com o system prompt, o pedido do usuário (com `/no_think` nos Qwen3) e as ferramentas de `_tool_defs(request)`. Ele **não executa** nenhuma ferramenta. `ProbeResult` é um `@dataclass(frozen=True)` com `tool: str` (vazio se o modelo respondeu em texto), `args: dict[str, Any]`, `seconds: float`, `prompt_tokens: int` e `completion_tokens: int` (de `usage`; 0 se faltar).
+    2. `scripts/bench_prompts.toml`: 30 itens `[[prompt]]` em pt-BR, cada um com `text`, `tool` (nome esperado, ou `""` para conversa) e `args` (só os argumentos principais, ex.: `{ pattern = "reuniao" }`). Distribua entre os assuntos de `src/jarbas/tools/topics.py`: 10 de arquivos (`search_text`, `find_files`, `read_file`, `list_dir`), 6 de sistema (`get_time`, `open_app`), 6 de web (`open_website`), 4 de tela (`type_text`, `press_keys`) e 4 de conversa sem ferramenta.
+    3. `scripts/bench_local.py` com `argparse`: `--models qwen3-4b,phi-4-mini` (obrigatório), `--prompts` (padrão `scripts/bench_prompts.toml`), `--csv <arquivo>` (opcional), `--url` (opcional, repassado como `local_url`). Para cada modelo, cria um `LocalEngine` com o registro montado como em `tests/tools/test_tool_topics.py` (`build_registry` com uma pasta temporária vazia em `allowed_folders` e `shell_enabled=True`, mais `build_desktop_tools`), e chama `probe` para cada pedido. Pedido cuja ferramenta esperada não está no registro (ex.: widgets, que exigem o painel) é pulado e listado no fim. Acerto da ferramenta: nome igual. Acerto dos argumentos: cada argumento esperado aparece no recebido, sem diferenciar maiúsculas e acentos. Imprime uma tabela por modelo (acerto de ferramenta, acerto de argumentos, tempo médio, tempo máximo, tokens de prompt médios) e grava o CSV com uma linha por pedido, se pedido.
+    4. O script é rodado à mão no Windows e nunca pelo pytest. Ele recusa `--url` que não seja `localhost` ou `127.0.0.1`, com `validate_local_url` de `config.py`.
+  - Testes: em `tests/engines/test_local.py`, `probe` devolve ferramenta, argumentos e tokens com o cliente simulado e não chama o registro (use uma ferramenta que levanta erro se for chamada). Em `tests/scripts/test_bench_local.py`, importe as funções do script (deixe a lógica em funções puras: `load_prompts`, `score`, `format_table`) e confira a pontuação e a tabela com resultados falsos, sem servidor.
+  - Aceite: AC009 da spec `offline-mode`; `uv run python scripts/bench_local.py --help` funciona.
+- [ ] **F9-T03** — Comandos fixos também no texto digitado · P0 · M · deps: F9-T01
   - Arquivos: `src/jarbas/ui/chat.py`, `tests/ui/test_text_commands.py`.
-  - Fazer: `submit` passa o texto pela mesma `VoiceRouter.route` da voz antes do motor; `Reply` responde sem motor, `ToEngine` segue o fluxo atual; confirmações iguais.
-  - Aceite: AC002.
-- [ ] **F9-T04** — Motor local genérico e otimizado · P0 · [PREENCHER] · deps: F9-T01
-  - Arquivos: `src/jarbas/engines/gemma.py`, `src/jarbas/config.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/Theme.qml`, `src/jarbas/ui/qml/SettingsDialog.qml`, `src/jarbas/app.py`, `tests/engines/test_gemma.py`, `tests/test_config.py`, `tests/ui/test_engine_indicator.py`, `tests/test_app_wiring.py`.
-  - Fazer: rótulo "IA local · <modelo>"; `local_model` (lendo `gemma_model` antigo); `keep_alive`, `num_ctx`, temperatura 0,2 nas rodadas com ferramenta; histórico das últimas `local_history_messages`; prefixo estável; aquecimento ao abrir com o Claude desligado, fora da thread da interface.
-  - Aceite: AC003, AC004, AC005, AC006.
-- [ ] **F9-T05** — Avisos e dicas do modo automático · P1 · [PREENCHER] · deps: F9-T04, F3-T09
+  - Contexto: a tabela de comandos de voz é `VoiceRouter` (`src/jarbas/voice/commands.py`). O `ChatController` já recebe um em `self._voice.router` (`VoiceServices`, montado sempre em `app.py`). Hoje só a voz passa por ele (`_handle_voice`, linha com `voice.router.route(text)`).
+  - Fazer:
+    1. Renomear o corpo atual de `ChatController.submit` (a partir de `history = [...]`) para `async def _ask_engine(self, text: str) -> None`. A parte do `observe` continua em `submit`, antes da tabela.
+    2. Em `submit`, depois do `observe` e antes do motor: se `self._voice` existir, `routed = await self._voice.router.route(text)`. Se for `ToEngine`, chamar `await self._ask_engine(routed.text)`. Se for `Reply`, mostrar sem falar: acrescentar o usuário e a resposta no chat e salvar (como `_deliver_reply`, sem `_speak`), e chamar `self._refresh_voice_prompt()` para mostrar os botões Sim e Não quando a regra pedir confirmação. Sem `self._voice`, vai direto a `_ask_engine`.
+    3. No fluxo de voz, trocar `await self.submit(routed.text)` por `await self._ask_engine(routed.text)`, para o texto não passar duas vezes pela tabela.
+    4. `run_powershell` continua só digitado e com confirmação; a tabela de voz não tem regra para ele e não deve ganhar.
+  - Testes (`tests/ui/test_text_commands.py`, pytest-qt, `FakeEngine`): "que horas são?" digitado responde sem chamar o motor (o `FakeEngine` não recebe mensagem); "me conte uma piada" vai ao motor; uma regra com `confirm=True` (ex.: "grava oi no arquivo notas.md", com `write_file` no registro de teste e `tmp_path` como pasta permitida) mostra `voicePrompt` e só roda depois de `confirmVoice()`; o fluxo de voz não chama a tabela duas vezes.
+  - Aceite: AC002 da spec `offline-mode`.
+- [ ] **F9-T04** — Histórico curto, prefixo estável e nome do modelo na tela · P0 · M · deps: F9-T01
+  - Arquivos: `specs/features/offline-mode/spec.md` (AC003 a AC006 já revistos para o Foundry), `src/jarbas/engines/local.py`, `src/jarbas/config.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/Theme.qml`, `tests/engines/test_local.py`, `tests/test_config.py`, `tests/ui/test_engine_indicator.py`.
+  - Contexto: temperatura, limite de tokens e aquecimento já existem (ver "Configuração atual"). Falta o histórico curto, a prova do prefixo estável e o nome do modelo no indicador.
+  - Fazer:
+    1. `config.py`: campo `local_history_messages: int = 12` (constante `DEFAULT_LOCAL_HISTORY_MESSAGES`), lido e gravado no `config.toml`; valor menor que 2 é recusado com `ValueError` em pt-BR, como os outros campos.
+    2. `LocalEngine.__init__` recebe `history_messages: int = DEFAULT_LOCAL_HISTORY_MESSAGES`; em `reply`, só as últimas `history_messages` mensagens vão depois do system prompt. Em `app.py`, `build_engine` repassa `config.local_history_messages`.
+    3. Indicador: quando o motor ativo é a IA local, o rótulo mostra "IA local · <local_model>" (ex.: "IA local · qwen3-4b"). Faça no Python (`ChatController`, que já expõe o nome do motor) e só exiba no QML. Nas mensagens de aviso de `chat.py` que dizem "IA local", inclua o modelo da mesma forma.
+  - Testes: com 20 mensagens e `history_messages=12`, o pedido leva o sistema e só as 12 últimas; dois pedidos seguidos com o mesmo assunto mandam o mesmo system prompt e a mesma lista de ferramentas, na mesma ordem (AC006); configuração lê, grava e recusa `local_history_messages`; o indicador mostra "IA local · qwen3-4b".
+  - Aceite: AC003, AC004 e AC006 da spec `offline-mode` (AC005 já cumprido em F9-T13).
+- [ ] **F9-T05** — Avisos e dicas do modo automático · P1 · P · deps: F9-T04, F3-T09
   - Arquivos: `src/jarbas/ui/chat.py` (avisos de troca), `src/jarbas/ui/qml/Theme.qml` (dica do modo automático), `tests/ui/test_engine_indicator.py`.
-  - Contexto: a ordem Claude → Gemini → IA local (e Gemini → IA local com o Claude desligado) já existe desde F3-T06 e F3-T09 e cobre AC001; o Gemini fica na ordem (F9-T11).
-  - Fazer: a dica do automático e os avisos de troca acompanham o interruptor do Claude e falam "IA local · <modelo>".
-  - Aceite: AC001 continua passando; teste pytest-qt confere dica e aviso com o Claude ligado e desligado.
+  - Contexto: a ordem Claude → Gemini → IA local (e Gemini → IA local com o Claude desligado) já existe desde F3-T06 e F3-T09 e cobre AC001. Hoje a dica do automático em `Theme.qml` é fixa: "Claude primeiro; Gemini e IA local se ele falhar".
+  - Fazer: a dica do automático acompanha o interruptor do Claude. Com o Claude desligado: "Gemini primeiro; IA local se ele falhar". O texto vem do Python (propriedade do controlador ou da ponte de configurações) e o QML só exibe. Os avisos de troca dizem "IA local · <modelo>" (de F9-T04).
+  - Testes: pytest-qt confere a dica e o aviso com o Claude ligado e desligado.
+  - Aceite: AC001 continua passando; os testes novos passam.
 - [x] **F9-T06** — Ferramentas por assunto · P1 · P · deps: F9-T15
   - Arquivos: `src/jarbas/tools/topics.py`, `src/jarbas/engines/local.py`, `tests/tools/test_tool_topics.py`, `tests/engines/test_local.py`.
   - Fazer: mapa fixo assunto → ferramentas e palavras-chave sem acento; a IA local manda só as ferramentas dos assuntos do pedido; sem assunto, todas; ferramenta sem assunto vai sempre.
   - Aceite: AC007 da spec `offline-mode`; medição no notebook registrada no PR.
-- [ ] **F9-T07** — Nova tentativa com o erro do registro · P1 · [PREENCHER] · deps: F9-T04
-  - Arquivos: `src/jarbas/engines/gemma.py`, `tests/engines/test_gemma.py`.
-  - Aceite: AC008.
-- [ ] **F9-T08** — Medição no Windows e escolha do modelo · P0 · [PREENCHER] · deps: F9-T02, F9-T04, F9-T06 · BLOQUEADA: requer o notebook Windows com o Foundry Local
-  - Arquivos: `docs/checklists/offline-windows.md`, `docs/PLANO-DESENVOLVIMENTO.md` (decisão).
-  - Fazer: rodar `scripts/bench_local.py` com candidatos de Qwen, Llama e Gemma (1 a 8 bilhões de parâmetros, tags conferidas na biblioteca do Ollama), modo de raciocínio desligado onde existir; registrar acerto e tempos.
-  - **Pergunta (F9-T08):** qual modelo principal e se vale um modelo rápido? Opções montadas com os números, com a recomendada primeiro.
-  - Aceite: AC011.
-- [ ] **F9-T09** — Cascata de modelo rápido e principal · P2 · [PREENCHER] · deps: F9-T08 · só se a medição mostrar ganho
-  - Arquivos: `src/jarbas/engines/gemma.py`, `src/jarbas/config.py`, `tests/engines/test_gemma.py`.
-  - Aceite: AC010.
-- [ ] **F9-T10** — Comparar llama.cpp com Vulkan · P2 · [PREENCHER] · deps: F9-T08 · só se a medição mostrar lentidão
-  - Fazer: medir o mesmo modelo no `llama-server` (Vulkan, Iris Xe) contra o Ollama no notebook de referência.
-  - **Pergunta (F9-T10):** trocar o motor de execução? Opções com os números; trocar exige motor novo compatível com a API OpenAI, só em `localhost`, com spec própria.
-  - Aceite: números registrados em `docs/checklists/offline-windows.md` e decisão na tabela.
-
+- [ ] **F9-T07** — Limite de tentativas depois de erro de ferramenta · P1 · P · deps: F9-T06
+  - Arquivos: `src/jarbas/engines/local.py`, `tests/engines/test_local.py`.
+  - Contexto: hoje um resultado que começa com `ERROR_PREFIX` ("erro:") volta ao modelo, e ele pode tentar de novo até `MAX_TOOL_ROUNDS` (10). Cada rodada custa de 7 a 14 s no notebook.
+  - Fazer: contar as rodadas com pelo menos um erro. Na **segunda** rodada com erro, a rodada seguinte vai sem ferramentas e com `ANSWER_NOW` (igual ao que F9-T15 faz depois de sucesso), para o modelo explicar o erro ao usuário. Uma rodada com erro seguida de uma certa continua como hoje.
+  - Testes: erro, depois acerto → responde com o resultado; erro, depois erro → a terceira rodada vai sem `tools` e a resposta final é texto; o registro é chamado só duas vezes.
+  - Aceite: AC008 da spec `offline-mode`.
+- [ ] **F9-T08** — Medição no Windows e escolha do modelo · P0 · P · deps: F9-T02, F9-T04, F9-T07 · BLOQUEADA: requer o notebook Windows com o Foundry Local
+  - Arquivos: `docs/checklists/offline-windows.md`, `docs/PLANO-DESENVOLVIMENTO.md` (decisão), `src/jarbas/config.py` (só se o modelo padrão mudar).
+  - Fazer (o usuário roda no notebook; o executor só prepara o roteiro e registra):
+    1. Criar `docs/checklists/offline-windows.md` com os passos: `foundry model list` (copiar os apelidos com suporte a ferramentas); para cada candidato, `foundry model download <apelido>`; fechar o que puder para liberar memória; `uv run python scripts/bench_local.py --models qwen3-4b,<outros> --csv bench.csv`; colar a tabela no roteiro. Candidatos sugeridos (confirmar os nomes na lista): `qwen3-4b`, `qwen3-1.7b`, `phi-4-mini`.
+    2. Com a tabela colada, perguntar.
+  - **Pergunta (F9-T08):** qual modelo principal e se vale um modelo rápido? Opções montadas com os números da tabela (acerto e tempo médio de cada modelo), com a recomendada primeiro: o modelo com maior acerto de ferramenta cujo tempo médio fique abaixo de 15 s.
+  - Aceite: AC011; tabela e decisão registradas.
+- [ ] **F9-T09** — Cascata de modelo rápido e principal · P2 · M · deps: F9-T08 · só se a decisão de F9-T08 escolher um modelo rápido
+  - Arquivos: `src/jarbas/engines/local.py`, `src/jarbas/config.py`, `tests/engines/test_local.py`, `tests/test_config.py`.
+  - Fazer: `local_fast_model` (padrão vazio = desligado). Com ele definido, pedidos de até 12 palavras com assunto reconhecido (`topics_for` não vazio) vão primeiro ao modelo rápido. Se a primeira rodada dele não trouxer uma chamada de ferramenta com nome existente no registro, o pedido inteiro sobe para `local_model` uma vez. Cada modelo tem sua variante descoberta por `foundry model load`.
+  - Atenção à memória: o notebook tem pouca RAM livre. Carregar dois modelos pode falhar; nesse caso o motor usa só o principal e mostra o aviso "Memória insuficiente para o modelo rápido".
+  - Aceite: AC010 da spec `offline-mode`.
+- [ ] **F9-T10** — Outro motor de execução local · P2 · P · deps: F9-T08 · só se a medição mostrar lentidão
+  - Contexto: a tarefa original comparava o llama.cpp com Vulkan ao Ollama. O Foundry Local já roda na Iris Xe (variante `-gpu` carregada no notebook), então a comparação perdeu o motivo.
+  - **Pergunta (F9-T10):** a tarefa ainda faz sentido? Opções: "Cancelar (Recomendado: o Foundry já usa a GPU integrada e a medição de F9-T08 decide o modelo)"; "Comparar o llama.cpp com Vulkan ao Foundry, com os mesmos pedidos de F9-T02 (exige baixar binários do GitHub e um modelo GGUF fora do Hugging Face)".
+  - Aceite: decisão na tabela; se cancelada, marcar `- [x]` com "cancelada" no título.
 - [x] **F9-T11** — Incluir o Gemini nas decisões (automático e resumos) · P0 · [PREENCHER] · deps: F9-T01 (pedido do usuário)
   - Arquivos: `src/jarbas/tools/summaries.py`, `tests/tools/test_summaries.py`, `tests/tools/test_teams_read.py`, `specs/constitution.md`, `specs/features/desktop-control/spec.md`, `specs/features/offline-mode/spec.md`.
   - Fazer: o Gemini fica na ordem automática; os resumos de e-mail e Teams valem para os três motores (sem motor identificado, nada é lido); exceção à regra 5 da constituição retirada.
@@ -479,6 +513,18 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
   - Arquivos: `src/jarbas/engines/local.py`, `tests/engines/test_local.py`, `specs/features/foundry-local/spec.md`.
   - Contexto: com F9-T14 a primeira chamada veio certa (AC003 de `tool-params` cumprido), mas o modelo inventou outra ação e depois pensou 135 s.
   - Aceite: AC012 e AC013 da spec `foundry-local`.
+
+- [ ] **F9-T16** — Fala→texto que funcione na rede do notebook · P1 · M · deps: F9-T03 (pedido do usuário)
+  - Contexto: a transcrição atual (`src/jarbas/voice/stt.py`, `WhisperTranscriber`) usa o `faster-whisper`, que baixa o modelo do Hugging Face, bloqueado na rede do notebook. Sem o modelo, a voz mostra `ModelMissingError`. A fala (texto→fala) já tem a voz do Windows (pyttsx3) como alternativa e não faz parte desta tarefa. A rede libera `alphacephei.com` (Vosk) e o catálogo de modelos do Foundry Local.
+  - **Pergunta (F9-T16):** de onde vem a transcrição no notebook? Opções: "Vosk com o modelo pequeno em pt-BR de `alphacephei.com` (Recomendado: a rede libera o site, o modelo tem dezenas de MB e roda na CPU sem disputar a GPU com a IA local)"; "Whisper pelo Foundry Local (só se `foundry model list` mostrar um modelo whisper no notebook; o usuário confere antes)"; "Manter o faster-whisper e copiar o modelo de outra máquina para a pasta de modelos (sem código novo; depende de outra rede)".
+  - Fazer (se a resposta for Vosk; com outra resposta, reescreva os passos e registre na tabela antes de implementar):
+    1. Spec curta em `specs/features/vosk-stt/spec.md` (`/nova-spec`), com os critérios abaixo.
+    2. Dependência `vosk` no `pyproject.toml` (`uv add vosk`).
+    3. `src/jarbas/voice/stt_vosk.py`: `VoskTranscriber` com o mesmo método público de `WhisperTranscriber` (`async def transcribe(self, audio: bytes) -> str`), rodando o reconhecedor em `asyncio.to_thread`. Modelo procurado em `<models_dir>/vosk-pt`; ausente levanta `ModelMissingError` com a instrução de baixar o modelo pequeno em pt-BR de `alphacephei.com/vosk/models` e descompactar nessa pasta. Nada é baixado sozinho.
+    4. `config.py`: `stt_engine` com `"whisper"` (padrão atual) ou `"vosk"`; outro valor é recusado. `app.py` escolhe o transcritor por esse campo.
+    5. Tela de Configurações: seletor "Reconhecimento de voz" com Whisper e Vosk, gravando `stt_engine`.
+  - Testes: `VoskTranscriber` com um reconhecedor falso injetado (nunca o modelo real); modelo ausente levanta `ModelMissingError`; configuração lê, grava e recusa `stt_engine`; `app.py` monta o transcritor certo.
+  - Aceite: critérios da spec nova; checagem manual no notebook anotada no PR (falar "que horas são" e ver a resposta).
 
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
@@ -595,6 +641,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F9-T15 | O que a IA local faz depois que a ferramenta funciona | Responde logo: com todas as ferramentas da rodada certas, a rodada seguinte vai sem ferramentas (Recomendado; resposta do usuário). Pedido de várias etapas vira mais de um pedido; vale só para a IA local |
 | 2026-12-11 | F9-T15 | Limite de tokens por rodada da IA local | 400 (Recomendado; resposta do usuário); resposta longa sai cortada |
 | 2026-12-11 | F9-T06 | Próxima tarefa da IA local depois de F9-T15 | Ferramentas por assunto (Recomendado; resposta do usuário): a lista de 8 ferramentas custava cerca de metade do tempo da rodada |
+| 2026-12-11 | Plano | Adaptar o restante do plano à configuração nova para o `/executar-plano` (Haiku) (pedido do usuário) | F9-T02 a F9-T10 reescritas para o Foundry Local, com passos, arquivos e testes explícitos; F9-T16 nova (fala→texto na rede do notebook, com pergunta); AC004, AC005, AC008 e AC009 da spec `offline-mode` revistos (sem `keep_alive` e `num_ctx`); F9-T10 passa a perguntar se é cancelada. PRs do `/executar-plano` passam a ter base `main`, porque PRs com base em branch de feature foram mergeados fora da `main` |
 | 2026-12-11 | F8-T04 | Biblioteca de teclado e mouse | pyautogui (Recomendado; resposta do usuário). Parada de emergência no canto da tela; dependência nova em `pyproject.toml` |
 
 ## 8. Estratégia de testes
@@ -603,12 +650,12 @@ Ideias que não entram no backlog sem decisão do usuário:
 |---|---|---|
 | F1 | Configuração, motores (SDK simulado), chat, migrações, build | Unidade, pytest-qt, build (Windows) |
 | F2 | Grafo de nós, estados, reação ao chat | pytest-qt offscreen |
-| F3 | Registro, escopo de arquivos, scripts, Gemini e Ollama simulados, troca de motor | Unidade, segurança (caminhos e argumentos maliciosos) |
+| F3 | Registro, escopo de arquivos, scripts, Gemini e IA local simulados, troca de motor | Unidade, segurança (caminhos e argumentos maliciosos) |
 | F4 | Captura, transcrição, voz, comandos, fluxo completo | Unidade com fakes; integração `model` com Whisper |
 | F5 | Cada widget e comandos por voz | pytest-qt |
 | F6 | Modelo, executor, agendador com relógio simulado | Unidade |
 | F7 | Sessão, coletores com fontes simuladas, agregador sem dados sensíveis | Unidade, privacidade |
-| F9 | Ordem online/offline, comandos fixos no texto, opções enviadas ao Ollama, filtro de ferramentas, script de medição com cliente simulado | Unidade, pytest-qt; medição real manual no Windows |
+| F9 | Ordem online/offline, comandos fixos no texto, pedidos enviados ao Foundry Local (cliente `httpx` simulado), filtro de ferramentas, script de medição com cliente simulado | Unidade, pytest-qt; medição real manual no Windows |
 
 Sem meta de cobertura: cada tarefa entrega o teste do seu critério de aceite. Testes nunca chamam APIs reais nem leem dados reais. Marcadores: `windows` (só roda no Windows) e `model` (exige modelo de voz baixado).
 
@@ -619,7 +666,7 @@ Sem meta de cobertura: cada tarefa entrega o teste do seu critério de aceite. T
 | Custo de tokens / limite do Claude esgotado | Alto | Alta | Script antes de LLM; troca automática para o Gemini (F3-T06) |
 | Limites e termos do Gemini gratuito (cota baixa; dados podem ser usados pelo Google) | Médio | Alta | Indicador do motor ativo; mapeamento envia só resumo; conferir os termos atuais do Google |
 | Gemma local fraco ou lento em PC comum (o vídeo de referência testou um LLM local e achou o resultado fraco) | Médio | Alta | Só entra como último recurso; padrão E4B, configurável para 26B/31B com placa de vídeo; aviso na interface ao trocar para ele |
-| Ollama não instalado, parado ou sem o modelo | Baixo | Alta | `EngineUnavailable` com instrução em pt-BR; o roteador segue com os outros motores |
+| Foundry Local não instalado, parado ou sem o modelo | Baixo | Alta | `EngineUnavailable` com instrução em pt-BR; o roteador segue com os outros motores |
 | Termos de uso do Agent SDK com login da assinatura | Médio | Incerta | Decisão explícita em F1-T05; conferir a documentação da Anthropic |
 | Hardware intermediário com Whisper e rosto animado | Médio | Média | Modelos de voz pequenos; modo leve (F2-T05) |
 | Pouca experiência em Rust | — | — | Não se aplica mais: a stack mudou para Python |
@@ -658,8 +705,14 @@ Sem prazo fixo.
 
 ## 12. Próximos passos
 
-1. **F1-T01:** criar o projeto Python com uv.
-2. **F1-T02:** criar a base de specs (pergunta a persona).
-3. **F1-T03:** configuração e diretório de dados.
-4. **F1-T04:** interface comum de motores e motor falso.
-5. **F1-T05:** `ClaudeEngine` (pergunta a autenticação).
+Ordem esperada do `/executar-plano` (Haiku) a partir de agora, depois do merge do PR da F9-T06:
+
+1. **F9-T02:** método `probe` e script de medição.
+2. **F9-T03:** comandos fixos no texto digitado.
+3. **F9-T04:** histórico curto, prefixo estável e "IA local · <modelo>".
+4. **F9-T07:** limite de tentativas depois de erro.
+5. **F9-T05:** dica do automático e avisos.
+6. **F9-T16:** fala→texto na rede do notebook (pergunta a fonte).
+7. **F9-T08** (usuário, no notebook): medição; depois F9-T09 e F9-T10 conforme a decisão.
+8. Checagens manuais pendentes: F7-T10 e F8-T11.
+9. Fase final com `/validar-e-limpar` (Sonnet).
