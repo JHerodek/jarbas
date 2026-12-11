@@ -14,6 +14,7 @@ from PySide6.QtGui import QGuiApplication
 
 from jarbas.config import ENGINES
 from jarbas.engines.base import Done, Engine, EngineError, EngineQuotaExceeded, Message, TextDelta
+from jarbas.engines.local import LocalEngine
 from jarbas.engines.router import EngineRouter
 from jarbas.storage.chat_repository import ChatRepository
 from jarbas.voice.commands import Reply, ToEngine, VoiceRouter
@@ -24,12 +25,20 @@ QUOTA_MESSAGE = "Os motores estão sem cota no momento. Tente de novo mais tarde
 SWITCH_NOTICE = (
     "O Claude está sem cota ou indisponível: esta resposta veio do Gemini (motor reserva)."
 )
+
+
 # A IA local só responde quando Claude e Gemini não podem.
 # O aviso diz que ele tende a ser pior e mais lento.
-GEMMA_SWITCH_NOTICE = (
-    "Claude e Gemini estão indisponíveis: esta resposta veio da IA local. "
-    "Ele tende a responder pior e mais devagar."
-)
+def gemma_switch_notice(model: str = "") -> str:
+    """Aviso de troca para a IA local; com o modelo, mostra "IA local · <modelo>" (F9-T04)."""
+    where = f"IA local · {model}" if model else "IA local"
+    return (
+        f"Claude e Gemini estão indisponíveis: esta resposta veio da {where}. "
+        "Ele tende a responder pior e mais devagar."
+    )
+
+
+GEMMA_SWITCH_NOTICE = gemma_switch_notice()
 # Ordem das opções no seletor de motor.
 ENGINE_MODE_ORDER = ("auto", "claude", "gemini", "gemma")
 ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "IA local"}
@@ -522,8 +531,13 @@ class ChatController(QObject):
 
     def _switch_notice(self) -> str:
         if isinstance(self._engine, EngineRouter) and self._engine.last_engine == "gemma":
-            return GEMMA_SWITCH_NOTICE
+            return gemma_switch_notice(self._local_model())
         return SWITCH_NOTICE
+
+    def _local_model(self) -> str:
+        """Modelo da IA local em uso ("" se o motor local não é o Foundry Local)."""
+        engine = self._engine.local if isinstance(self._engine, EngineRouter) else self._engine
+        return engine.model if isinstance(engine, LocalEngine) else ""
 
     def _switched_to_fallback(self) -> bool:
         if not isinstance(self._engine, EngineRouter) or self._engine.mode != "auto":
@@ -541,7 +555,11 @@ class ChatController(QObject):
             name = self._engine.last_engine or first.name
         else:
             name = self._engine.name
-        label = f"Motor: {ENGINE_LABELS.get(name, name)}"
+        shown = ENGINE_LABELS.get(name, name)
+        model = self._local_model()
+        if name == "gemma" and model:
+            shown = f"IA local · {model}"
+        label = f"Motor: {shown}"
         if label != self._engine_label:
             self._engine_label = label
             self.engineChanged.emit()

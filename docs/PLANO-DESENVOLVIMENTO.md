@@ -453,7 +453,7 @@ Spec: `specs/features/offline-mode/spec.md` e `specs/features/foundry-local/spec
     4. `run_powershell` continua só digitado e com confirmação; a tabela de voz não tem regra para ele e não deve ganhar.
   - Testes (`tests/ui/test_text_commands.py`, pytest-qt, `FakeEngine`): "que horas são?" digitado responde sem chamar o motor (o `FakeEngine` não recebe mensagem); "me conte uma piada" vai ao motor; uma regra com `confirm=True` (ex.: "grava oi no arquivo notas.md", com `write_file` no registro de teste e `tmp_path` como pasta permitida) mostra `voicePrompt` e só roda depois de `confirmVoice()`; o fluxo de voz não chama a tabela duas vezes.
   - Aceite: AC002 da spec `offline-mode`.
-- [ ] **F9-T04** — Histórico curto, prefixo estável e nome do modelo na tela · P0 · M · deps: F9-T01
+- [x] **F9-T04** — Histórico curto, prefixo estável e nome do modelo na tela · P0 · M · deps: F9-T01
   - Arquivos: `specs/features/offline-mode/spec.md` (AC003 a AC006 já revistos para o Foundry), `src/jarbas/engines/local.py`, `src/jarbas/config.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/Theme.qml`, `tests/engines/test_local.py`, `tests/test_config.py`, `tests/ui/test_engine_indicator.py`.
   - Contexto: temperatura, limite de tokens e aquecimento já existem (ver "Configuração atual"). Falta o histórico curto, a prova do prefixo estável e o nome do modelo no indicador.
   - Fazer:

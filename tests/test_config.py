@@ -260,3 +260,28 @@ def test_terminal_vem_desligado_e_valida_campos() -> None:
         Config.from_dict({"shell_enabled": "sim"})
     with pytest.raises(ConfigError):
         Config.from_dict({"shell_timeout_seconds": 0})
+
+
+def test_historico_da_ia_local_padrao_12_e_gravado(tmp_path: Path) -> None:
+    store = ConfigStore(tmp_path)
+    assert store.load().local_history_messages == 12
+
+    store.save(Config(local_history_messages=6))
+
+    assert store.load().local_history_messages == 6
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "local_history_messages = 1\n",
+        "local_history_messages = 0\n",
+        'local_history_messages = "doze"\n',
+        "local_history_messages = true\n",
+    ],
+)
+def test_historico_invalido_e_recusado_em_portugues(tmp_path: Path, content: str) -> None:
+    (tmp_path / "config.toml").write_text(content, encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="local_history_messages"):
+        ConfigStore(tmp_path).load()
