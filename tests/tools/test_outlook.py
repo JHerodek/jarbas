@@ -2,13 +2,14 @@
 destinatário resolvido e nada de e-mail volta ao motor."""
 
 import asyncio
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from jarbas.tools.contacts import ContactRecord
-from jarbas.tools.outlook import OUTLOOK_MISSING, build_outlook_tools
+from jarbas.tools.outlook import OUTLOOK_MISSING, MailRecord, build_outlook_tools
 from jarbas.tools.registry import ToolError, ToolRegistry
 
 CONTATOS = [
@@ -20,8 +21,13 @@ CONTATOS = [
 class FakeOutlook:
     """Outlook simulado: guarda o que seria enviado. Nunca abre o Outlook de verdade."""
 
-    def __init__(self, contatos: list[ContactRecord] | None = None) -> None:
+    def __init__(
+        self,
+        contatos: list[ContactRecord] | None = None,
+        caixa: list[MailRecord] | None = None,
+    ) -> None:
         self.contatos = CONTATOS if contatos is None else contatos
+        self.caixa: list[MailRecord] = list(caixa or [])
         self.enviados: list[tuple[str, str, str, Path | None]] = []
 
     def contacts(self) -> list[ContactRecord]:
@@ -29,6 +35,9 @@ class FakeOutlook:
 
     def send(self, email: str, subject: str, body: str, attachment: Path | None) -> None:
         self.enviados.append((email, subject, body, attachment))
+
+    def inbox_since(self, since: datetime) -> list[MailRecord]:
+        return [m for m in self.caixa if m.received > since]
 
 
 class SemOutlook(FakeOutlook):

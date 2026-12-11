@@ -10,6 +10,8 @@ backend simulado; nenhum teste abre o Outlook.
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -20,7 +22,20 @@ from jarbas.tools.registry import ToolError, ToolRegistry
 OUTLOOK_MISSING = "Não encontrei o Outlook clássico; o novo Outlook não permite automação local."
 OLK_FOLDER_CONTACTS = 10  # olFolderContacts
 OLK_MAIL_ITEM = 0  # olMailItem
+OLK_FOLDER_INBOX = 6  # olFolderInbox
+# Teto de leitura da caixa de entrada: o resumo usa só os mais recentes (o resto é contado).
+INBOX_SCAN_LIMIT = 500
 PREVIEW_TEXT_LIMIT = 500
+
+
+@dataclass(frozen=True)
+class MailRecord:
+    """Um e-mail recebido, só com o que o resumo usa: nome do remetente, assunto e texto."""
+
+    sender: str
+    subject: str
+    received: datetime
+    body: str
 
 
 class OutlookBackend(Protocol):
@@ -28,6 +43,13 @@ class OutlookBackend(Protocol):
 
     def contacts(self) -> list[ContactRecord]:
         """Contatos da pasta de contatos padrão (com e-mail principal)."""
+        ...
+
+    def inbox_since(self, since: datetime) -> list[MailRecord]:
+        """E-mails da caixa de entrada recebidos depois de `since`, do mais novo ao mais antigo.
+
+        Não marca nenhum e-mail como lido.
+        """
         ...
 
     def send(self, email: str, subject: str, body: str, attachment: Path | None) -> None:
@@ -60,6 +82,25 @@ class ComOutlookBackend:
             name = getattr(item, "FullName", "") or ""
             records.append(
                 ContactRecord(name=name, aliases=(nickname,) if nickname else (), email=email)
+            )
+        return records
+
+    def inbox_since(self, since: datetime) -> list[MailRecord]:
+        folder = self._app().GetNamespace("MAPI").GetDefaultFolder(OLK_FOLDER_INBOX)
+        items = folder.Items
+        items.Sort("[ReceivedTime]", True)  # mais novos primeiro
+        records: list[MailRecord] = []
+        for item in items:
+            received = item.ReceivedTime
+            if received <= since or len(records) >= INBOX_SCAN_LIMIT:
+                break
+            records.append(
+                MailRecord(
+                    sender=getattr(item, "SenderName", "") or "",
+                    subject=getattr(item, "Subject", "") or "",
+                    received=received,
+                    body=getattr(item, "Body", "") or "",
+                )
             )
         return records
 

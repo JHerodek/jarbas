@@ -8,8 +8,13 @@ Os nomes dos botões e o atalho de encerrar são os do Teams em pt-BR e não for
 ainda; a checagem manual (F8-T11) confirma. Nenhum número de telefone ou e-mail é lido.
 """
 
+import re
+from dataclasses import dataclass
+from functools import partial
+
 from jarbas.tools.input import InputBackend, InputGuard, run_guarded
 from jarbas.tools.registry import ToolError, ToolRegistry
+from jarbas.tools.text import fold
 from jarbas.tools.windows_ui import (
     UiBackend,
     WindowInfo,
@@ -26,6 +31,11 @@ VIDEO_BUTTON = "Chamada de vídeo"
 HANG_UP_KEYS = ("ctrl", "shift", "h")
 CLOSED_TO_CALL = "Abra o Teams para eu ligar."
 CLOSED_TO_HANG_UP = "Abra o Teams para eu encerrar a ligação."
+CLOSED_TO_READ = "Abra o Teams para eu ler as mensagens."
+# Parte do nome de um chat não lido (conferir na checagem manual; ver a spec).
+UNREAD_HINT = "não lida"
+MAX_TEAMS_MESSAGES = 50
+UNREADABLE = "Não consegui ler o Teams: a janela não tem a estrutura esperada."
 
 
 def _teams(ui: UiBackend, closed_message: str) -> WindowInfo:
@@ -79,3 +89,52 @@ def build_teams_tools(
         confirms=True,
     )
     return registry
+
+
+@dataclass(frozen=True)
+class ChatMessages:
+    """Um chat não lido e as mensagens visíveis dele (texto, sem anexos)."""
+
+    chat: str
+    messages: tuple[str, ...]
+
+
+def _chat_name(raw: str) -> str:
+    return re.sub(r",?\s*" + UNREAD_HINT, "", raw, flags=re.IGNORECASE).strip()
+
+
+def read_unread_chats(
+    ui: UiBackend,
+    window: WindowInfo,
+    state: InputGuard,
+    limit: int = MAX_TEAMS_MESSAGES,
+) -> list[ChatMessages]:
+    """Abre cada chat não lido, lê as mensagens e volta para o chat que estava aberto.
+
+    Os chats abertos ficam lidos no Teams (decisão do usuário). Se a janela não tiver itens de
+    chat, não há o que ler: `ToolError` com a mensagem de estrutura, sem inventar conteúdo.
+    A parada de emergência interrompe a leitura.
+    """
+    rows = [e for e in ui.elements(window) if e.role == "ListItem"]
+    if not rows:
+        raise ToolError(UNREADABLE)
+    previous = ui.selected(window)
+    unread = [e for e in rows if fold(UNREAD_HINT) in fold(e.name)]
+    chat_names = {fold(_chat_name(e.name)) for e in rows}
+    results: list[ChatMessages] = []
+    budget = limit
+    for row in unread:
+        if budget <= 0:
+            break
+        run_guarded(state, partial(ui.invoke, row))
+        texts = [
+            e.name.strip()
+            for e in ui.elements(window)
+            if e.role == "Text" and e.name.strip() and fold(e.name.strip()) not in chat_names
+        ]
+        shown = tuple(texts[-budget:])
+        budget -= len(shown)
+        results.append(ChatMessages(chat=_chat_name(row.name), messages=shown))
+    if previous is not None:
+        run_guarded(state, lambda: ui.invoke(previous))
+    return results

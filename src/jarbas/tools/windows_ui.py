@@ -63,6 +63,10 @@ class UiBackend(Protocol):
         """Texto atual do elemento (ex.: o rascunho num campo de mensagem)."""
         ...
 
+    def selected(self, window: WindowInfo) -> UiElement | None:
+        """Item selecionado na janela (ex.: o chat aberto), ou None."""
+        ...
+
 
 def find_window(backend: UiBackend, title_part: str) -> WindowInfo:
     """Primeira janela cujo título contém o texto dado, sem diferenciar acento nem maiúscula."""
@@ -179,3 +183,9 @@ class PywinautoBackend:
 
     def read_text(self, element: UiElement) -> str:
         return element.native.window_text() or ""
+
+    def selected(self, window: WindowInfo) -> UiElement | None:
+        for child in window.native.descendants(control_type="ListItem"):
+            if child.is_selected():
+                return UiElement(name=child.window_text() or "", role="ListItem", native=child)
+        return None
