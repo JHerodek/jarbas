@@ -35,6 +35,9 @@ Cerca de 8 tokens/s gerando e 170 tokens/s lendo. Chamada de ferramenta nativa n
 - AC005: o nome da variante vem da saída de `foundry model load`; sem nome na saída, usa o próprio `local_model`.
 - AC006: servidor fora do ar levanta `EngineUnavailable` e a próxima chamada descobre o endereço de novo; Foundry ausente ou modelo não baixado levanta `EngineUnavailable` com o comando que resolve.
 - AC007: `local_url` remoto é recusado na configuração; `gemma_model` e `ollama_url` antigos não quebram a leitura.
+- AC009: o resultado de cada ferramenta volta com `name` (sem ele o modelo se confundiu no teste do usuário) e, nos modelos Qwen3, termina em `/no_think` (o resultado abre um turno novo, e o raciocínio voltava).
+- AC010: uma chamada repetida com os mesmos argumentos não roda de novo; o Jarbas responde ao modelo que ela já foi feita e pede a resposta final numa rodada sem ferramentas (medido: o `qwen3-4b` repetiu `search_text` até o limite de 10 rodadas).
+- AC011: resposta final vazia vira o aviso "a IA local não conseguiu responder", nunca uma bolha vazia.
 - AC008: a interface mostra "IA local" no indicador, no seletor e nas Configurações ("Modelo da IA local", apelido do Foundry).
 
 ## Fora do escopo

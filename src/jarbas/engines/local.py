@@ -42,6 +42,13 @@ _THINK_BLOCK = re.compile(r"<think>.*?(</think>|$)", re.DOTALL)
 
 NOT_INSTALLED = "Foundry Local não encontrado: instale com `winget install Microsoft.FoundryLocal`"
 OFFLINE = "Foundry Local fora do ar: rode `foundry status` e tente de novo"
+EMPTY_ANSWER = "a IA local não conseguiu responder (resposta vazia); tente reformular o pedido"
+# Freio de laço: modelos pequenos às vezes repetem a mesma chamada sem parar.
+REPEATED_CALL = "Esta chamada já foi feita; o resultado está acima. Não repita."
+ANSWER_NOW = (
+    "Responda agora ao meu pedido com base nos resultados das ferramentas acima, "
+    "sem chamar ferramentas."
+)
 
 # (argumentos) → saída do comando. Injetável nos testes: nunca roda o Foundry real.
 CliRunner = Callable[[list[str]], str]
@@ -159,32 +166,49 @@ class LocalEngine:
             {"role": "system", "content": self.system_prompt},
             *({"role": m.role, "content": m.content} for m in messages),
         ]
-        if "qwen3" in self.model.lower():
+        # Qwen3: a chave vale por turno, e o resultado de ferramenta abre um turno novo.
+        suffix = f" {NO_THINK}" if "qwen3" in self.model.lower() else ""
+        if suffix:
             _add_no_think(history)
         tool_defs = self._tool_defs()
+        done_calls: set[str] = set()
+        answer_now = False
 
         for _ in range(MAX_TOOL_ROUNDS):
-            message = await self._round(history, tool_defs)
+            message = await self._round(history, [] if answer_now else tool_defs)
             text = strip_thinking(str(message.get("content") or ""))
-            calls = message.get("tool_calls") or []
+            calls = [] if answer_now else message.get("tool_calls") or []
             if text:
                 yield TextDelta(text)
             if not calls:
+                if not text:
+                    raise EngineUnavailable(EMPTY_ANSWER)
                 yield Done()
                 return
 
             history.append({"role": "assistant", "content": text, "tool_calls": calls})
             for call in calls:
                 function = call.get("function") or {}
+                name = str(function.get("name") or "")
+                raw_args = function.get("arguments")
+                key = f"{name}:{_canonical(raw_args)}"
+                if key in done_calls:
+                    result = REPEATED_CALL
+                    answer_now = True
+                else:
+                    done_calls.add(key)
+                    result = await self._run_call(name, raw_args)
+                # O nome da ferramenta no resultado: sem ele o modelo se confunde (medido).
                 history.append(
                     {
                         "role": "tool",
                         "tool_call_id": call.get("id", ""),
-                        "content": await self._run_call(
-                            str(function.get("name") or ""), function.get("arguments")
-                        ),
+                        "name": name,
+                        "content": result + suffix,
                     }
                 )
+            if answer_now:
+                history.append({"role": "user", "content": ANSWER_NOW + suffix})
 
         raise EngineUnavailable("a IA local passou do limite de chamadas de ferramenta")
 
@@ -254,6 +278,15 @@ class LocalEngine:
             return str(await self.registry.acall(name, args))
         except ToolError as exc:
             return f"erro: {exc}"
+
+
+def _canonical(raw_args: object) -> str:
+    """Argumentos em forma estável, para comparar chamadas repetidas."""
+    try:
+        parsed = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+        return json.dumps(parsed, sort_keys=True, ensure_ascii=False)
+    except (TypeError, ValueError):
+        return str(raw_args)
 
 
 def _add_no_think(history: list[dict[str, Any]]) -> None:

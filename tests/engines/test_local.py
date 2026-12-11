@@ -15,7 +15,10 @@ import pytest
 
 from jarbas.engines.base import Done, EngineEvent, EngineUnavailable, Message, TextDelta
 from jarbas.engines.local import (
+    ANSWER_NOW,
+    EMPTY_ANSWER,
     NO_THINK,
+    REPEATED_CALL,
     LocalEngine,
     find_local_url,
     find_variant,
@@ -125,7 +128,8 @@ def test_chamada_de_ferramenta_roda_pelo_registro_e_volta_com_id() -> None:
     assert tool_message == {
         "role": "tool",
         "tool_call_id": "call_1",
-        "content": "notas/a.md:1: reuniao",
+        "name": "search_text",
+        "content": "notas/a.md:1: reuniao /no_think",
     }
     assert seen[1]["messages"][-2]["tool_calls"] == [call]
 
@@ -223,3 +227,37 @@ def test_foundry_nao_instalado(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     monkeypatch.setattr(local.shutil, "which", lambda name: None)
     with pytest.raises(EngineUnavailable, match="winget install Microsoft.FoundryLocal"):
         local.run_foundry(["status"])
+
+
+def _search_call(call_id: str, arguments: str) -> dict[str, Any]:
+    return {"id": call_id, "function": {"name": "search_text", "arguments": arguments}}
+
+
+def test_chamada_repetida_nao_roda_de_novo_e_pede_a_resposta_sem_ferramentas() -> None:
+    log: list[str] = []
+    seen: list[dict[str, Any]] = []
+    first = _search_call("a", '{"query": "reuniao"}')
+    again = _search_call("b", '{ "query":"reuniao" }')
+    client = _client(
+        [
+            _answer({"content": "", "tool_calls": [first]}),
+            _answer({"content": "", "tool_calls": [again]}),
+            _answer({"content": "Achei no notas.md."}),
+        ],
+        seen,
+    )
+    events = _collect(_engine(client, registry=_registry(log)))
+
+    assert log == ["reuniao|"]
+    assert events == [TextDelta("Achei no notas.md."), Done()]
+    last = seen[2]
+    assert "tools" not in last
+    assert last["messages"][-2]["content"].startswith(REPEATED_CALL)
+    assert last["messages"][-1] == {"role": "user", "content": f"{ANSWER_NOW} {NO_THINK}"}
+
+
+def test_resposta_vazia_vira_aviso() -> None:
+    client = _client([_answer({"content": "\n", "reasoning_content": "pensei"})], [])
+    with pytest.raises(EngineUnavailable, match="resposta vazia"):
+        _collect(_engine(client))
+    assert "vazia" in EMPTY_ANSWER
