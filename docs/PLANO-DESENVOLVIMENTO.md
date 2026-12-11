@@ -18,7 +18,7 @@
 
 **Fora do escopo:** macOS e Linux.
 
-**Fora do escopo por não ter sido pedido** (só entram com nova decisão): WhatsApp, Instagram, Meta Ads, PayPal, postagem em redes sociais, controle pelo celular, execução em VPS, outros LLMs locais além do Gemma 4.
+**Fora do escopo por não ter sido pedido** (só entram com nova decisão): WhatsApp, Instagram, Meta Ads, PayPal, postagem em redes sociais, controle pelo celular, execução em VPS. Outros LLMs locais (Qwen, Llama) entraram com a F9, escolhidos por medição.
 
 ## 2. Premissas e restrições
 
@@ -88,6 +88,7 @@ flowchart TB
 | F6 Automações | Tarefas recorrentes | Agendador interno, runner, interface | Automação agendada roda e registra log; execuções perdidas são recuperadas | [PREENCHER] |
 | F7 Mapeamento | Sugerir automações | Observação sob demanda, coletores, sugestões | Sugestões geradas a partir de resumo sem dados sensíveis | [PREENCHER] |
 | F8 Controle do PC | Usar o PC e os apps de escritório a pedido | Teclado e mouse, arquivos e sites, Outlook, Teams, WhatsApp, resumos de mensagens | Cada ferramenta testada com backend simulado e confirmação nos três motores; checagem manual no Windows | [PREENCHER] |
+| F9 Modo offline acelerado | Online com Claude, offline rápido com IA local | Modos online/offline, comandos fixos no texto, motor local otimizado, medição de modelos | IA local responde no notebook de referência (i5-1145G7, 16 GB, sem GPU dedicada) com tempos e acerto registrados | [PREENCHER] |
 | FV Validação e limpeza | Projeto limpo e validado | PR do Sonnet com inventário | Validação final igual ou melhor que a linha de base | [PREENCHER] |
 
 ## 5. Backlog por fase
@@ -415,11 +416,54 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - Fazer: com Outlook clássico, Teams novo, WhatsApp Desktop, Chrome e um Word online reais: conferir cada ferramenta, os atalhos e elementos de janela listados nas questões em aberto da spec, o aviso de segurança do Outlook e a parada de emergência. Rodar os testes marcados `windows`.
   - Aceite: AC020; roteiro preenchido com resultado de cada item no PR.
 
+### F9 — Modo offline acelerado
+
+Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Claude (interruptor de F3-T09), offline com IA local pelo Ollama, rápido num notebook sem GPU dedicada. Testes nunca chamam o Ollama real.
+
+- [x] **F9-T01** — Spec do modo online/offline e da IA local acelerada · P0 · [PREENCHER] · deps: F3-T09
+  - Arquivos: `specs/features/offline-mode/spec.md`.
+  - Aceite: spec com AC001 a AC011 e decisões registradas na tabela.
+- [ ] **F9-T02** — Script de medição dos modelos locais · P0 · [PREENCHER] · deps: F9-T01
+  - Arquivos: `scripts/bench_local.py`, `scripts/bench_prompts.toml` (~30 pedidos pt-BR com a ferramenta esperada), `tests/scripts/test_bench_local.py`.
+  - Fazer: manda cada pedido a cada modelo informado (`--models qwen3:4b,gemma4:e4b`), só ao Ollama em `localhost`; confere nome e argumentos principais da ferramenta escolhida **sem executá-la**; mede tempo até o primeiro trecho e total; imprime tabela e grava CSV opcional (`--csv`).
+  - Aceite: AC009.
+- [ ] **F9-T03** — Comandos fixos também no texto digitado · P0 · [PREENCHER] · deps: F9-T01
+  - Arquivos: `src/jarbas/ui/chat.py`, `tests/ui/test_text_commands.py`.
+  - Fazer: `submit` passa o texto pela mesma `VoiceRouter.route` da voz antes do motor; `Reply` responde sem motor, `ToEngine` segue o fluxo atual; confirmações iguais.
+  - Aceite: AC002.
+- [ ] **F9-T04** — Motor local genérico e otimizado · P0 · [PREENCHER] · deps: F9-T01
+  - Arquivos: `src/jarbas/engines/gemma.py`, `src/jarbas/config.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/Theme.qml`, `src/jarbas/ui/qml/SettingsDialog.qml`, `src/jarbas/app.py`, `tests/engines/test_gemma.py`, `tests/test_config.py`, `tests/ui/test_engine_indicator.py`, `tests/test_app_wiring.py`.
+  - Fazer: rótulo "IA local · <modelo>"; `local_model` (lendo `gemma_model` antigo); `keep_alive`, `num_ctx`, temperatura 0,2 nas rodadas com ferramenta; histórico das últimas `local_history_messages`; prefixo estável; aquecimento ao abrir com o Claude desligado, fora da thread da interface.
+  - Aceite: AC003, AC004, AC005, AC006.
+- [ ] **F9-T05** — Ordem automática online/offline · P0 · [PREENCHER] · deps: F9-T04, F3-T09
+  - Arquivos: `src/jarbas/engines/router.py`, `src/jarbas/ui/chat.py` (avisos de troca), `src/jarbas/ui/qml/Theme.qml` (dica do modo automático), `tests/engines/test_router.py`, `tests/ui/test_engine_indicator.py`.
+  - Fazer: automático Claude → IA local com o Claude ligado e só IA local com ele desligado; o Gemini sai da ordem automática e só responde no modo `gemini`; aviso de troca fala da IA local.
+  - Aceite: AC001.
+- [ ] **F9-T06** — Ferramentas por assunto · P1 · [PREENCHER] · deps: F9-T04, F9-T02
+  - Arquivos: `src/jarbas/tools/topics.py`, `src/jarbas/tools/registry.py` (grupo de cada ferramenta), `src/jarbas/engines/gemma.py`, `tests/tools/test_tool_topics.py`.
+  - Fazer: cada ferramenta ganha um grupo; filtro por palavras-chave escolhe os grupos do pedido; sem assunto, todos; só o motor local usa o filtro nesta tarefa.
+  - Aceite: AC007; medição de F9-T02 antes e depois registrada no PR.
+- [ ] **F9-T07** — Nova tentativa com o erro do registro · P1 · [PREENCHER] · deps: F9-T04
+  - Arquivos: `src/jarbas/engines/gemma.py`, `tests/engines/test_gemma.py`.
+  - Aceite: AC008.
+- [ ] **F9-T08** — Medição no Windows e escolha do modelo · P0 · [PREENCHER] · deps: F9-T02, F9-T04, F9-T06 · BLOQUEADA: requer o notebook Windows com Ollama
+  - Arquivos: `docs/checklists/offline-windows.md`, `docs/PLANO-DESENVOLVIMENTO.md` (decisão).
+  - Fazer: rodar `scripts/bench_local.py` com candidatos de Qwen, Llama e Gemma (1 a 8 bilhões de parâmetros, tags conferidas na biblioteca do Ollama), modo de raciocínio desligado onde existir; registrar acerto e tempos.
+  - **Pergunta (F9-T08):** qual modelo principal e se vale um modelo rápido? Opções montadas com os números, com a recomendada primeiro.
+  - Aceite: AC011.
+- [ ] **F9-T09** — Cascata de modelo rápido e principal · P2 · [PREENCHER] · deps: F9-T08 · só se a medição mostrar ganho
+  - Arquivos: `src/jarbas/engines/gemma.py`, `src/jarbas/config.py`, `tests/engines/test_gemma.py`.
+  - Aceite: AC010.
+- [ ] **F9-T10** — Comparar llama.cpp com Vulkan · P2 · [PREENCHER] · deps: F9-T08 · só se a medição mostrar lentidão
+  - Fazer: medir o mesmo modelo no `llama-server` (Vulkan, Iris Xe) contra o Ollama no notebook de referência.
+  - **Pergunta (F9-T10):** trocar o motor de execução? Opções com os números; trocar exige motor novo compatível com a API OpenAI, só em `localhost`, com spec própria.
+  - Aceite: números registrados em `docs/checklists/offline-windows.md` e decisão na tabela.
+
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
-Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tarefas de F1 a F8. FV-T07 é a última tarefa do plano.
+Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tarefas de F1 a F9. FV-T07 é a última tarefa do plano.
 
-- [ ] **FV-T01** — Validação inicial (linha de base) · P0 · deps: F1–F8 · Aceite: resultado de `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src` e build PyInstaller registrado no PR.
+- [ ] **FV-T01** — Validação inicial (linha de base) · P0 · deps: F1–F9 · Aceite: resultado de `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src` e build PyInstaller registrado no PR.
 - [ ] **FV-T02** — Código morto · P0 · deps: FV-T01 · Aceite: inventário no PR; verificação igual ou melhor que a linha de base.
 - [ ] **FV-T03** — Documentos obsoletos · P1 · deps: FV-T01 · Aceite: specs e docs coerentes com o código; inventário no PR.
 - [ ] **FV-T04** — Dados de banco sem uso · P1 · deps: FV-T01 · Aceite: migração reversível no PR com teste de `up`/`down`; nada aplicado no banco real.
@@ -517,6 +561,10 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F3-T09 | Claude na rede da empresa (checagem manual no Windows) | A rede bloqueia `anthropic.com` e `api.anthropic.com` (TLS derrubado; `claude.ai` no navegador funciona). Usar o `claude.ai` do navegador como motor foi recusado (contorna o bloqueio e os termos de uso). O usuário escolheu manter o Claude configurado e desligável, e focar no Gemini e no Gemma |
 | 2026-12-11 | F3-T09 | Seletor de motor com o Claude desligado | Esconder o Claude e passar o modo `claude` para `auto` (Recomendado; resposta do usuário) |
 | 2026-12-11 | F3-T09 | Padrão de `claude_enabled` numa instalação nova | Ligado (Recomendado; resposta do usuário) |
+| 2026-12-11 | F9-T01 | Modos do Jarbas (pedido do usuário) | Online com o Claude, pelo interruptor de F3-T09; offline com IA local pelo Ollama, que precisa ficar rápida num notebook sem GPU dedicada (i5-1145G7, Iris Xe, 16 GB) |
+| 2026-12-11 | F9-T01 | Papel do Gemini | Só por escolha manual no seletor, fora da ordem automática (Recomendado; resposta do usuário) |
+| 2026-12-11 | F9-T01 | Modelos locais (Qwen, Llama, Gemma) | Escolher pela medição no notebook: modelo principal e, se valer, um rápido (Recomendado; resposta do usuário). Revê "outros LLMs locais fora do escopo" |
+| 2026-12-11 | F9-T01 | Motor de execução local | Ollama primeiro; comparar com llama.cpp/Vulkan só se a medição mostrar lentidão (Recomendado; resposta do usuário) |
 | 2026-12-11 | F8-T04 | Biblioteca de teclado e mouse | pyautogui (Recomendado; resposta do usuário). Parada de emergência no canto da tela; dependência nova em `pyproject.toml` |
 
 ## 8. Estratégia de testes
@@ -530,6 +578,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | F5 | Cada widget e comandos por voz | pytest-qt |
 | F6 | Modelo, executor, agendador com relógio simulado | Unidade |
 | F7 | Sessão, coletores com fontes simuladas, agregador sem dados sensíveis | Unidade, privacidade |
+| F9 | Ordem online/offline, comandos fixos no texto, opções enviadas ao Ollama, filtro de ferramentas, script de medição com cliente simulado | Unidade, pytest-qt; medição real manual no Windows |
 
 Sem meta de cobertura: cada tarefa entrega o teste do seu critério de aceite. Testes nunca chamam APIs reais nem leem dados reais. Marcadores: `windows` (só roda no Windows) e `model` (exige modelo de voz baixado).
 
@@ -574,6 +623,7 @@ Sem prazo fixo.
 | F5 | [PREENCHER] | [PREENCHER] |
 | F6 | [PREENCHER] | [PREENCHER] |
 | F7 | [PREENCHER] | [PREENCHER] |
+| F9 | [PREENCHER] | [PREENCHER] |
 | FV | [PREENCHER] | [PREENCHER] |
 
 ## 12. Próximos passos
