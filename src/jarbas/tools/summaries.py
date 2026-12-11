@@ -11,6 +11,7 @@ reserva); a marca só avança depois de `commit`, quando o resumo foi entregue; 
 ler, o registro bloqueia ações que pedem confirmação até o próximo pedido do usuário.
 """
 
+import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
@@ -86,13 +87,25 @@ class SummaryMarks:
         self._pending.clear()
 
 
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_PHONE = re.compile(r"\(?\+?\d{0,3}\)?\s?\d{4,5}[-\s]?\d{4}")
+_ABSOLUTE_PATH = re.compile(r"(?:[A-Za-z]:\\|/(?:home|Users|root|etc)/)\S*")
+
+
+def redact(text: str) -> str:
+    """Tira e-mail, telefone e caminho absoluto de um texto antes de ir ao motor."""
+    text = _EMAIL.sub("[e-mail]", text)
+    text = _ABSOLUTE_PATH.sub("[caminho]", text)
+    return _PHONE.sub("[telefone]", text)
+
+
 def _format(source: str, items: list[tuple[str, str, str, str]], left_out: int) -> str:
     """Texto ao motor: cabeçalho de dado externo, um item por linha e o que ficou de fora."""
     if not items:
         return f"{EXTERNAL_HEADER}\nNada novo desde o último resumo de {source}."
     lines = [EXTERNAL_HEADER]
     for sender, title, when, text in items:
-        lines.append(f"- {source} | {sender} | {title} | {when}: {text}")
+        lines.append(redact(f"- {source} | {sender} | {title} | {when}: {text}"))
     if left_out:
         lines.append(f"Ficaram de fora {left_out} item(ns) mais antigos.")
     return "\n".join(lines)

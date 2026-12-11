@@ -110,6 +110,34 @@ def _rules() -> list[_Rule]:
         ),
         _Rule(_pattern(r"fech[ae] todos os widgets"), "close_all_widgets", lambda m: {}),
         _Rule(_pattern(r"abre o (.+)"), "open_app", lambda m: {"name": m.group(1).strip()}),
+        # Sites por apelido (site_aliases) ou endereço http(s); "abre o ..." continua sendo app.
+        _Rule(
+            _pattern(r"abr[ea] o (.+)"),
+            "open_website",
+            lambda m: {"site": m.group(1).strip()},
+        ),
+        # Controle do navegador e do vídeo: sem motor.
+        _Rule(_pattern(r"play|pausa|pause"), "media_play_pause", lambda m: {}),
+        _Rule(_pattern(r"fech[ae] o navegador"), "close_browser", lambda m: {}),
+        # Ações que mexem em app de comunicação: sempre pedem o sim falado.
+        _Rule(
+            _pattern(r"encerr[ae] a liga[cç][aã]o"),
+            "teams_hang_up",
+            lambda m: {},
+            confirm=True,
+        ),
+        _Rule(
+            _pattern(r"atend[ea] o whatsapp"),
+            "whatsapp_answer",
+            lambda m: {"accept": True},
+            confirm=True,
+        ),
+        _Rule(
+            _pattern(r"recus[ae] o whatsapp"),
+            "whatsapp_answer",
+            lambda m: {"accept": False},
+            confirm=True,
+        ),
         _Rule(
             _pattern(r"lista a pasta (.+)"),
             "list_dir",
@@ -145,7 +173,14 @@ def _plain(text: str) -> str:
 def _confirmation_prompt(tool: str, args: dict[str, Any]) -> str:
     if tool == "write_file":
         return f"Confirma gravar em {args['path']}? Diga sim ou não."
-    return f"Confirma executar o script {args['name']}? Diga sim ou não."
+    if tool == "run_script":
+        return f"Confirma executar o script {args['name']}? Diga sim ou não."
+    if tool == "teams_hang_up":
+        return "Confirma encerrar a ligação do Teams? Diga sim ou não."
+    if tool == "whatsapp_answer":
+        acao = "atender" if args.get("accept") else "recusar"
+        return f"Confirma {acao} a chamada do WhatsApp? Diga sim ou não."
+    return f"Confirma {tool}? Diga sim ou não."
 
 
 class VoiceRouter:
@@ -155,9 +190,12 @@ class VoiceRouter:
         self,
         registry: ToolRegistry,
         clock: Callable[[], float] = time.monotonic,
+        on_request: Callable[[], None] | None = None,
     ) -> None:
         self._registry = registry
         self._clock = clock
+        # Chamado a cada frase nova: o app limpa a rodada de conteúdo externo e a parada.
+        self._on_request = on_request
         self._rules = _rules()
         self._tools = {spec.name for spec in registry.specs()}
         self._pending: _Pending | None = None
@@ -174,6 +212,8 @@ class VoiceRouter:
         raw = text.strip()
         if not raw:
             return Reply(spoken=NOT_HEARD)
+        if self._on_request is not None:
+            self._on_request()
 
         plain = _plain(raw)
         if plain == YES:
@@ -212,7 +252,7 @@ class VoiceRouter:
         self._pending = None
         if pending is None or self._clock() > pending.expires_at:
             return Reply(spoken="")
-        return await self._run(pending.tool, pending.args)
+        return await self._run(pending.tool, pending.args, confirmed=True)
 
     def cancel(self) -> Reply:
         """Cancela a ação pendente (não na tela ou falado). Sem pendência, não faz nada."""
@@ -221,13 +261,15 @@ class VoiceRouter:
         self._pending = None
         return Reply(spoken="Cancelado.")
 
-    async def _run(self, tool: str, args: dict[str, Any]) -> Reply:
+    async def _run(self, tool: str, args: dict[str, Any], confirmed: bool = False) -> Reply:
         # `run_script` pode levar até o tempo limite: fora da thread da interface.
+        # Confirmada por voz, a ação de tela que pede sim (ex.: encerrar a ligação) roda direto.
+        run = self._registry.call_confirmed if confirmed else self._registry.call
         try:
             if tool in UI_TOOLS:
-                result = self._registry.call(tool, args)
+                result = run(tool, args)
             else:
-                result = await asyncio.to_thread(self._registry.call, tool, args)
+                result = await asyncio.to_thread(run, tool, args)
         except ToolError as exc:
             if any(marker in str(exc) for marker in _REFUSAL_MARKERS):
                 return Reply(spoken=REFUSAL)

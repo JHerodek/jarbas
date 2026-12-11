@@ -9,17 +9,27 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fakes_ui import FakeKeys as _FakeKeys
+from fakes_ui import FakeUi as _FakeUi
 
 from jarbas.tools.basic import build_basic_tools
+from jarbas.tools.browser import BROWSER_PROCESSES as _BROWSER_PROCESSES
+from jarbas.tools.browser import VK_MEDIA_PLAY_PAUSE as _VK_PLAY
+from jarbas.tools.browser import build_browser_tools as _build_browser
 from jarbas.tools.files import build_file_tools
 from jarbas.tools.registry import ToolRegistry
 from jarbas.tools.scripts import build_script_tools
+from jarbas.tools.teams import HANG_UP_KEYS as _HANG_UP
+from jarbas.tools.teams import build_teams_tools as _build_teams
+from jarbas.tools.whatsapp import build_whatsapp_tools as _build_whatsapp
+from jarbas.tools.windows_ui import UiElement as _UiElement
 from jarbas.voice.commands import (
     CONFIRM_SECONDS,
     FAILED,
     NOT_HEARD,
     REFUSAL,
     SPOKEN_LIMIT,
+    Reply,
     ToEngine,
     VoiceRouter,
 )
@@ -208,3 +218,108 @@ def test_text_with_shell_syntax_never_reaches_a_process(
     assert run(router, text) == ToEngine(text)
     assert calls == []
     assert router.pending_prompt == ""
+
+
+# --- F8-T10: comandos de voz do controle do PC (AC013, AC019) -------------------------------
+
+
+class _Janelas:
+    def __init__(self, handles: list[int]) -> None:
+        self.handles = handles
+        self.closed: list[int] = []
+
+    def find(self, process_names: frozenset[str]) -> list[int]:
+        assert process_names == _BROWSER_PROCESSES
+        return list(self.handles)
+
+    def request_close(self, handle: int) -> None:
+        self.closed.append(handle)
+
+
+def _desktop_router(
+    opened: list[str],
+    keys: _FakeKeys,
+    janelas: _Janelas,
+    ui: _FakeUi,
+) -> VoiceRouter:
+    registry = _build_browser(
+        ToolRegistry(),
+        {"youtube": "https://www.youtube.com"},
+        opener=opened.append,
+        media_key=lambda vk: keys.actions.append(("media", vk)),
+        windows=janelas,
+    )
+    registry = _build_teams(registry, ui, keys)
+    registry = _build_whatsapp(registry, ui, keys)
+    return VoiceRouter(registry)
+
+
+def test_abre_site_pelo_apelido_sem_motor() -> None:
+    opened: list[str] = []
+    router = _desktop_router(opened, _FakeKeys(), _Janelas([]), _FakeUi({}))
+
+    resposta = asyncio.run(router.route("abra o YouTube"))
+
+    assert isinstance(resposta, Reply)
+    assert opened == ["https://www.youtube.com"]
+
+
+def test_play_e_pausa_mandam_a_tecla_de_midia_sem_motor() -> None:
+    keys = _FakeKeys()
+    router = _desktop_router([], keys, _Janelas([]), _FakeUi({}))
+
+    assert isinstance(asyncio.run(router.route("play")), Reply)
+    assert isinstance(asyncio.run(router.route("pausa")), Reply)
+    assert keys.actions == [("media", _VK_PLAY), ("media", _VK_PLAY)]
+
+
+def test_feche_o_navegador_sem_motor_pede_fechamento_normal() -> None:
+    janelas = _Janelas([7])
+    router = _desktop_router([], _FakeKeys(), janelas, _FakeUi({}))
+
+    resposta = asyncio.run(router.route("feche o navegador"))
+
+    assert isinstance(resposta, Reply)
+    assert janelas.closed == [7]
+
+
+def test_encerra_a_ligacao_pede_sim_e_so_depois_aperta_o_atalho() -> None:
+    keys = _FakeKeys()
+    ui = _FakeUi({"Chat | Microsoft Teams": []})
+    router = _desktop_router([], keys, _Janelas([]), ui)
+
+    pergunta = asyncio.run(router.route("encerra a ligação"))
+    assert isinstance(pergunta, Reply) and "Confirma encerrar" in pergunta.spoken
+    assert keys.actions == []
+
+    asyncio.run(router.route("sim"))
+    assert keys.actions == [("hotkey", _HANG_UP)]
+
+
+def test_atende_o_whatsapp_pede_sim_e_depois_clica_em_atender() -> None:
+    ui = _FakeUi({"WhatsApp": [_UiElement("Atender", "Button"), _UiElement("Recusar", "Button")]})
+    router = _desktop_router([], _FakeKeys(), _Janelas([]), ui)
+
+    pergunta = asyncio.run(router.route("atende o WhatsApp"))
+    assert isinstance(pergunta, Reply) and "atender" in pergunta.spoken
+    assert ui.invoked == []
+
+    asyncio.run(router.route("sim"))
+    assert ui.invoked == ["Atender"]
+
+
+def test_recusa_o_whatsapp_com_nao_nao_faz_nada() -> None:
+    ui = _FakeUi({"WhatsApp": [_UiElement("Atender", "Button"), _UiElement("Recusar", "Button")]})
+    router = _desktop_router([], _FakeKeys(), _Janelas([]), ui)
+
+    asyncio.run(router.route("recusa o WhatsApp"))
+    cancelado = asyncio.run(router.route("não"))
+
+    assert isinstance(cancelado, Reply) and cancelado.spoken == "Cancelado."
+    assert ui.invoked == []
+
+
+def test_sem_controle_do_pc_a_frase_vai_ao_motor() -> None:
+    router = VoiceRouter(ToolRegistry())
+
+    assert isinstance(asyncio.run(router.route("play")), ToEngine)

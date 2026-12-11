@@ -35,9 +35,18 @@ from jarbas.storage.db import Database
 from jarbas.storage.observe_repository import ObserveRepository
 from jarbas.storage.settings_repository import GEMINI_API_KEY, SettingsRepository
 from jarbas.tools.basic import build_basic_tools
+from jarbas.tools.browser import build_browser_tools
+from jarbas.tools.desktop_open import build_desktop_open_tools
 from jarbas.tools.files import build_file_tools
+from jarbas.tools.input import InputGuard, PyAutoGuiBackend, build_input_tools
+from jarbas.tools.office_online import build_office_tools
+from jarbas.tools.outlook import ComOutlookBackend, build_outlook_tools
 from jarbas.tools.registry import ToolRegistry
+from jarbas.tools.summaries import SummaryMarks, build_summary_tools
+from jarbas.tools.teams import build_teams_tools
+from jarbas.tools.whatsapp import build_whatsapp_tools
 from jarbas.tools.widgets import build_widget_tools
+from jarbas.tools.windows_ui import PywinautoBackend, build_ui_tools
 from jarbas.ui.automations_view import AutomationsController
 from jarbas.ui.chat import ChatController, VoiceServices
 from jarbas.ui.claude_login import open_claude_login
@@ -95,6 +104,105 @@ def build_registry(
     if panel is not None:
         registry = build_widget_tools(registry, panel, run_on_ui or _direct_call)
     return registry
+
+
+# Ferramentas de controle do PC (F8): só entram com `desktop_control_enabled`.
+DESKTOP_TOOL_NAMES = (
+    "open_path",
+    "find_documents",
+    "open_website",
+    "media_play_pause",
+    "close_browser",
+    "type_text",
+    "press_keys",
+    "mouse_click",
+    "mouse_scroll",
+    "click_element",
+    "office_online_find",
+    "send_email",
+    "teams_call",
+    "teams_hang_up",
+    "whatsapp_send",
+    "whatsapp_answer",
+    "summarize_email",
+    "summarize_teams",
+)
+
+
+class _UiThreadSettings:
+    """Tabela `settings` lida e gravada na thread da interface (a conexão SQLite é dela)."""
+
+    def __init__(self, run_on_ui: Callable[..., Any], repository: SettingsRepository) -> None:
+        self._run = run_on_ui
+        self._repository = repository
+
+    def get(self, key: str) -> str | None:
+        result: str | None = self._run(self._repository.get, key)
+        return result
+
+    def set(self, key: str, value: str) -> None:
+        self._run(self._repository.set, key, value)
+
+
+def build_desktop_tools(
+    registry: ToolRegistry,
+    config: Config,
+    conn: sqlite3.Connection,
+    run_on_ui: Callable[..., Any],
+    engine_name: Callable[[], str | None],
+    guard: InputGuard,
+) -> tuple[ToolRegistry, SummaryMarks | None]:
+    """Registra o controle do PC, só com `desktop_control_enabled`. Devolve também as marcas."""
+    if not config.desktop_control_enabled:
+        return registry, None
+    folders = _folders(config)
+    keyboard = PyAutoGuiBackend()
+    ui = PywinautoBackend()
+    outlook = ComOutlookBackend()
+    marks = SummaryMarks(_UiThreadSettings(run_on_ui, SettingsRepository(conn)))
+    registry = build_desktop_open_tools(registry, folders)
+    registry = build_browser_tools(registry, config.site_aliases)
+    registry = build_input_tools(registry, keyboard, guard)
+    registry = build_ui_tools(registry, ui, guard)
+    registry = build_office_tools(registry, ui, keyboard, guard)
+    registry = build_outlook_tools(registry, folders, outlook)
+    registry = build_teams_tools(registry, ui, keyboard, guard)
+    registry = build_whatsapp_tools(registry, ui, keyboard, guard)
+    registry = build_summary_tools(
+        registry,
+        outlook=outlook,
+        ui=ui,
+        marks=marks,
+        engine_name=engine_name,
+        guard=guard,
+    )
+    return registry, marks
+
+
+def wire_request_hooks(
+    engine: EngineRouter,
+    registry: ToolRegistry,
+    guard: InputGuard,
+    marks: SummaryMarks | None,
+) -> Callable[[], None]:
+    """Cada pedido novo limpa a rodada de conteúdo lido e a parada; a marca de resumo avança só
+    quando a resposta termina bem. Devolve o gancho de início, que a voz também usa."""
+
+    def start() -> None:
+        registry.clear_external_content()
+        guard.reset()
+
+    def done(ok: bool) -> None:
+        if marks is None:
+            return
+        if ok:
+            marks.commit()
+        else:
+            marks.discard()
+
+    engine.on_request_start = start
+    engine.on_request_done = done
+    return start
 
 
 def wire_history(
@@ -242,14 +350,24 @@ def run() -> int:
     observation = ObservationSession(ObserveRepository(conn))
     history = JarbasHistoryCollector(observation)
     registry = build_registry(config, panel, dispatcher.call)
+    input_guard = InputGuard()
+    registry, desktop_marks = build_desktop_tools(
+        registry,
+        config,
+        conn,
+        dispatcher.call,
+        lambda: engine.last_engine,
+        input_guard,
+    )
     wire_history(registry, history, dispatcher)
     widget_bridge = WidgetPanelBridge(panel)
     widget_views = WidgetViewsBridge(panel, save_pomodoro)
     engine = build_engine(config, load_persona(), gemini_key, registry)
+    request_start = wire_request_hooks(engine, registry, input_guard, desktop_marks)
     automation_scheduler, automations = build_automations(conn, registry, engine)
     voice_services = VoiceServices(
         transcriber=WhisperTranscriber(models_dir),
-        router=VoiceRouter(registry),
+        router=VoiceRouter(registry, on_request=request_start),
         speaker=speaker,
     )
     # Fontes reais só no Windows; nos outros sistemas a janela não é amostrada.

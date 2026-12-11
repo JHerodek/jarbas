@@ -52,6 +52,9 @@ class EngineRouter:
         self._blocked_until: dict[str, float] = {}
         # Nome do motor que respondeu por último; a interface usa para o indicador.
         self.last_engine: str | None = None
+        # Ganchos de cada pedido (o app limpa a rodada e grava as marcas dos resumos).
+        self.on_request_start: Callable[[], None] | None = None
+        self.on_request_done: Callable[[bool], None] | None = None
 
     def _auto_order(self) -> list[Engine]:
         return [
@@ -68,6 +71,22 @@ class EngineRouter:
         return True
 
     async def reply(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec],
+    ) -> AsyncIterator[EngineEvent]:
+        if self.on_request_start is not None:
+            self.on_request_start()
+        finished = False
+        try:
+            async for event in self._dispatch(messages, tools):
+                yield event
+            finished = True
+        finally:
+            if self.on_request_done is not None:
+                self.on_request_done(finished)
+
+    async def _dispatch(
         self,
         messages: Sequence[Message],
         tools: Sequence[ToolSpec],
