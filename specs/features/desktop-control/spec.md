@@ -22,7 +22,6 @@ Permitir que o Jarbas, quando pedido por texto ou voz, use o teclado e o mouse d
   - **Resumo de mensagens**: ler e-mails da caixa de entrada do Outlook clássico (COM) e mensagens dos chats não lidos do Teams (**lidas na própria janela do app**) recebidos **desde o último resumo** e entregar um resumo curto.
 - **Fora:**
   - Microsoft Graph, Azure/Entra, WhatsApp Business API ou qualquer serviço de nuvem novo (decisões do usuário, F8-T01).
-  - Mandar conteúdo de e-mail ou mensagem ao Gemini.
   - "Novo Outlook" (não tem COM). O Jarbas avisa e não tenta outro caminho.
   - Ler conversas do WhatsApp; ler canais do Teams (só chats); responder ou apagar mensagens a partir do resumo; capturar tela para o motor; gravar áudio de ligações.
   - Abrir endereços que não sejam `http`/`https` (`file:`, `javascript:`, `data:`, protocolos de app) pela ferramenta de sites.
@@ -95,7 +94,7 @@ Permitir que o Jarbas, quando pedido por texto ou voz, use o teclado e o mouse d
 1. O pedido chega ("resume meus e-mails", "o que chegou no Teams?").
 2. A ferramenta lê os itens recebidos **desde o último resumo daquela fonte** (decisão do usuário, F8-T01). Primeiro resumo: últimas 24 horas. Teto de 50 itens; acima disso, resume os 50 mais recentes e diz quantos ficaram de fora.
 3. De cada item vão ao motor só: remetente (nome, sem endereço), assunto ou chat, horário e o texto **sem anexos**, cortado em 2000 caracteres, marcado como dado externo.
-4. **Só Claude ou Gemma** recebem o conteúdo (decisão do usuário, F8-T01). Se o motor disponível for o Gemini, o Jarbas diz que não resume com o motor reserva e não envia nada.
+4. Os três motores (Claude, Gemini e IA local) recebem o conteúdo. A decisão F8-T01 ("nunca ao Gemini") foi revista pelo usuário em F9-T11. No plano gratuito do Gemini, o Google pode usar o que recebe: o indicador mostra o motor ativo. Sem motor identificado, nada é lido.
 5. O resumo volta em 1 a 3 frases por padrão (mais se o usuário pedir detalhe). Só depois de o resumo ser entregue a marca "último resumo" avança.
 6. Ler não marca e-mail como lido. No Teams, os chats abertos ficam lidos (ver abaixo).
 
@@ -143,7 +142,7 @@ Os pedidos acima passam pelo motor. Entram na tabela de comandos de voz, **sem m
 - **AC014:** as ferramentas novas aparecem para os três motores com o mesmo esquema — verificado por `tests/test_app_wiring.py`.
 - **AC015:** `open_website` resolve apelidos, completa `https://` e recusa `file:`, `javascript:`, `data:` e protocolos de app; `media_play_pause` envia a tecla de mídia ao backend simulado; `close_browser` pede o fechamento normal das janelas do navegador padrão e nunca encerra o processo à força — verificado por `tests/tools/test_browser.py`.
 - **AC016:** `summarize_email` (COM simulado) e `summarize_teams` (janela do Teams simulada) leem só itens desde o último resumo da fonte, com teto de 50, sem endereço nem anexo, e só avançam a marca depois de o resumo ser entregue; o resumo de e-mail não marca e-mails como lidos; o do Teams abre só os chats não lidos e volta à tela anterior — verificado por `tests/tools/test_summaries.py`.
-- **AC017:** com o Gemini como motor disponível, os resumos são recusados e nenhum conteúdo é enviado; com Claude ou Gemma, vão — verificado por `tests/tools/test_summaries.py` (motores falsos).
+- **AC017:** com Claude, Gemini ou Gemma, os resumos vão ao motor; sem motor identificado, são recusados e nada é lido (revisto em F9-T11) — verificado por `tests/tools/test_summaries.py` e `tests/tools/test_teams_read.py` (motores falsos).
 - **AC018:** a leitura do Teams para na parada de emergência, avisa com Teams fechado e não inventa conteúdo quando a janela não tem a estrutura esperada — verificado por `tests/tools/test_teams_read.py` (janela simulada).
 - **AC019:** "abra o YouTube", "pausa", "play" e "feche o navegador" funcionam sem motor — verificado por `tests/voice/test_commands.py`.
 - **AC020:** checagem manual no Windows (Outlook clássico, Teams, WhatsApp Desktop e Word online reais) registrada em `docs/checklists/desktop-control-windows.md` — verificado por checagem manual (marcada `windows`).
@@ -153,7 +152,7 @@ Os pedidos acima passam pelo motor. Entram na tabela de comandos de voz, **sem m
 - Usa o motor ativo para entender o pedido e escolher a ferramenta. As ferramentas em si são código determinístico.
 - Funciona igual com Claude, Gemini e Gemma: as ferramentas vêm do registro único e a confirmação fica no registro, não no motor (hoje a confirmação só existe para as nativas do Claude; AC001 a estende a todos).
 - Funciona offline com o Gemma, exceto as ações que dependem de rede por natureza (enviar e-mail, ligar, mandar WhatsApp, Office online).
-- **Exceção à regra 5 da constituição, pedida pelo usuário:** os resumos de e-mail e Teams não usam o Gemini. As ferramentas são as mesmas para os três motores; o que muda é o destino do conteúdo. Mudar a constituição para registrar isso faz parte de F8-T01.
+- Os resumos de e-mail e Teams valem para os três motores. A exceção à regra 5 da constituição criada em F8-T01 (sem Gemini) foi retirada pelo usuário em F9-T11.
 - Bibliotecas propostas (só Windows, importadas sob demanda para os testes rodarem no Linux): `pywin32` (COM do Outlook), `pywinauto` (elementos de janela, foco), `pyautogui` (teclado, mouse e parada de emergência no canto). Ver Questões em aberto.
 
 ## Segurança
