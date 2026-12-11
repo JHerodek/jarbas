@@ -208,3 +208,176 @@ def test_text_with_shell_syntax_never_reaches_a_process(
     assert run(router, text) == ToEngine(text)
     assert calls == []
     assert router.pending_prompt == ""
+
+
+# ---- Controle do PC (F8): comandos de voz sem motor (AC013, AC019) ----
+
+from jarbas.tools.browser import build_browser_tools  # noqa: E402
+from jarbas.tools.input import build_input_tools  # noqa: E402
+from jarbas.tools.teams import build_teams_tools  # noqa: E402
+from jarbas.tools.whatsapp import build_whatsapp_tools  # noqa: E402
+from jarbas.tools.windows_ui import UiElement, WindowInfo  # noqa: E402
+
+SITES = {"youtube": "https://www.youtube.com"}
+
+
+class _Abridor:
+    def __init__(self) -> None:
+        self.abertos: list[str] = []
+
+    def __call__(self, alvo: str) -> None:
+        self.abertos.append(alvo)
+
+
+class _Midia:
+    def __init__(self) -> None:
+        self.apertos = 0
+
+    def __call__(self) -> None:
+        self.apertos += 1
+
+
+class _Navegador:
+    def __init__(self) -> None:
+        self.fechadas: list[int] = []
+
+    def windows_of_default_browser(self) -> list[int]:
+        return [7]
+
+    def request_close(self, handle: int) -> None:
+        self.fechadas.append(handle)
+
+
+class _Teclado:
+    def __init__(self) -> None:
+        self.teclas: list[tuple[str, ...]] = []
+
+    def screen_size(self) -> tuple[int, int]:
+        return 100, 100
+
+    def write(self, text: str) -> None:
+        pass
+
+    def press(self, keys: list[str]) -> None:
+        self.teclas.append(tuple(keys))
+
+    def click(self, x: int, y: int, button: str, double: bool) -> None:
+        pass
+
+    def scroll(self, clicks: int) -> None:
+        pass
+
+
+class _Janelas:
+    """Teams e WhatsApp abertos, com botões de chamada."""
+
+    def __init__(self) -> None:
+        self.invocados: list[int] = []
+        self._arvore = {
+            0: [
+                UiElement(handle=20, name="Atender", role="Button"),
+                UiElement(handle=21, name="Recusar", role="Button"),
+            ],
+            1: [],
+        }
+
+    def windows(self) -> list[WindowInfo]:
+        return [WindowInfo(0, "WhatsApp"), WindowInfo(1, "Chat | Teams")]
+
+    def focus_window(self, handle: int) -> None:
+        pass
+
+    def elements(self, window: int) -> list[UiElement]:
+        return list(self._arvore[window])
+
+    def focus_element(self, handle: int) -> None:
+        pass
+
+    def invoke_element(self, handle: int) -> None:
+        self.invocados.append(handle)
+
+    def pause(self, seconds: float) -> None:
+        pass
+
+
+def _desktop_router(clock: Clock, aprova: bool) -> tuple[VoiceRouter, dict[str, Any]]:
+    registry = ToolRegistry()
+    abridor, midia, navegador, teclado, janelas = (
+        _Abridor(),
+        _Midia(),
+        _Navegador(),
+        _Teclado(),
+        _Janelas(),
+    )
+    build_browser_tools(registry, SITES, opener=abridor, media_key=midia, browser=navegador)
+    control = build_input_tools(registry, backend=teclado)
+    build_teams_tools(registry, janelas, control)
+    build_whatsapp_tools(registry, janelas, control)
+    pedidos: list[str] = []
+
+    async def confirma(nome: str, _args: dict[str, Any]) -> bool:
+        pedidos.append(nome)
+        return aprova
+
+    registry.set_confirmation(confirma, timeout_seconds=1)
+    return (
+        VoiceRouter(registry, clock=clock),
+        {
+            "abridor": abridor,
+            "midia": midia,
+            "navegador": navegador,
+            "teclado": teclado,
+            "janelas": janelas,
+            "pedidos": pedidos,
+        },
+    )
+
+
+def _falar(router: VoiceRouter, frase: str) -> Any:
+    return asyncio.run(router.route(frase))
+
+
+def test_comandos_de_site_midia_e_navegador_sem_motor(clock: Clock) -> None:
+    router, rec = _desktop_router(clock, aprova=True)
+
+    assert _falar(router, "abra o youtube").spoken  # type: ignore[union-attr]
+    assert rec["abridor"].abertos == ["https://www.youtube.com"]
+    _falar(router, "play")
+    _falar(router, "pausa")
+    assert rec["midia"].apertos == 2
+    _falar(router, "feche o navegador")
+    assert rec["navegador"].fechadas == [7]
+    assert rec["pedidos"] == []  # nenhum desses pede confirmação
+
+
+def test_encerrar_ligacao_pede_confirmacao_na_tela(clock: Clock) -> None:
+    router, rec = _desktop_router(clock, aprova=True)
+
+    _falar(router, "encerra a ligação")
+    assert rec["pedidos"] == ["teams_hang_up"]
+    assert rec["teclado"].teclas == [("ctrl", "shift", "h")]
+
+
+def test_encerrar_ligacao_recusada_na_tela_cancela(clock: Clock) -> None:
+    router, rec = _desktop_router(clock, aprova=False)
+
+    resposta = _falar(router, "encerra a ligação")
+    assert resposta.spoken == "Cancelado."  # type: ignore[union-attr]
+    assert rec["teclado"].teclas == []
+
+
+def test_atender_e_recusar_whatsapp_pedem_confirmacao(clock: Clock) -> None:
+    router, rec = _desktop_router(clock, aprova=True)
+
+    _falar(router, "atende o WhatsApp")
+    _falar(router, "recusa o WhatsApp")
+    assert rec["pedidos"] == ["whatsapp_answer", "whatsapp_answer"]
+    assert rec["janelas"].invocados == [20, 21]
+
+
+def test_sem_controle_do_pc_essas_frases_vao_ao_motor(clock: Clock) -> None:
+    router = VoiceRouter(
+        build_basic_tools(ToolRegistry(), now=lambda: datetime(2026, 1, 1)), clock=clock
+    )
+    assert isinstance(_falar(router, "play"), ToEngine)
+    assert isinstance(_falar(router, "abra o youtube"), ToEngine)

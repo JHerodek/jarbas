@@ -65,3 +65,59 @@ def test_acao_chamada_em_outra_thread_e_gravada_no_historico(qtbot: object, tmp_
     assert result == "pong"
     rows = conn.execute("SELECT source, kind FROM observe_events").fetchall()
     assert rows == [("historico", "acao")]
+
+
+# ---- Controle do PC (F8, AC014): mesmas ferramentas para os três motores ----
+
+DESKTOP_TOOLS = {
+    "open_path", "find_documents", "open_website", "media_play_pause", "close_browser",
+    "type_text", "press_keys", "mouse_click", "mouse_scroll", "click_element",
+    "office_online_find", "send_email", "teams_call", "teams_hang_up",
+    "whatsapp_send", "whatsapp_answer", "summarize_email", "summarize_teams",
+}  # fmt: skip
+
+
+class _MarcasDict:
+    def __init__(self) -> None:
+        self.dados: dict[str, str] = {}
+
+    def get(self, key: str) -> str | None:
+        return self.dados.get(key)
+
+    def set(self, key: str, value: str) -> None:
+        self.dados[key] = value
+
+
+def test_controle_do_pc_vem_desligado_por_padrao(tmp_path: Path) -> None:
+    from jarbas.app import build_registry
+
+    config = Config(allowed_folders=[str(tmp_path)])
+    assert config.desktop_control_enabled is False
+
+    names = {spec.name for spec in build_registry(config).specs()}
+    assert DESKTOP_TOOLS.isdisjoint(names)
+
+
+def test_controle_do_pc_registra_as_ferramentas_para_todos_os_motores(tmp_path: Path) -> None:
+    from datetime import UTC, datetime
+
+    from jarbas.app import build_registry
+    from jarbas.tools.desktop import build_desktop_tools
+
+    config = Config(allowed_folders=[str(tmp_path)], desktop_control_enabled=True)
+    registry = build_registry(config)
+    build_desktop_tools(
+        registry,
+        [tmp_path],
+        config.site_aliases,
+        marks=_MarcasDict(),
+        clock=lambda: datetime.now(UTC),
+        engine_name=lambda: "claude",
+    )
+
+    names = {spec.name for spec in registry.specs()}
+    assert names >= DESKTOP_TOOLS
+    # Os três motores recebem o mesmo registro, portanto o mesmo esquema.
+    engine = build_engine(config, "persona", None, registry)
+    assert isinstance(engine, EngineRouter)
+    assert isinstance(engine.primary, ClaudeEngine)

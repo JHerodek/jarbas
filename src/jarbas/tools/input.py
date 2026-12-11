@@ -99,7 +99,7 @@ def build_input_tools(
     Sem backend, usa o pyautogui na primeira ação. O início de cada pedido do usuário deve
     chamar `control.begin_request()`.
     """
-    control = InputControl(backend=backend if backend is not None else _LazyPyAutoGui())
+    control = InputControl(backend=backend if backend is not None else PyAutoGuiBackend())
 
     def type_text(text: str) -> str:
         """Digita um texto na janela em foco (até 2000 caracteres)."""
@@ -144,7 +144,7 @@ def build_input_tools(
     return control
 
 
-class _LazyPyAutoGui:
+class PyAutoGuiBackend:
     """Carrega o pyautogui só na primeira ação, para o módulo importar em qualquer sistema."""
 
     def __init__(self) -> None:

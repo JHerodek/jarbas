@@ -70,7 +70,7 @@ def build_outlook_tools(
 ) -> ToolRegistry:
     """Registra `send_email` (pede confirmação na tela)."""
     roots = tuple(folder.resolve() for folder in allowed_folders)
-    outlook: OutlookBackend = backend if backend is not None else _LazyWin32Outlook()
+    outlook: OutlookBackend = backend if backend is not None else Win32OutlookBackend()
 
     def send_email(contact: str, subject: str, body: str, attachment: str = "") -> str:
         """Envia um e-mail pelo Outlook clássico para um contato, com anexo opcional."""
@@ -87,15 +87,21 @@ def build_outlook_tools(
         outlook.send(target.address, subject, body, str(anexo) if anexo else None)
         return f"e-mail enviado para {target.name}"
 
+    def describe_send(contact: str, subject: str, body: str, attachment: str = "") -> str:
+        """Texto da confirmação: o destinatário já resolvido e o assunto."""
+        target = resolve_contact(contact, outlook.contacts(), chooser)
+        return f"Para {target.name}, assunto: {subject[:MAX_SUBJECT_CHARS]}"
+
     registry.add(
         send_email,
         "Envia um e-mail pelo Outlook clássico para um contato, com anexo de pasta permitida.",
         confirms=True,
+        describe=describe_send,
     )
     return registry
 
 
-class _LazyWin32Outlook:
+class Win32OutlookBackend:
     """Outlook clássico por COM, carregado na primeira ação. Não testado neste sistema."""
 
     def _app(self) -> Any:

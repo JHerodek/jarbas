@@ -73,8 +73,11 @@ class ChatController(QObject):
         on_mode_changed: Callable[[str], None] | None = None,
         voice: VoiceServices | None = None,
         observe: Callable[[str], Awaitable[str | None]] | None = None,
+        on_request_start: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
+        # Chamado no início de cada pedido do usuário (texto ou voz): libera a parada de emergência.
+        self._on_request_start = on_request_start
         self._low_power = low_power
         # Comandos da observação (texto e voz) são respondidos aqui, sem motor.
         self._observe = observe
@@ -276,6 +279,7 @@ class ChatController(QObject):
                 self._set_notice(str(exc))
                 await self._speak(VOICE_UNAVAILABLE)
                 return
+            self._begin_request()
 
             routed = await voice.router.route(text)
             if isinstance(routed, ToEngine):
@@ -358,7 +362,12 @@ class ChatController(QObject):
             return False  # só um pedido por vez
         loop = asyncio.get_running_loop()
         self._confirm_future = loop.create_future()
-        detail = str(tool_input.get("command") or tool_input.get("file_path") or "")
+        detail = str(
+            tool_input.get("detalhe")
+            or tool_input.get("command")
+            or tool_input.get("file_path")
+            or ""
+        )
         self._confirm_text = f"O Jarbas quer usar {tool_name}: {detail[:200]}"
         self.confirmChanged.emit()
         try:
@@ -395,10 +404,15 @@ class ChatController(QObject):
         """Ponto de entrada da tela: agenda o envio e retorna na hora."""
         self.last_task = asyncio.ensure_future(self.submit(text))
 
+    def _begin_request(self) -> None:
+        if self._on_request_start is not None:
+            self._on_request_start()
+
     async def submit(self, text: str) -> None:
         text = text.strip()
         if not text or self._busy:
             return
+        self._begin_request()
 
         if self._observe is not None:
             self._set_busy(True)

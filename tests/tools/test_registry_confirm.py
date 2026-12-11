@@ -124,3 +124,40 @@ def test_argumentos_invalidos_sao_recusados_antes_da_confirmacao() -> None:
     with pytest.raises(ToolError, match="esperado string"):
         asyncio.run(registry.acall("enviar", {"texto": 3}))
     assert asked == []
+
+
+def test_detalhe_da_confirmacao_vem_do_describe_e_nao_da_chamada() -> None:
+    import asyncio
+
+    registro = ToolRegistry()
+    executou: list[str] = []
+
+    def envia(destino: str) -> str:
+        executou.append(destino)
+        return "ok"
+
+    registro.add(
+        envia,
+        "Envia.",
+        confirms=True,
+        describe=lambda destino: f"Para {destino.upper()}",
+    )
+    vistos: list[dict[str, object]] = []
+
+    async def confirma(_nome: str, args: dict[str, object]) -> bool:
+        vistos.append(args)
+        return True
+
+    registro.set_confirmation(confirma, timeout_seconds=1)
+    asyncio.run(registro.acall("envia", {"destino": "ana"}))
+    assert vistos == [{"destino": "ana", "detalhe": "Para ANA"}]
+    assert executou == ["ana"]  # a chamada real não recebeu o detalhe
+
+
+def test_requires_confirmation_informa_so_as_que_pedem() -> None:
+    registro = ToolRegistry()
+    registro.add(lambda: "x", "Sem confirmação.", name="direto")
+    registro.add(lambda: "y", "Com confirmação.", name="pede", confirms=True)
+    assert registro.requires_confirmation("pede") is True
+    assert registro.requires_confirmation("direto") is False
+    assert registro.requires_confirmation("nao_existe") is False

@@ -85,7 +85,7 @@ def require_one_element(elements: list[UiElement], name: str) -> UiElement:
 
 def build_windows_ui_tools(registry: ToolRegistry, ui: UiBackend | None = None) -> ToolRegistry:
     """Registra `click_element` (pede confirmação na tela)."""
-    backend: UiBackend = ui if ui is not None else _LazyPywinauto()
+    backend: UiBackend = ui if ui is not None else PywinautoBackend()
 
     def click_element(window: str, name: str) -> str:
         """Clica num botão ou campo achado pelo nome numa janela aberta, pelo título."""
@@ -103,7 +103,7 @@ def build_windows_ui_tools(registry: ToolRegistry, ui: UiBackend | None = None) 
     return registry
 
 
-class _LazyPywinauto:
+class PywinautoBackend:
     """Acessibilidade do Windows pelo pywinauto, carregado na primeira ação.
 
     Não testado neste sistema: a checagem é a F8-T11 no Windows real.

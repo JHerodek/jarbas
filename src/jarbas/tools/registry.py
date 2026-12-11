@@ -35,6 +35,8 @@ class _Entry:
     param_types: Mapping[str, type]
     required: frozenset[str]
     confirms: bool
+    # Texto que a tela mostra antes de confirmar (ex.: destinatário resolvido). Opcional.
+    describe: Callable[..., str] | None
 
 
 class ToolRegistry:
@@ -76,10 +78,12 @@ class ToolRegistry:
         description: str,
         name: str | None = None,
         confirms: bool = False,
+        describe: Callable[..., str] | None = None,
     ) -> None:
         """Registra a função. O esquema dos parâmetros vem das anotações de tipo.
 
         Com `confirms=True`, a ferramenta só roda depois de a tela confirmar (`acall`).
+        Com `describe`, a tela mostra o texto que ele devolve com os mesmos argumentos.
         """
         tool_name = name or func.__name__
         if tool_name in self._entries:
@@ -117,11 +121,17 @@ class ToolRegistry:
             param_types=param_types,
             required=frozenset(required),
             confirms=confirms,
+            describe=describe,
         )
 
     def specs(self) -> list[ToolSpec]:
         """Descrições de todas as ferramentas, na forma que os motores recebem."""
         return [entry.spec for entry in self._entries.values()]
+
+    def requires_confirmation(self, name: str) -> bool:
+        """True se a ferramenta só roda depois de a tela confirmar."""
+        entry = self._entries.get(name)
+        return entry is not None and entry.confirms
 
     def call(self, name: str, args: Mapping[str, Any]) -> Any:
         """Valida os argumentos e executa a ferramenta. Lança `ToolError` se recusar.
@@ -141,7 +151,7 @@ class ToolRegistry:
         """
         entry = self._validate(name, args)
         if entry.confirms:
-            await self._wait_confirmation(name, args)
+            await self._wait_confirmation(entry, args)
         return await asyncio.to_thread(self._execute, name, entry, args)
 
     def _validate(self, name: str, args: Mapping[str, Any]) -> _Entry:
@@ -166,12 +176,22 @@ class ToolRegistry:
                 )
         return entry
 
-    async def _wait_confirmation(self, name: str, args: Mapping[str, Any]) -> None:
+    async def _wait_confirmation(self, entry: _Entry, args: Mapping[str, Any]) -> None:
+        name = entry.spec.name
         if self._confirm is None:
             raise ToolError(f"{name}: confirmação indisponível")
+        shown = dict(args)
+        if entry.describe is not None:
+            try:
+                # A chave `detalhe` só existe no pedido de confirmação, nunca na chamada.
+                shown["detalhe"] = entry.describe(**args)
+            except ToolError:
+                raise
+            except Exception as exc:
+                raise ToolError(f"{name}: não consegui preparar a confirmação") from exc
         try:
             allowed = await asyncio.wait_for(
-                self._confirm(name, dict(args)), timeout=self._confirm_timeout
+                self._confirm(name, shown), timeout=self._confirm_timeout
             )
         except TimeoutError as exc:
             raise ToolError(f"{name}: sem confirmação; ação cancelada") from exc

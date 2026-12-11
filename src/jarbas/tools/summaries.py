@@ -14,6 +14,7 @@ Regras (decisões F8-T01):
 - Os resumos não enviam, não ligam, não digitam e não clicam: não recebem essas ferramentas.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -78,15 +79,25 @@ def _check_engine(engine: str) -> None:
         raise ToolError(GEMINI_REFUSAL)
 
 
+EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+PHONE_RE = re.compile(r"\+?\d[\d\s()-]{7,}\d")
+
+
+def redact(text: str) -> str:
+    """Troca e-mail e telefone no texto por marcas. Nada disso chega ao motor (AC012)."""
+    text = EMAIL_RE.sub("[e-mail omitido]", text)
+    return PHONE_RE.sub("[telefone omitido]", text)
+
+
 def _cut(text: str) -> str:
-    return text.strip()[:MAX_TEXT_CHARS]
+    return redact(text.strip())[:MAX_TEXT_CHARS]
 
 
 def render_email_block(items: list[MailItem], left_out: int) -> str:
     lines = [DATA_HEADER, "E-mails novos (mais recentes primeiro):"]
     for item in items:
         stamp = item.received.astimezone().strftime("%d/%m %H:%M")
-        lines.append(f"- {stamp} de {item.sender}: {item.subject}")
+        lines.append(f"- {stamp} de {item.sender}: {redact(item.subject)}")
         if item.body.strip():
             lines.append(f"  {_cut(item.body)}")
     if left_out:
