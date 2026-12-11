@@ -38,9 +38,9 @@ Argumentos recebidos: `$ARGUMENTS`
 7. **Entregue.**
    - `git add` só dos arquivos da tarefa e `git commit` no padrão acima.
    - `git push -u origin <branch-da-tarefa>`.
-   - Abra o PR apontando para o topo da pilha:
-     `gh api repos/JHerodek/jarbas/pulls -f title='<ID>: <descrição curta>' -f head='<branch-da-tarefa>' -f base='<topo>' -f body='<corpo>'`
-     O corpo traz: o que mudou, como verificar, o resultado dos testes e a linha "Empilhado sobre #<PR anterior>" (ou "Base: main").
+   - Abra o PR **sempre com base `main`**, mesmo quando a branch sai de outra branch da pilha (PRs com base em branch de feature foram mergeados fora da `main` duas vezes: #51 a #55 e #96):
+     `gh api repos/JHerodek/jarbas/pulls -f title='<ID>: <descrição curta>' -f head='<branch-da-tarefa>' -f base='main' -f body='<corpo>'`
+     O corpo traz: o que mudou, como verificar, o resultado dos testes e a linha "Depende de #<PR anterior>; mergear depois dele" (ou "Sem dependência").
    - Se o `gh` falhar por falta de login, informe a branch e o comando que falta, e siga para a próxima tarefa empilhando sobre a branch local.
 8. **Registre.** Escreva uma linha: ID, link do PR, resultado da verificação.
 9. **Continue.** Volte ao passo 1. A nova branch sai da branch que você acabou de entregar.
@@ -63,7 +63,7 @@ Pare só em um destes casos:
 2. **Limite atingido:** o número passado ou o fim da fase atual.
 3. **Nada mais executável:** só restam tarefas concluídas, bloqueadas ou da fase final do Sonnet. Nesse caso, diga ao usuário que o próximo passo é `/validar-e-limpar`.
 
-Ao parar, relate: a pilha de PRs na ordem (ID e link de cada um), tarefas bloqueadas com o motivo, decisões tomadas nesta execução e a próxima tarefa da fila. Lembre que a pilha deve ser revisada e mergeada de baixo para cima.
+Ao parar, relate: a pilha de PRs na ordem (ID e link de cada um), tarefas bloqueadas com o motivo, decisões tomadas nesta execução e a próxima tarefa da fila. Lembre que os PRs devem ser mergeados na `main` na ordem da pilha, de baixo para cima.
 
 ## Nunca
 

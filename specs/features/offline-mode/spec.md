@@ -81,14 +81,14 @@ Ter dois modos claros: **online**, com o Claude, e **offline**, com uma IA local
 
 - **AC001:** com o Claude ligado, o automático segue Claude → Gemini → IA local; com o Claude desligado, Gemini → IA local, sem chamar o Claude — verificado por `tests/engines/test_router.py`.
 - **AC002:** pedido digitado que bate na tabela de comandos fixos executa a ferramenta sem chamar o motor; pedido fora da tabela vai ao motor; ferramenta que exige confirmação continua pedindo — verificado por `tests/ui/test_text_commands.py`.
-- **AC003:** o indicador e o seletor mostram "IA local · <modelo>"; `local_model` é lido e gravado; um `config.toml` só com `gemma_model` continua funcionando — verificado por `tests/test_config.py` e `tests/ui/test_engine_indicator.py`.
-- **AC004:** o motor local envia ao Ollama `keep_alive`, `num_ctx` e a temperatura configurados, e só as últimas `local_history_messages` mensagens — verificado por `tests/engines/test_gemma.py` (cliente simulado).
-- **AC005:** com o Claude desligado, abrir o app dispara um aquecimento do modelo local fora da thread da interface; falha no aquecimento não mostra erro nem bloqueia — verificado por `tests/test_app_wiring.py`.
-- **AC006:** o prefixo (persona e ferramentas) é idêntico entre dois pedidos seguidos com o mesmo assunto — verificado por `tests/engines/test_gemma.py`.
+- **AC003:** o indicador mostra "IA local · <modelo>" (ex.: "IA local · qwen3-4b"); `local_model` é lido e gravado; um `config.toml` só com `gemma_model` continua funcionando — verificado por `tests/test_config.py` e `tests/ui/test_engine_indicator.py`.
+- **AC004** (revisto em 2026-12-11 para o Foundry Local): o motor local envia ao servidor a temperatura 0,2, no máximo 400 tokens por rodada e só as últimas `local_history_messages` mensagens (padrão 12), depois do system prompt — verificado por `tests/engines/test_local.py` (cliente simulado).
+- **AC005** (cumprido em F9-T13): com o motor "IA local" escolhido, abrir o app dispara um aquecimento do modelo local fora da thread da interface; falha no aquecimento não mostra erro nem bloqueia — verificado por `tests/test_app_wiring.py`. No modo automático não há aquecimento: o notebook tem pouca memória livre e o modelo ocupa cerca de 4 GB.
+- **AC006:** o prefixo (persona e ferramentas) é idêntico entre dois pedidos seguidos com o mesmo assunto — verificado por `tests/engines/test_local.py`.
 - **AC007:** o filtro por assunto manda só os grupos de ferramentas do pedido, e todos quando nenhum assunto é reconhecido — verificado por `tests/tools/test_tool_topics.py`.
-- **AC008:** argumento recusado pelo registro volta ao modelo uma vez com a mensagem de erro; na segunda recusa, a resposta explica o erro sem nova tentativa — verificado por `tests/engines/test_gemma.py`.
-- **AC009:** o script de medição roda contra um cliente simulado, não executa nenhuma ferramenta e produz a tabela com acerto e tempos — verificado por `tests/scripts/test_bench_local.py`.
-- **AC010:** com `local_fast_model` definido, pedidos curtos com ferramenta usam o modelo rápido; se ele não escolher ferramenta válida, o pedido sobe para o principal uma vez — verificado por `tests/engines/test_gemma.py`.
+- **AC008:** argumento recusado pelo registro volta ao modelo uma vez com a mensagem de erro; depois da segunda rodada com erro, a rodada seguinte vai sem ferramentas e a resposta explica o erro — verificado por `tests/engines/test_local.py`.
+- **AC009:** o script de medição usa `LocalEngine.probe` (uma rodada, sem executar ferramenta), roda nos testes com resultados falsos e produz a tabela com acerto e tempos — verificado por `tests/scripts/test_bench_local.py` e `tests/engines/test_local.py`.
+- **AC010:** com `local_fast_model` definido, pedidos curtos com ferramenta usam o modelo rápido; se ele não escolher ferramenta válida, o pedido sobe para o principal uma vez — verificado por `tests/engines/test_local.py`.
 - **AC011:** medição real no Windows registrada em `docs/checklists/offline-windows.md` (modelos testados, acerto, tempos, modelo escolhido) — verificado por checagem manual.
 
 ## Motores e ferramentas
