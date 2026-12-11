@@ -98,7 +98,11 @@ def build_browser_tools(
             "se ele perguntar sobre abas, responda você"
         )
 
-    registry.add(open_website, "Abre um apelido de site ou um endereço http/https no navegador.")
+    registry.add(
+        open_website,
+        "Abre um apelido de site ou um endereço http/https no navegador.",
+        params={"site": "Apelido (ex.: youtube) ou endereço, ex.: https://www.gov.br"},
+    )
     registry.add(media_play_pause, "Aperta a tecla de play/pausa de mídia do Windows.")
     registry.add(close_browser, "Fecha as janelas do navegador padrão, sem matar o processo.")
     return registry

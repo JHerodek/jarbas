@@ -46,5 +46,6 @@ def build_office_online_tools(
     registry.add(
         office_online_find,
         "Procura o termo dentro do documento Word, Excel ou PowerPoint aberto no navegador.",
+        params={"term": "Palavra ou frase a procurar no documento"},
     )
     return registry

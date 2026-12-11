@@ -135,12 +135,34 @@ def build_input_tools(
         control.run(lambda b: b.scroll(amount))
         return "rolagem enviada"
 
-    registry.add(type_text, "Digita um texto na janela em foco.", confirms=True)
     registry.add(
-        press_keys, "Aperta um atalho permitido, como ctrl+s, enter ou esc.", confirms=True
+        type_text,
+        "Digita um texto na janela em foco.",
+        confirms=True,
+        params={"text": "Texto exato a digitar"},
     )
-    registry.add(mouse_click, "Clica num ponto da tela.", confirms=True)
-    registry.add(mouse_scroll, "Rola a janela em foco; positivo sobe, negativo desce.")
+    registry.add(
+        press_keys,
+        "Aperta um atalho permitido, como ctrl+s, enter ou esc.",
+        confirms=True,
+        params={"combo": "Teclas unidas por +, ex.: ctrl+s, alt+tab, enter"},
+    )
+    registry.add(
+        mouse_click,
+        "Clica num ponto da tela.",
+        confirms=True,
+        params={
+            "x": "Posição horizontal em pixels, a partir da esquerda",
+            "y": "Posição vertical em pixels, a partir do topo",
+            "button": "left, right ou middle. Opcional; padrão left.",
+            "double": "true para clique duplo. Opcional.",
+        },
+    )
+    registry.add(
+        mouse_scroll,
+        "Rola a janela em foco; positivo sobe, negativo desce.",
+        params={"amount": "Quantos cliques de rolagem, ex.: 5 sobe, -5 desce"},
+    )
     return control
 
 

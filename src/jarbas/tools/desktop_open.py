@@ -126,10 +126,18 @@ def build_desktop_open_tools(
                 results.append(f"{folder_label(root)}/{relative}")
         return results
 
-    registry.add(open_path, "Abre um arquivo ou pasta permitida com o programa padrão.")
+    registry.add(
+        open_path,
+        "Abre um arquivo ou pasta permitida com o programa padrão.",
+        params={"path": "Caminho do arquivo ou pasta, ex.: relatorios/vendas.xlsx"},
+    )
     registry.add(
         find_documents,
         "Procura documentos pelo nome nas pastas permitidas; kind é word, excel, powerpoint, "
         "pdf ou any.",
+        params={
+            "name": "Parte do nome do documento, ex.: orçamento",
+            "kind": "word, excel, powerpoint, pdf ou any. Opcional; padrão any.",
+        },
     )
     return registry

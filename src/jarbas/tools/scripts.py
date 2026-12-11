@@ -43,5 +43,12 @@ def build_script_tools(
         output = (completed.stdout + completed.stderr)[:MAX_OUTPUT_CHARS]
         return f"código {completed.returncode}\n{output}"
 
-    registry.add(run_script, "Executa um script cadastrado pelo nome, com argumentos opcionais.")
+    registry.add(
+        run_script,
+        "Executa um script cadastrado pelo nome, com argumentos opcionais.",
+        params={
+            "name": "Nome do script cadastrado",
+            "args": "Argumentos separados por espaço. Opcional.",
+        },
+    )
     return registry

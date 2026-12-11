@@ -100,9 +100,15 @@ def build_whatsapp_tools(
         return "chamada atendida" if accept else "chamada recusada"
 
     registry.add(
-        whatsapp_send, "Envia uma mensagem no WhatsApp Desktop para um contato.", confirms=True
+        whatsapp_send,
+        "Envia uma mensagem no WhatsApp Desktop para um contato.",
+        confirms=True,
+        params={"contact": "Nome do contato no WhatsApp", "text": "Texto da mensagem"},
     )
     registry.add(
-        whatsapp_answer, "Atende (accept=true) ou recusa uma chamada do WhatsApp.", confirms=True
+        whatsapp_answer,
+        "Atende (accept=true) ou recusa uma chamada do WhatsApp.",
+        confirms=True,
+        params={"accept": "true para atender, false para recusar"},
     )
     return registry

@@ -472,6 +472,9 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
   - Arquivos: `specs/features/foundry-local/spec.md`, `src/jarbas/engines/local.py` (substitui `engines/gemma.py`), `src/jarbas/config.py` (`local_model`, `local_url`), `src/jarbas/app.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/settings.py`, `src/jarbas/ui/qml/Theme.qml`, `src/jarbas/ui/qml/SettingsDialog.qml`, `pyproject.toml` (sai `ollama`), `tests/engines/test_local.py`, `tests/test_config.py`, `tests/test_app_wiring.py`.
   - Contexto: medido pelo usuário no notebook de referência: `qwen3-4b` na Iris Xe, cerca de 8 tokens/s gerando, chamada de ferramenta correta em 9,1 s com 3 ferramentas e `/no_think`.
   - Aceite: AC001 a AC008 da spec `foundry-local`.
+- [x] **F9-T14** — Descrição dos parâmetros das ferramentas · P0 · P · deps: F9-T13 (escolha do usuário)
+  - Arquivos: `specs/features/tool-params/spec.md`, `src/jarbas/tools/registry.py` (`params`), todas as `src/jarbas/tools/*.py` com parâmetros, `tests/tools/test_registry.py`.
+  - Aceite: AC001 e AC002 da spec `tool-params` por teste; AC003 por checagem manual no notebook.
 
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
@@ -584,6 +587,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F9-T13 | Servidor da IA local (o Ollama e o Hugging Face são bloqueados na rede do notebook; o Foundry Local funcionou) | Foundry Local no lugar do Ollama (Recomendado; resposta do usuário). Revê F9-T01 ("Ollama primeiro") e torna F9-T10 (llama.cpp) desnecessária por ora |
 | 2026-12-11 | F9-T13 | Modelo local padrão | `qwen3-4b` (Recomendado; resposta do usuário). Medido: 2,9 GB, 9,1 s até a chamada de ferramenta, argumentos corretos com boas descrições, raciocínio desligado com `/no_think` |
 | 2026-12-11 | F9-T13 | Ordem: motor local ou voz primeiro | Motor local pelo Foundry primeiro (Recomendado; resposta do usuário); voz pelo Whisper do Foundry depois |
+| 2026-12-11 | F9-T14 | Próxima tarefa da IA local depois de F9-T13 | Descrever os parâmetros das ferramentas (Recomendado; resposta do usuário). Agentes em paralelo foram descartados neste notebook: uma só GPU integrada e pouca memória; o ganho de especialista com poucas ferramentas vem de F9-T06, por palavras-chave |
 | 2026-12-11 | F8-T04 | Biblioteca de teclado e mouse | pyautogui (Recomendado; resposta do usuário). Parada de emergência no canto da tela; dependência nova em `pyproject.toml` |
 
 ## 8. Estratégia de testes

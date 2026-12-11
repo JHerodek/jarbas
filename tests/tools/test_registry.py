@@ -100,3 +100,25 @@ def test_falha_comum_da_ferramenta_vira_tool_error_sem_detalhes() -> None:
     with pytest.raises(ToolError) as caught:
         registry.call("le", {})
     assert str(caught.value) == "erro ao executar le"  # mensagem fixa: sem caminho
+
+
+def test_descricao_de_parametro_entra_no_esquema() -> None:
+    registry = ToolRegistry()
+
+    @registry.register("Procura.", params={"query": "Palavra a procurar, ex.: contrato"})
+    def procurar(query: str, pasta: str = "") -> str:
+        return query
+
+    props = registry.specs()[0].parameters["properties"]
+    assert props["query"] == {"type": "string", "description": "Palavra a procurar, ex.: contrato"}
+    assert props["pasta"] == {"type": "string"}
+
+
+def test_descricao_de_parametro_inexistente_e_recusada() -> None:
+    registry = ToolRegistry()
+
+    def procurar(query: str) -> str:
+        return query
+
+    with pytest.raises(ValueError, match="inexistente"):
+        registry.add(procurar, "Procura.", params={"consulta": "x"})

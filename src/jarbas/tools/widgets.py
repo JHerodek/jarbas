@@ -68,7 +68,15 @@ def build_widget_tools(
         run_on_ui(panel.close_all)
         return "Widgets fechados."
 
-    registry.add(open_widget, "Abre um widget do painel: relogio, calculadora ou pomodoro.")
-    registry.add(close_widget, "Fecha um widget do painel pelo nome.")
+    registry.add(
+        open_widget,
+        "Abre um widget do painel: relogio, calculadora ou pomodoro.",
+        params={"name": "relogio, calculadora ou pomodoro"},
+    )
+    registry.add(
+        close_widget,
+        "Fecha um widget do painel pelo nome.",
+        params={"name": "relogio, calculadora, pomodoro, editor-markdown ou terminal"},
+    )
     registry.add(close_all_widgets, "Fecha todos os widgets do painel.")
     return registry

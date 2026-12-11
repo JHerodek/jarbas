@@ -40,5 +40,9 @@ def build_basic_tools(
         return f"{name} aberto."
 
     registry.add(get_time, "Diz a hora atual do computador.")
-    registry.add(open_app, "Abre um app da lista permitida pelo nome.")
+    registry.add(
+        open_app,
+        "Abre um app da lista permitida pelo nome.",
+        params={"name": "Nome do app, ex.: calculadora, bloco de notas, powershell"},
+    )
     return registry
