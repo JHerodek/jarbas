@@ -2,7 +2,7 @@
 
 - **Tipo:** feature
 - **Status:** rascunho
-- **Tarefas no plano:** F8-T01 a F8-T10 (a criar após aprovação desta spec)
+- **Tarefas no plano:** F8-T01 a F8-T11
 
 ## Objetivo
 
