@@ -36,6 +36,7 @@ from jarbas.storage.observe_repository import ObserveRepository
 from jarbas.storage.settings_repository import GEMINI_API_KEY, SettingsRepository
 from jarbas.tools.basic import build_basic_tools
 from jarbas.tools.desktop import DesktopTools, build_desktop_tools
+from jarbas.tools.dev import build_dev_tools
 from jarbas.tools.files import build_file_tools
 from jarbas.tools.registry import ToolRegistry
 from jarbas.tools.widgets import build_widget_tools
@@ -93,6 +94,13 @@ def build_registry(
     """
     registry = build_basic_tools(ToolRegistry())
     registry = build_file_tools(registry, _folders(config))
+    # Busca, edição e terminal (F9-T12); o terminal só existe com shell_enabled.
+    registry = build_dev_tools(
+        registry,
+        _folders(config),
+        shell_enabled=config.shell_enabled,
+        shell_timeout=config.shell_timeout_seconds,
+    )
     if panel is not None:
         registry = build_widget_tools(registry, panel, run_on_ui or _direct_call)
     return registry
@@ -307,6 +315,8 @@ def run() -> int:
     )
     # Ferramentas que pedem confirmação (todos os motores) usam o mesmo diálogo da tela.
     registry.set_confirmation(controller.request_confirmation, config.confirm_timeout_seconds)
+    # Voz nunca vira shell: o terminal é recusado enquanto um pedido de voz estiver em andamento.
+    registry.set_voice_check(lambda: controller.voice_active)
 
     def save_settings(model: str, key: str) -> None:
         config.gemini_model = model

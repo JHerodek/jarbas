@@ -48,7 +48,7 @@ docs/PLANO-DESENVOLVIMENTO.md
 - Toda dúvida sobre o projeto é feita pela caixa de perguntas (`AskUserQuestion`), com opções e uma recomendada; veja `.claude/rules/asking-questions.md`.
 - **Local e offline primeiro:** o núcleo funciona sem API externa; integrações começam desligadas.
 - **Script antes de LLM:** ação determinística é código; só vai ao motor o que exige raciocínio.
-- **Voz nunca vira shell:** comando falado só aciona ações da lista fechada do registro de ferramentas.
+- **Voz nunca vira shell:** comando falado só aciona ações da lista fechada do registro de ferramentas. O terminal PowerShell (`shell_enabled`, desligado por padrão) só roda digitado e com confirmação.
 - **Spec antes do código:** feature, widget ou app novo começa por `/nova-spec`.
 - **Mesmas regras para todos os motores:** o Gemini e o Gemma têm os mesmos poderes e as mesmas restrições do Claude.
 - Segredos (`GEMINI_API_KEY` e outros) ficam fora do repositório: em variável de ambiente ou digitados na tela de configurações e guardados no SQLite local (tabela `settings`, fora do repositório). Nunca em código versionado, log ou mensagem ao motor.
