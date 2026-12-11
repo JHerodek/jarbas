@@ -41,7 +41,7 @@ class SettingsController(QObject):
 
     @Property(str, notify=gemmaModelChanged)
     def gemmaModel(self) -> str:
-        """Tag do Gemma local no Ollama (ex.: gemma4:e4b). Não é segredo."""
+        """Apelido do modelo da IA local no Foundry Local (ex.: qwen3-4b). Não é segredo."""
         return self._gemma_model
 
     @Property(bool, notify=keySavedChanged)
@@ -81,7 +81,7 @@ class SettingsController(QObject):
 
     @Slot(str)
     def saveGemma(self, model: str) -> None:
-        """Grava a tag do Gemma local. Campo vazio é recusado: o motor precisa de um modelo."""
+        """Grava o modelo da IA local. Campo vazio é recusado: o motor precisa de um modelo."""
         model = model.strip()
         if not model or self._on_save_gemma is None:
             return

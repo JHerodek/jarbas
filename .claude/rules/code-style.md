@@ -13,7 +13,7 @@ Formatação, ordem de imports e lint são impostos pelo **Ruff** e os tipos pel
 
 - Código, nomes de arquivos e identificadores em inglês; textos da interface, falas do Jarbas e documentação em português do Brasil.
 - Toda função pública com anotação de tipo completa. Nada de `Any` sem comentário explicando o motivo.
-- **Motores de IA** ficam atrás da interface comum de `src/jarbas/engines/`. Nenhum módulo fora dessa pasta importa `claude_agent_sdk`, `google.genai` ou `ollama` diretamente.
+- **Motores de IA** ficam atrás da interface comum de `src/jarbas/engines/`. Nenhum módulo fora dessa pasta importa `claude_agent_sdk` ou `google.genai` nem fala com o servidor da IA local diretamente.
 - **Ferramentas do Jarbas** (ações que um motor pode executar) são registradas uma única vez no registro de ferramentas e servem a todos os motores. Não crie ferramenta só para um motor.
 - **Script antes de LLM:** ação determinística (abrir app, relógio, calculadora) é código Python comum; só vai ao motor o que exige raciocínio.
 

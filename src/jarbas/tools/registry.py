@@ -1,12 +1,15 @@
 """Registro único de ferramentas do Jarbas.
 
-É a lista fechada de ações que um motor pode executar. Claude, Gemini e Gemma recebem
+É a lista fechada de ações que um motor pode executar. Claude, Gemini e a IA local recebem
 as mesmas entradas daqui, e nenhuma ferramenta existe fora deste registro.
 Os argumentos são validados antes de qualquer chamada; nada é executado por texto.
 
 Ferramentas marcadas `confirms` só executam depois que a tela confirma (`Sim`). A
 confirmação fica aqui, no registro, e não em cada motor: por isso os motores chamam
 `acall`, que espera a resposta do usuário com tempo limite.
+
+Ferramentas marcadas `voice_blocked` (o terminal) são recusadas enquanto um pedido de voz
+estiver em andamento, mesmo que o motor as chame: voz nunca vira shell (constituição, regra 3).
 """
 
 import asyncio
@@ -22,6 +25,7 @@ _JSON_TYPES: dict[type, str] = {str: "string", int: "integer", float: "number", 
 # Pergunta à tela: devolve True se o usuário confirmar a ação.
 Confirm = Callable[[str, dict[str, Any]], Awaitable[bool]]
 DEFAULT_CONFIRM_TIMEOUT_SECONDS = 30.0
+VOICE_BLOCKED_MESSAGE = "Por segurança, o terminal não roda por comando de voz. Digite o pedido."
 
 
 class ToolError(Exception):
@@ -37,6 +41,8 @@ class _Entry:
     confirms: bool
     # Texto que a tela mostra antes de confirmar (ex.: destinatário resolvido). Opcional.
     describe: Callable[..., str] | None
+    # Recusada enquanto um pedido de voz estiver em andamento (ex.: terminal).
+    voice_blocked: bool = False
 
 
 class ToolRegistry:
@@ -47,6 +53,11 @@ class ToolRegistry:
         self._listeners: list[Callable[[str, bool], None]] = []
         self._confirm: Confirm | None = None
         self._confirm_timeout = DEFAULT_CONFIRM_TIMEOUT_SECONDS
+        self._voice_active: Callable[[], bool] = lambda: False
+
+    def set_voice_check(self, voice_active: Callable[[], bool]) -> None:
+        """Define quem diz se o pedido em andamento veio da voz (bloqueia `voice_blocked`)."""
+        self._voice_active = voice_active
 
     def add_listener(self, listener: Callable[[str, bool], None]) -> None:
         """Avisa `listener(nome, ok)` depois de cada ação executada (ok=False se ela falhou).
@@ -79,6 +90,7 @@ class ToolRegistry:
         name: str | None = None,
         confirms: bool = False,
         describe: Callable[..., str] | None = None,
+        voice_blocked: bool = False,
     ) -> None:
         """Registra a função. O esquema dos parâmetros vem das anotações de tipo.
 
@@ -122,6 +134,7 @@ class ToolRegistry:
             required=frozenset(required),
             confirms=confirms,
             describe=describe,
+            voice_blocked=voice_blocked,
         )
 
     def specs(self) -> list[ToolSpec]:
@@ -139,6 +152,7 @@ class ToolRegistry:
         Ferramenta que pede confirmação não roda aqui: use `acall`.
         """
         entry = self._validate(name, args)
+        self._check_voice(entry)
         if entry.confirms:
             raise ToolError(f"{name}: precisa de confirmação na tela")
         return self._execute(name, entry, args)
@@ -150,9 +164,14 @@ class ToolRegistry:
         não roda e a chamada lança `ToolError`. A execução sai da thread da interface.
         """
         entry = self._validate(name, args)
+        self._check_voice(entry)
         if entry.confirms:
             await self._wait_confirmation(entry, args)
         return await asyncio.to_thread(self._execute, name, entry, args)
+
+    def _check_voice(self, entry: _Entry) -> None:
+        if entry.voice_blocked and self._voice_active():
+            raise ToolError(VOICE_BLOCKED_MESSAGE)
 
     def _validate(self, name: str, args: Mapping[str, Any]) -> _Entry:
         entry = self._entries.get(name)

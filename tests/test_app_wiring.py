@@ -131,3 +131,25 @@ def test_claude_desligado_com_modo_claude_abre_no_automatico(tmp_path: Path) -> 
     assert engine.mode == "auto"
     assert engine.claude_enabled is False
     assert engine.first_choice() is engine.fallback
+
+
+def test_ferramentas_de_busca_vem_ligadas_e_terminal_desligado(tmp_path: Path) -> None:
+    from jarbas.app import build_registry
+
+    config = Config(allowed_folders=[str(tmp_path)])
+    names = {spec.name for spec in build_registry(config).specs()}
+    assert {"find_files", "search_text", "edit_file"} <= names
+    assert "run_powershell" not in names
+
+    config = Config(allowed_folders=[str(tmp_path)], shell_enabled=True)
+    assert "run_powershell" in {spec.name for spec in build_registry(config).specs()}
+
+
+def test_motor_local_e_o_foundry_com_o_modelo_da_configuracao(tmp_path: Path) -> None:
+    from jarbas.engines.local import LocalEngine
+
+    config = Config(allowed_folders=[str(tmp_path)], local_model="phi-4-mini")
+    engine = build_engine(config, "persona", None)
+    assert isinstance(engine.local, LocalEngine)
+    assert engine.local.model == "phi-4-mini"
+    assert engine.local.url == ""

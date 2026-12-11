@@ -1,13 +1,13 @@
-"""Roteador de motores: escolhe o Claude, o Gemini ou o Gemma conforme o modo da configuração.
+"""Roteador de motores: escolhe o Claude, o Gemini ou a IA local conforme o modo da configuração.
 
 - `claude`, `gemini`, `gemma`: só o motor escolhido; se ele falhar, a resposta
   falha com mensagem clara.
-- `auto`: a ordem é Claude → Gemini → Gemma. `EngineQuotaExceeded` ou `EngineUnavailable`
+- `auto`: a ordem é Claude → Gemini → IA local. `EngineQuotaExceeded` ou `EngineUnavailable`
   de um motor passa para o próximo. Quem esgotou a cota fica de fora por `retry_after`
   segundos; depois o roteador tenta o Claude de novo.
 
 Com `claude_enabled = False` o Claude fica configurado, mas nunca é chamado: o modo `auto`
-segue Gemini → Gemma e o modo `claude` responde que ele está desligado.
+segue Gemini → IA local e o modo `claude` responde que ele está desligado.
 
 A troca só acontece antes de qualquer texto ter sido entregue, para não repetir pedaços
 da resposta. O histórico inteiro vai ao motor ativo a cada chamada.
@@ -47,7 +47,7 @@ class EngineRouter:
         claude_enabled: bool = True,
     ) -> None:
         self.primary = primary
-        # Motor reserva na nuvem (Gemini) e último recurso local (Gemma pelo Ollama).
+        # Motor reserva na nuvem (Gemini) e último recurso local (IA local pelo Foundry Local).
         self.fallback = fallback
         self.local = local
         self.mode = mode
@@ -95,7 +95,7 @@ class EngineRouter:
             async for event in self._only(self.fallback, "Gemini não configurado", messages, tools):
                 yield event
         elif self.mode == "gemma":
-            async for event in self._only(self.local, "Gemma não configurado", messages, tools):
+            async for event in self._only(self.local, "IA local não configurada", messages, tools):
                 yield event
         else:
             async for event in self._auto(messages, tools):

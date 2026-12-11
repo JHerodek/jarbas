@@ -2,7 +2,7 @@
 
 Termos usados no código, nas specs e na interface.
 
-- **Motor**: quem raciocina e responde. Há três: o **motor principal** (Claude, pelo Agent SDK), o **motor reserva** (Gemini, pela API do Google AI Studio) e o **motor local** (Gemma 4, rodando no PC pelo Ollama). Todos atrás da mesma interface em `src/jarbas/engines/`.
+- **Motor**: quem raciocina e responde. Há três: o **motor principal** (Claude, pelo Agent SDK), o **motor reserva** (Gemini, pela API do Google AI Studio) e o **motor local** (IA local, rodando no PC pelo Foundry Local; modelo padrão `qwen3-4b`). Todos atrás da mesma interface em `src/jarbas/engines/`.
 - **Motor ativo**: o motor que responde no momento. Aparece na interface.
 - **Roteador de motores**: escolhe o motor conforme o modo (`claude`, `gemini`, `gemma` ou `auto`); em `auto`, a ordem é Claude → Gemini → Gemma.
 - **Troca automática**: passagem do motor principal para o reserva quando o principal esgota a cota.

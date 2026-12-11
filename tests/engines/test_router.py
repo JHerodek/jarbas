@@ -179,7 +179,7 @@ def test_modo_gemma_usa_so_o_gemma() -> None:
 def test_modo_gemma_sem_motor_configurado_falha_com_mensagem() -> None:
     router = EngineRouter(_claude(), _gemini(), mode="gemma")
 
-    with pytest.raises(EngineUnavailable, match="Gemma não configurado"):
+    with pytest.raises(EngineUnavailable, match="IA local não configurada"):
         _run(router)
 
 
@@ -243,7 +243,7 @@ def test_auto_com_os_tres_indisponiveis_avisa_com_clareza() -> None:
         _gemini(EngineUnavailable("sem chave")),
         mode="auto",
         clock=Clock(),
-        local=_gemma(EngineUnavailable("Ollama fora do ar")),
+        local=_gemma(EngineUnavailable("Foundry Local fora do ar")),
     )
 
     with pytest.raises(EngineUnavailable, match="nenhum motor disponível agora"):
@@ -324,7 +324,7 @@ def test_claude_desligado_com_tudo_indisponivel_nao_cita_o_claude() -> None:
         _gemini(EngineUnavailable("sem chave")),
         mode="auto",
         claude_enabled=False,
-        local=_gemma(EngineUnavailable("Ollama fora do ar")),
+        local=_gemma(EngineUnavailable("Foundry Local fora do ar")),
     )
 
     with pytest.raises(EngineUnavailable) as info:

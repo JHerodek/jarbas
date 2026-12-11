@@ -1,12 +1,12 @@
 # Jarbas
 
-Assistente pessoal em pt-BR que recebe comandos por texto ou voz e executa automações recorrentes com o Claude, como relatórios enviados por e-mail. É um app desktop para Windows, com um rosto em esfera de energia como interface, e usa o Gemini (API gratuita) como motor reserva quando o Claude esgota ou quando o usuário escolhe, e o Gemma 4 local (pelo Ollama) como último recurso offline. Projeto solo, repositório **público**: `JHerodek/jarbas`.
+Assistente pessoal em pt-BR que recebe comandos por texto ou voz e executa automações recorrentes com o Claude, como relatórios enviados por e-mail. É um app desktop para Windows, com um rosto em esfera de energia como interface, e usa o Gemini (API gratuita) como motor reserva quando o Claude esgota ou quando o usuário escolhe, e uma IA local (Qwen3 4B pelo Foundry Local, da Microsoft) como último recurso offline. Projeto solo, repositório **público**: `JHerodek/jarbas`.
 
 ## Stack
 
 - Python, com dependências e ambiente gerenciados pelo **uv** (`pyproject.toml` + `uv.lock`).
 - Interface: **PySide6 / Qt** (QML para tela e animações; lógica em Python).
-- Motor principal: **Claude Agent SDK** (Python). Motor reserva: **Gemini** via SDK `google-genai` (chave do Google AI Studio). Motor local: **Gemma 4** pelo Ollama, via pacote `ollama`.
+- Motor principal: **Claude Agent SDK** (Python). Motor reserva: **Gemini** via SDK `google-genai` (chave do Google AI Studio). Motor local: **Foundry Local** (modelo padrão `qwen3-4b`) pela API compatível com a OpenAI em `localhost`, via `httpx`.
 - Persistência: SQLite local, com migrações numeradas e reversíveis.
 - Testes: pytest + pytest-qt. Estilo: Ruff. Tipos: mypy. Empacotamento: PyInstaller.
 - Sistema-alvo: **Windows** (macOS e Linux fora do escopo).
@@ -48,7 +48,7 @@ docs/PLANO-DESENVOLVIMENTO.md
 - Toda dúvida sobre o projeto é feita pela caixa de perguntas (`AskUserQuestion`), com opções e uma recomendada; veja `.claude/rules/asking-questions.md`.
 - **Local e offline primeiro:** o núcleo funciona sem API externa; integrações começam desligadas.
 - **Script antes de LLM:** ação determinística é código; só vai ao motor o que exige raciocínio.
-- **Voz nunca vira shell:** comando falado só aciona ações da lista fechada do registro de ferramentas.
+- **Voz nunca vira shell:** comando falado só aciona ações da lista fechada do registro de ferramentas. O terminal PowerShell (`shell_enabled`, desligado por padrão) só roda digitado e com confirmação.
 - **Spec antes do código:** feature, widget ou app novo começa por `/nova-spec`.
 - **Mesmas regras para todos os motores:** o Gemini e o Gemma têm os mesmos poderes e as mesmas restrições do Claude.
 - Segredos (`GEMINI_API_KEY` e outros) ficam fora do repositório: em variável de ambiente ou digitados na tela de configurações e guardados no SQLite local (tabela `settings`, fora do repositório). Nunca em código versionado, log ou mensagem ao motor.

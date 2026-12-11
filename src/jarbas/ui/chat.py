@@ -24,15 +24,15 @@ QUOTA_MESSAGE = "Os motores estão sem cota no momento. Tente de novo mais tarde
 SWITCH_NOTICE = (
     "O Claude está sem cota ou indisponível: esta resposta veio do Gemini (motor reserva)."
 )
-# O Gemma local só responde quando Claude e Gemini não podem.
+# A IA local só responde quando Claude e Gemini não podem.
 # O aviso diz que ele tende a ser pior e mais lento.
 GEMMA_SWITCH_NOTICE = (
-    "Claude e Gemini estão indisponíveis: esta resposta veio do Gemma local. "
+    "Claude e Gemini estão indisponíveis: esta resposta veio da IA local. "
     "Ele tende a responder pior e mais devagar."
 )
 # Ordem das opções no seletor de motor.
 ENGINE_MODE_ORDER = ("auto", "claude", "gemini", "gemma")
-ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "Gemma local"}
+ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "IA local"}
 VOICE_UNAVAILABLE = "A voz não está pronta. Baixe o modelo de transcrição e tente de novo."
 STOPPED_NOTICE = "Resposta interrompida."
 STOPPED_EMPTY = "(resposta interrompida antes do primeiro trecho)"
@@ -268,6 +268,11 @@ class ChatController(QObject):
         """Áudio pronto do botão Falar: agenda a conversa por voz e retorna na hora."""
         if isinstance(audio, bytes) and audio and self._voice is not None:
             self.last_voice_task = asyncio.ensure_future(self.voice_turn(audio))
+
+    @property
+    def voice_active(self) -> bool:
+        """True enquanto um pedido de voz está em andamento (o registro bloqueia o terminal)."""
+        return self._voice_active
 
     async def voice_turn(self, audio: bytes) -> None:
         """Áudio → texto → tabela de comandos ou motor → fala. Uma conversa por vez."""

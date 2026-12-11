@@ -95,7 +95,7 @@ Horários são locais, no fuso do Windows. Todas as formas aceitam **1 a 3 horá
 
 ### Erros
 
-- Ollama fora do ar ou modelo ausente, quando o motor é o último recurso: a execução falha no passo de motor com a mensagem do roteador. Nenhuma troca silenciosa para outro tipo de passo.
+- IA local (Foundry Local) fora do ar ou modelo ausente, quando o motor é o último recurso: a execução falha no passo de motor com a mensagem do roteador. Nenhuma troca silenciosa para outro tipo de passo.
 - Script não cadastrado, pasta fora das permitidas ou variável de ambiente ausente: o passo falha antes de rodar, com o nome da variável (nunca o valor).
 - Falha de rede de um motor: a troca automática do roteador é tentada; se todos falham, o passo falha.
 
