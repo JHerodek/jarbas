@@ -130,6 +130,8 @@ def build_engine(
     """
     if registry is None:
         registry = build_registry(config)
+    # Claude desligado com o modo `claude` (config editado à mão): abre no automático.
+    mode = "auto" if config.engine == "claude" and not config.claude_enabled else config.engine
     return EngineRouter(
         primary=ClaudeEngine(system_prompt=persona, registry=registry, folders=_folders(config)),
         fallback=GeminiEngine(
@@ -138,7 +140,8 @@ def build_engine(
             model=config.gemini_model,
             api_key=gemini_key,
         ),
-        mode=config.engine,
+        mode=mode,
+        claude_enabled=config.claude_enabled,
         local=GemmaEngine(
             system_prompt=persona,
             registry=registry,
@@ -214,6 +217,10 @@ def run() -> int:
 
     def save_mode(mode: str) -> None:
         config.engine = mode  # type: ignore[assignment]  # validado pela tela contra ENGINES
+        store.save(config)
+
+    def save_claude_enabled(enabled: bool) -> None:
+        config.claude_enabled = enabled
         store.save(config)
 
     def save_pomodoro(pomodoro: PomodoroSettings) -> None:
@@ -293,6 +300,7 @@ def run() -> int:
         ChatRepository(conn),
         low_power=config.low_power,
         on_mode_changed=save_mode,
+        on_claude_enabled_changed=save_claude_enabled,
         voice=voice_services,
         observe=observe.handle_text,
         on_request_start=desktop.control.begin_request if desktop is not None else None,

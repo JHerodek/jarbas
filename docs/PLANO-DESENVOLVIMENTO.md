@@ -201,6 +201,10 @@ Formato: `ID` — descrição · prioridade · estimativa · dependências. Veri
   - Arquivos: `src/jarbas/ui/`, `tests/ui/test_engine_indicator.py`.
   - Fazer: indicador do motor ativo (Claude, Gemini ou Gemma local); seleção de modo e do modelo do Gemma nas configurações; aviso quando houver troca automática, dizendo que o Gemma local tende a responder pior e mais devagar.
   - Aceite: teste pytest-qt simula a troca e confere indicador e aviso.
+- [x] **F3-T09** — Ligar e desligar o Claude · P1 · [PREENCHER] · deps: F3-T06, F3-T07 (pedido do usuário: rede da empresa bloqueia `api.anthropic.com`)
+  - Arquivos: `specs/features/claude-toggle/spec.md`, `src/jarbas/config.py`, `src/jarbas/engines/router.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/SettingsDialog.qml`, `src/jarbas/ui/qml/Composer.qml`, `src/jarbas/app.py`, `tests/test_config.py`, `tests/engines/test_router.py`, `tests/ui/test_claude_toggle.py`, `tests/test_app_wiring.py`.
+  - Fazer: `claude_enabled` no `config.toml` (padrão ligado); interruptor "Usar o Claude" nas Configurações; desligado, o roteador nunca chama o Claude (automático segue Gemini → Gemma), o seletor esconde o Claude e o modo `claude` passa para `auto`.
+  - Aceite: AC001 a AC005 da spec `claude-toggle`.
 
 ### F4 — Voz
 
@@ -433,6 +437,8 @@ Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tar
 Ideias que não entram no backlog sem decisão do usuário:
 - Cache de respostas repetidas para economizar tokens.
 - Integrações de mensagens (WhatsApp, Telegram) e controle pelo celular.
+- Botão "Entrar no Claude" procura o `claude` só no PATH (`ui/claude_login.py`), mas o motor usa o `claude.exe` que vem no pacote `claude-agent-sdk`; sem Claude Code instalado, o botão diz "não encontrado" (achado na checagem manual no Windows, 2026-12-11).
+- Quando o Claude falha, `ClaudeEngine.reply` levanta a exceção dentro do `async for` do SDK e o terminal mostra `async generator ignored GeneratorExit`; fechar o gerador do SDK antes de levantar (mesma checagem).
 
 ## 7. Decisões tomadas
 
@@ -508,6 +514,9 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F8-T01 | O que entra no resumo de mensagens | Tudo desde o último resumo de cada fonte (resposta do usuário; a recomendação era não lidas das últimas 24 h) |
 | 2026-12-11 | F8-T01 | Ler o Teams sem Graph (revisão pedida pelo usuário) | Ler na própria janela do Teams pela acessibilidade do Windows, abrindo cada chat não lido (resposta do usuário; a recomendação era só a lista de chats). Os chats abertos ficam lidos. Substitui a decisão do Graph: nenhum serviço de nuvem novo |
 | 2026-12-11 | F8-T01 | Contatos do WhatsApp e do Teams (revisão pedida pelo usuário) | Cada app usa os próprios contatos: busca do WhatsApp Desktop e busca do Teams; Outlook só para e-mail (resposta livre do usuário) |
+| 2026-12-11 | F3-T09 | Claude na rede da empresa (checagem manual no Windows) | A rede bloqueia `anthropic.com` e `api.anthropic.com` (TLS derrubado; `claude.ai` no navegador funciona). Usar o `claude.ai` do navegador como motor foi recusado (contorna o bloqueio e os termos de uso). O usuário escolheu manter o Claude configurado e desligável, e focar no Gemini e no Gemma |
+| 2026-12-11 | F3-T09 | Seletor de motor com o Claude desligado | Esconder o Claude e passar o modo `claude` para `auto` (Recomendado; resposta do usuário) |
+| 2026-12-11 | F3-T09 | Padrão de `claude_enabled` numa instalação nova | Ligado (Recomendado; resposta do usuário) |
 | 2026-12-11 | F8-T04 | Biblioteca de teclado e mouse | pyautogui (Recomendado; resposta do usuário). Parada de emergência no canto da tela; dependência nova em `pyproject.toml` |
 
 ## 8. Estratégia de testes

@@ -121,3 +121,13 @@ def test_controle_do_pc_registra_as_ferramentas_para_todos_os_motores(tmp_path: 
     engine = build_engine(config, "persona", None, registry)
     assert isinstance(engine, EngineRouter)
     assert isinstance(engine.primary, ClaudeEngine)
+
+
+def test_claude_desligado_com_modo_claude_abre_no_automatico(tmp_path: Path) -> None:
+    config = Config(allowed_folders=[str(tmp_path)], engine="claude", claude_enabled=False)
+
+    engine = build_engine(config, "persona", None)
+
+    assert engine.mode == "auto"
+    assert engine.claude_enabled is False
+    assert engine.first_choice() is engine.fallback

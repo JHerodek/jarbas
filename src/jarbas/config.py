@@ -83,6 +83,8 @@ def default_data_dir() -> Path:
 @dataclass
 class Config:
     engine: Engine = "auto"
+    # Desligado, o roteador nunca chama o Claude (ex.: rede que bloqueia a Anthropic).
+    claude_enabled: bool = True
     allowed_folders: list[str] = field(default_factory=list)
     low_power: bool = False
     start_with_windows: bool = False
@@ -105,6 +107,7 @@ class Config:
     def to_dict(self) -> dict[str, Any]:
         return {
             "engine": self.engine,
+            "claude_enabled": self.claude_enabled,
             "allowed_folders": list(self.allowed_folders),
             "low_power": self.low_power,
             "start_with_windows": self.start_with_windows,
@@ -194,6 +197,9 @@ class Config:
             for key, (label, default) in pomodoro.items()
         }
 
+        claude_enabled = data.get("claude_enabled", True)
+        if not isinstance(claude_enabled, bool):
+            raise ConfigError("claude_enabled deve ser verdadeiro ou falso")
         desktop_control_enabled = data.get("desktop_control_enabled", False)
         if not isinstance(desktop_control_enabled, bool):
             raise ConfigError("desktop_control_enabled deve ser verdadeiro ou falso")
@@ -213,6 +219,7 @@ class Config:
 
         return cls(
             engine=cast(Engine, engine),
+            claude_enabled=claude_enabled,
             allowed_folders=list(folders),
             low_power=low_power,
             start_with_windows=start_with_windows,

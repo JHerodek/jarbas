@@ -291,3 +291,61 @@ def test_falha_do_gemma_no_meio_da_resposta_nao_troca_de_motor() -> None:
     with pytest.raises(EngineUnavailable, match="no meio da resposta"):
         asyncio.run(consume())
     assert events == [TextDelta("começo")]
+
+
+def test_claude_desligado_auto_responde_pelo_gemini_sem_chamar_o_claude() -> None:
+    claude, gemini = _claude(OK), _gemini(OK)
+    router = EngineRouter(claude, gemini, mode="auto", claude_enabled=False, local=_gemma())
+
+    assert _run(router) == OK
+    assert claude.calls == []
+    assert router.last_engine == "gemini"
+    assert router.first_choice() is gemini
+
+
+def test_claude_desligado_auto_cai_no_gemma_sem_chamar_o_claude() -> None:
+    claude, gemma = _claude(OK), _gemma(OK)
+    router = EngineRouter(
+        claude,
+        _gemini(EngineUnavailable("sem chave")),
+        mode="auto",
+        claude_enabled=False,
+        local=gemma,
+    )
+
+    assert _run(router) == OK
+    assert claude.calls == []
+    assert router.last_engine == "gemma"
+
+
+def test_claude_desligado_com_tudo_indisponivel_nao_cita_o_claude() -> None:
+    router = EngineRouter(
+        _claude(OK),
+        _gemini(EngineUnavailable("sem chave")),
+        mode="auto",
+        claude_enabled=False,
+        local=_gemma(EngineUnavailable("Ollama fora do ar")),
+    )
+
+    with pytest.raises(EngineUnavailable) as info:
+        _run(router)
+    assert "claude" not in str(info.value).lower()
+
+
+def test_claude_desligado_no_modo_claude_avisa_sem_chamar() -> None:
+    claude = _claude(OK)
+    router = EngineRouter(claude, _gemini(OK), mode="claude", claude_enabled=False)
+
+    with pytest.raises(EngineUnavailable, match="O Claude está desligado nas Configurações."):
+        _run(router)
+    assert claude.calls == []
+    assert router.first_choice() is None
+
+
+def test_claude_religado_volta_a_ser_o_primeiro() -> None:
+    claude = _claude(OK)
+    router = EngineRouter(claude, _gemini(OK), mode="auto", claude_enabled=False)
+    router.claude_enabled = True
+
+    assert _run(router) == OK
+    assert router.last_engine == "claude"

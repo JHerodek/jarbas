@@ -72,7 +72,8 @@ Rectangle {
             ComboBox {
                 id: modeBox
                 objectName: "modeBox"
-                model: ["auto", "claude", "gemini", "gemma"]
+                // Sem "claude" enquanto ele está desligado nas Configurações.
+                model: chat.engineModes
                 currentIndex: Math.max(0, model.indexOf(chat.engineMode))
                 onActivated: chat.setEngineMode(currentText)
                 displayText: Theme.engineName(currentText)
