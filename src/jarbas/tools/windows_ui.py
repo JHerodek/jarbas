@@ -9,6 +9,7 @@ o nome procurado e para.
 """
 
 import importlib
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -40,6 +41,8 @@ class UiBackend(Protocol):
     def focus_element(self, handle: int) -> None: ...
 
     def invoke_element(self, handle: int) -> None: ...
+
+    def pause(self, seconds: float) -> None: ...
 
 
 def find_window(ui: UiBackend, title: str) -> WindowInfo | None:
@@ -155,3 +158,6 @@ class _LazyPywinauto:
 
     def invoke_element(self, handle: int) -> None:
         self._wrapper(handle).click_input()
+
+    def pause(self, seconds: float) -> None:
+        time.sleep(seconds)
