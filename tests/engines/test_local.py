@@ -332,3 +332,49 @@ def test_probe_qwen3_recebe_no_think_e_pedido_sem_historico() -> None:
     messages = seen[0]["messages"]
     assert [m["role"] for m in messages] == ["system", "user"]
     assert messages[-1]["content"] == f"oi {NO_THINK}"
+
+
+def test_historico_curto_manda_so_as_ultimas_mensagens() -> None:
+    seen: list[dict[str, Any]] = []
+    engine = LocalEngine(
+        "Você é o Jarbas.",
+        ToolRegistry(),
+        model="phi-4-mini",
+        cli=_Cli(),
+        client=_client([_answer({"content": "ok"})], seen),
+        history_messages=12,
+    )
+    messages = [Message("user", f"m{i}") for i in range(19)] + [Message("user", "última")]
+
+    _collect_messages(engine, messages)
+
+    sent = seen[0]["messages"]
+    assert len(sent) == 13  # sistema + 12
+    assert sent[1]["content"] == "m8"
+    assert sent[-1]["content"] == "última"
+
+
+def test_mesmo_assunto_manda_o_mesmo_sistema_e_as_mesmas_ferramentas() -> None:
+    registry = _registry([])
+
+    @registry.register("Abre um site.")
+    def open_website(site: str) -> str:
+        return site
+
+    seen: list[dict[str, Any]] = []
+    engine = _engine(
+        _client([_answer({"content": "a"}), _answer({"content": "b"})], seen),
+        registry=registry,
+    )
+    _collect(engine, "procure reuniao nos arquivos")
+    _collect(engine, "procure contrato nos arquivos")
+
+    assert seen[0]["messages"][0] == seen[1]["messages"][0]
+    assert seen[0]["tools"] == seen[1]["tools"]
+
+
+def _collect_messages(engine: LocalEngine, messages: list[Message]) -> list[EngineEvent]:
+    async def run() -> list[EngineEvent]:
+        return [event async for event in engine.reply(messages, [])]
+
+    return asyncio.run(run())

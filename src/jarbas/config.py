@@ -21,6 +21,9 @@ Engine = Literal["claude", "gemini", "gemma", "auto"]
 ENGINES: tuple[Engine, ...] = ("claude", "gemini", "gemma", "auto")
 # IA local pelo Foundry Local (F9-T13): apelido do modelo no catálogo do Foundry.
 DEFAULT_LOCAL_MODEL = "qwen3-4b"
+# Mensagens recentes da conversa que a IA local recebe (F9-T04): menos que isso perde contexto.
+DEFAULT_LOCAL_HISTORY_MESSAGES = 12
+MIN_LOCAL_HISTORY_MESSAGES = 2
 _LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 # Como a escuta começa: botão/atalho (padrão) ou palavra "Jarbas" (microfone sempre aberto).
@@ -99,6 +102,7 @@ class Config:
     # IA local: apelido do modelo no Foundry Local e endereço do servidor (vazio = descobrir).
     local_model: str = DEFAULT_LOCAL_MODEL
     local_url: str = ""
+    local_history_messages: int = DEFAULT_LOCAL_HISTORY_MESSAGES
     voice_activation: VoiceActivation = "push_to_talk"
     talk_key: str = DEFAULT_TALK_KEY
     tts_voice: str = DEFAULT_TTS_VOICE
@@ -122,6 +126,7 @@ class Config:
             "gemini_model": self.gemini_model,
             "local_model": self.local_model,
             "local_url": self.local_url,
+            "local_history_messages": self.local_history_messages,
             "voice_activation": self.voice_activation,
             "talk_key": self.talk_key,
             "tts_voice": self.tts_voice,
@@ -167,6 +172,14 @@ class Config:
         if not isinstance(local_url, str):
             raise ConfigError("local_url deve ser um texto")
         local_url = validate_local_url(local_url)
+
+        local_history_messages = data.get("local_history_messages", DEFAULT_LOCAL_HISTORY_MESSAGES)
+        if isinstance(local_history_messages, bool) or not isinstance(local_history_messages, int):
+            raise ConfigError("local_history_messages: use um número inteiro.")
+        if local_history_messages < MIN_LOCAL_HISTORY_MESSAGES:
+            raise ConfigError(
+                f"local_history_messages: use pelo menos {MIN_LOCAL_HISTORY_MESSAGES} mensagens."
+            )
 
         voice_activation = data.get("voice_activation", "push_to_talk")
         if voice_activation not in VOICE_ACTIVATIONS:
@@ -244,6 +257,7 @@ class Config:
             gemini_model=gemini_model,
             local_model=local_model.strip(),
             local_url=local_url,
+            local_history_messages=local_history_messages,
             voice_activation=cast(VoiceActivation, voice_activation),
             talk_key=talk_key,
             tts_voice=tts_voice,

@@ -11,11 +11,19 @@ from pytestqt.qtbot import QtBot
 
 from jarbas.engines.base import Done, EngineQuotaExceeded, TextDelta
 from jarbas.engines.fake import FakeEngine
+from jarbas.engines.local import LocalEngine
 from jarbas.engines.router import EngineRouter
-from jarbas.ui.chat import GEMMA_SWITCH_NOTICE, SWITCH_NOTICE, ChatController
+from jarbas.tools.registry import ToolRegistry
+from jarbas.ui.chat import (
+    GEMMA_SWITCH_NOTICE,
+    SWITCH_NOTICE,
+    ChatController,
+    gemma_switch_notice,
+)
 
 QML_MAIN = Path(__file__).resolve().parents[2] / "src" / "jarbas" / "ui" / "qml" / "Main.qml"
 OK = [TextDelta("resposta"), Done()]
+LOCAL_URL = "http://127.0.0.1:56379"
 
 
 @pytest.fixture
@@ -185,3 +193,17 @@ def test_seletor_da_tela_oferece_o_modo_gemma(loop: qasync.QEventLoop, qapp: Any
 
     controller.setEngineMode("gemma")
     assert router.mode == "gemma"
+
+
+def test_indicador_da_ia_local_mostra_o_modelo(qapp: Any) -> None:
+    local = LocalEngine("Você é o Jarbas.", ToolRegistry(), model="qwen3-4b", url=LOCAL_URL)
+    controller = ChatController(local)
+
+    assert controller.engineLabel == "Motor: IA local · qwen3-4b"
+
+
+def test_aviso_de_troca_para_a_ia_local_mostra_o_modelo() -> None:
+    assert gemma_switch_notice("qwen3-4b").startswith(
+        "Claude e Gemini estão indisponíveis: esta resposta veio da IA local · qwen3-4b."
+    )
+    assert gemma_switch_notice() == GEMMA_SWITCH_NOTICE

@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from jarbas.config import DEFAULT_LOCAL_MODEL, validate_local_url
+from jarbas.config import DEFAULT_LOCAL_HISTORY_MESSAGES, DEFAULT_LOCAL_MODEL, validate_local_url
 from jarbas.engines.base import (
     Done,
     EngineEvent,
@@ -124,11 +124,14 @@ class LocalEngine:
         url: str = "",
         cli: CliRunner = run_foundry,
         client: httpx.AsyncClient | None = None,
+        history_messages: int = DEFAULT_LOCAL_HISTORY_MESSAGES,
     ) -> None:
         self.system_prompt = system_prompt
         self.registry = registry
         self.model = model
         self.url = validate_local_url(url)
+        # Só as últimas mensagens da conversa vão ao modelo (F9-T04): contexto curto e rápido.
+        self.history_messages = history_messages
         self._cli = cli
         self._client = client
         self._base_url: str | None = None
@@ -179,9 +182,10 @@ class LocalEngine:
         # `tools` não é usado: o motor recebe o registro do Jarbas na construção.
         if not messages:
             raise ValueError("a conversa precisa de ao menos uma mensagem")
+        recent = list(messages)[-self.history_messages :]
         history: list[dict[str, Any]] = [
             {"role": "system", "content": self.system_prompt},
-            *({"role": m.role, "content": m.content} for m in messages),
+            *({"role": m.role, "content": m.content} for m in recent),
         ]
         # Qwen3: a chave vale por turno, e o resultado de ferramenta abre um turno novo.
         suffix = f" {NO_THINK}" if "qwen3" in self.model.lower() else ""

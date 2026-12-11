@@ -156,6 +156,7 @@ def build_engine(
             registry=registry,
             model=config.local_model,
             url=config.local_url,
+            history_messages=config.local_history_messages,
         ),
     )
 
