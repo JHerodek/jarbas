@@ -14,6 +14,7 @@ dependencies = [
     "onnx>=1.17",
     "piper-tts>=1.9,<2",
     "platformdirs>=4.3",
+    "pyautogui>=0.9.54",
     "pyside6>=6.8",
     "pyttsx3>=2.99",
     "qasync>=0.28.0",
