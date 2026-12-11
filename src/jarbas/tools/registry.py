@@ -172,6 +172,17 @@ class ToolRegistry:
             await self._wait_confirmation(name, shown)
         return await asyncio.to_thread(self._execute, name, entry, args)
 
+    def call_confirmed(self, name: str, args: Mapping[str, Any]) -> Any:
+        """Executa uma ferramenta que pede confirmação, quando o usuário já disse sim por voz.
+
+        Só a voz usa isto: a frase "sim" depois da pergunta falada é a confirmação. Não pergunta
+        de novo na tela. Com conteúdo externo lido nesta rodada, recusa como `acall`.
+        """
+        entry = self._validate(name, args)
+        if self._external_content:
+            raise ToolError(f"{name}: não faço ações enquanto leio conteúdo externo")
+        return self._execute(name, entry, args)
+
     def _validate(self, name: str, args: Mapping[str, Any]) -> _Entry:
         entry = self._entries.get(name)
         if entry is None:
