@@ -30,6 +30,8 @@ _REFUSAL_MARKERS = (
     "não cadastrado",
     "nenhuma pasta permitida",
 )
+# Mensagens do registro quando a tela recusa ou não responde a tempo.
+_CANCEL_MARKERS = ("recusada pelo usuário", "sem confirmação")
 # Caracteres de shell: se aparecem, a frase não é comando.
 SHELL_CHARS = frozenset(";|&`$<>\n\r")
 YES = "sim"
@@ -109,6 +111,29 @@ def _rules() -> list[_Rule]:
             lambda m: {"name": _widget_name(m.group(1))},
         ),
         _Rule(_pattern(r"fech[ae] todos os widgets"), "close_all_widgets", lambda m: {}),
+        # Controle do PC (F8): só entram se as ferramentas estiverem registradas.
+        _Rule(
+            _pattern(r"abra o (.+)"),
+            "open_website",
+            lambda m: {"site": m.group(1).strip()},
+        ),
+        _Rule(_pattern(r"play|pausa|pausar"), "media_play_pause", lambda m: {}),
+        _Rule(_pattern(r"fech[ae] o navegador"), "close_browser", lambda m: {}),
+        _Rule(
+            _pattern(r"encerr[ae] a lig[aã][cç][aã]o"),
+            "teams_hang_up",
+            lambda m: {},
+        ),
+        _Rule(
+            _pattern(r"atende o whatsapp"),
+            "whatsapp_answer",
+            lambda m: {"accept": True},
+        ),
+        _Rule(
+            _pattern(r"recusa o whatsapp"),
+            "whatsapp_answer",
+            lambda m: {"accept": False},
+        ),
         _Rule(_pattern(r"abre o (.+)"), "open_app", lambda m: {"name": m.group(1).strip()}),
         _Rule(
             _pattern(r"lista a pasta (.+)"),
@@ -226,11 +251,16 @@ class VoiceRouter:
         try:
             if tool in UI_TOOLS:
                 result = self._registry.call(tool, args)
+            elif self._registry.requires_confirmation(tool):
+                # A tela confirma pelo registro; a confirmação falada não se soma a ela.
+                result = await self._registry.acall(tool, args)
             else:
                 result = await asyncio.to_thread(self._registry.call, tool, args)
         except ToolError as exc:
             if any(marker in str(exc) for marker in _REFUSAL_MARKERS):
                 return Reply(spoken=REFUSAL)
+            if any(marker in str(exc) for marker in _CANCEL_MARKERS):
+                return Reply(spoken="Cancelado.")
             return Reply(spoken=FAILED)
         return _reply_for(tool, result)
 

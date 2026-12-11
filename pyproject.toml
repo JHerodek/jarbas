@@ -17,6 +17,7 @@ dependencies = [
     "pyautogui>=0.9.54",
     "pyside6>=6.8",
     "pyttsx3>=2.99",
+    "pywin32>=306 ; sys_platform == 'win32'",
     "pywinauto>=0.6.9",
     "qasync>=0.28.0",
     "sounddevice>=0.5.6",

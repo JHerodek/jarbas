@@ -386,23 +386,23 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - Arquivos: `src/jarbas/tools/windows_ui.py`, `src/jarbas/tools/office_online.py`, `pyproject.toml` (`pywinauto`), `tests/tools/fakes_ui.py`, `tests/tools/test_windows_ui.py`, `tests/tools/test_office_online.py`.
   - Fazer: camada fina sobre UI Automation (achar janela pelo título, focar, achar elemento por nome/papel, ler texto, digitar numa busca e listar resultados), com árvore simulada para os testes; `click_element`; `office_online_find`.
   - Aceite: AC005 (`click_element`), AC011.
-- [ ] **F8-T06** — Outlook: contatos e envio de e-mail · P0 · [PREENCHER] · deps: F8-T02, F3-T02
+- [x] **F8-T06** — Outlook: contatos e envio de e-mail · P0 · [PREENCHER] · deps: F8-T02, F3-T02
   - Arquivos: `src/jarbas/tools/outlook.py`, `pyproject.toml` (`pywin32`), `tests/tools/test_contacts.py`, `tests/tools/test_outlook.py`.
   - Fazer: busca de contato por nome e apelido sem acento nem maiúscula, com escolha na tela quando houver vários; `send_email` com anexo de pasta permitida; mensagem clara sem Outlook clássico.
   - Aceite: AC007 (parte do Outlook), AC008.
-- [ ] **F8-T07** — Teams: ligar e encerrar · P1 · [PREENCHER] · deps: F8-T05
+- [x] **F8-T07** — Teams: ligar e encerrar · P1 · [PREENCHER] · deps: F8-T05
   - Arquivos: `src/jarbas/tools/teams.py`, `tests/tools/test_teams.py`, `tests/tools/test_contacts.py`.
   - Fazer: procurar a pessoa na busca do Teams, escolha na tela quando houver várias, abrir o chat e iniciar ligação de áudio ou vídeo; `teams_hang_up` pelo atalho de encerrar.
   - Aceite: AC007 (parte do Teams), AC009.
-- [ ] **F8-T08** — WhatsApp Desktop: mensagem e chamada · P1 · [PREENCHER] · deps: F8-T05
+- [x] **F8-T08** — WhatsApp Desktop: mensagem e chamada · P1 · [PREENCHER] · deps: F8-T05
   - Arquivos: `src/jarbas/tools/whatsapp.py`, `tests/tools/test_whatsapp.py`, `tests/tools/test_contacts.py`.
   - Fazer: procurar o contato na busca do WhatsApp, abrir a conversa, parar se houver rascunho, digitar e só apertar Enter após a confirmação; `whatsapp_answer` atende ou recusa.
   - Aceite: AC007 (parte do WhatsApp), AC010.
-- [ ] **F8-T09** — Resumos de e-mail e Teams · P1 · [PREENCHER] · deps: F8-T06, F8-T07, F3-T06
+- [x] **F8-T09** — Resumos de e-mail e Teams · P1 · [PREENCHER] · deps: F8-T06, F8-T07, F3-T06
   - Arquivos: `src/jarbas/tools/summaries.py`, `src/jarbas/tools/teams.py`, `src/jarbas/tools/outlook.py`, `tests/tools/test_summaries.py`, `tests/tools/test_teams_read.py`.
   - Fazer: ler desde o último resumo de cada fonte (`summary_last_email_at`, `summary_last_teams_at` na tabela `settings`; primeiro resumo: 24 h; teto 50); Teams abre cada chat não lido e volta à tela anterior; conteúdo marcado como dado externo, sem endereço nem anexo; recusa com o Gemini; a marca só avança depois do resumo entregue; rodada de resumo sem ferramentas de envio, ligação, digitação ou clique.
   - Aceite: AC016, AC017, AC018.
-- [ ] **F8-T10** — Ligar no app, voz e privacidade · P0 · [PREENCHER] · deps: F8-T03, F8-T06, F8-T07, F8-T08, F8-T09, F4-T05
+- [x] **F8-T10** — Ligar no app, voz e privacidade · P0 · [PREENCHER] · deps: F8-T03, F8-T06, F8-T07, F8-T08, F8-T09, F4-T05
   - Arquivos: `src/jarbas/app.py`, `src/jarbas/voice/commands.py`, `tests/test_app_wiring.py`, `tests/voice/test_commands.py`, `tests/tools/test_desktop_privacy.py`.
   - Fazer: registrar as ferramentas da F8 quando `desktop_control_enabled`; comandos de voz sem motor ("abra o <apelido>", "play", "pausa", "feche o navegador", "encerra a ligação", "atende/recusa o WhatsApp"); conferir que nada devolvido ao motor tem e-mail, telefone ou caminho absoluto, e que o log não guarda corpo de mensagem nem contato.
   - Aceite: AC012, AC013, AC014, AC019.

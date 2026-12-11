@@ -9,6 +9,7 @@ o nome procurado e para.
 """
 
 import importlib
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -40,6 +41,8 @@ class UiBackend(Protocol):
     def focus_element(self, handle: int) -> None: ...
 
     def invoke_element(self, handle: int) -> None: ...
+
+    def pause(self, seconds: float) -> None: ...
 
 
 def find_window(ui: UiBackend, title: str) -> WindowInfo | None:
@@ -82,7 +85,7 @@ def require_one_element(elements: list[UiElement], name: str) -> UiElement:
 
 def build_windows_ui_tools(registry: ToolRegistry, ui: UiBackend | None = None) -> ToolRegistry:
     """Registra `click_element` (pede confirmação na tela)."""
-    backend: UiBackend = ui if ui is not None else _LazyPywinauto()
+    backend: UiBackend = ui if ui is not None else PywinautoBackend()
 
     def click_element(window: str, name: str) -> str:
         """Clica num botão ou campo achado pelo nome numa janela aberta, pelo título."""
@@ -100,7 +103,7 @@ def build_windows_ui_tools(registry: ToolRegistry, ui: UiBackend | None = None) 
     return registry
 
 
-class _LazyPywinauto:
+class PywinautoBackend:
     """Acessibilidade do Windows pelo pywinauto, carregado na primeira ação.
 
     Não testado neste sistema: a checagem é a F8-T11 no Windows real.
@@ -155,3 +158,6 @@ class _LazyPywinauto:
 
     def invoke_element(self, handle: int) -> None:
         self._wrapper(handle).click_input()
+
+    def pause(self, seconds: float) -> None:
+        time.sleep(seconds)
