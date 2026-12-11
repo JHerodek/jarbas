@@ -19,7 +19,7 @@ O Jarbas executa ações no computador do usuário a partir de texto e voz, com 
 | Outro processo ou site falando com servidor local do Jarbas | Servidor MCP do Jarbas roda dentro do processo, sem porta de rede aberta |
 | Vazamento de dados ao motor reserva | No plano gratuito do Gemini o Google pode usar os dados para melhorar produtos (confira os termos atuais); a interface mostra qual motor está ativo |
 | Dados do mapeamento de ações (janelas, arquivos, navegador) | Coleta só com observação ligada pelo usuário e indicador visível; eventos brutos ficam no SQLite local; ao motor só vai resumo agregado, sem títulos de janela, caminhos completos nem URLs completas |
-| Motor local (Gemma pelo Ollama) | O Jarbas só fala com o Ollama em `localhost`; endereço remoto é rejeitado na configuração |
+| Motor local (Foundry Local) | O Jarbas só fala com o servidor em `localhost`; endereço remoto é rejeitado na configuração e na descoberta pelo `foundry status`; o CLI só roda com argumentos fixos |
 | Custo de tokens | Script antes de LLM, cache de respostas repetidas e troca para o motor reserva ao atingir o limite |
 
 ## Dados locais

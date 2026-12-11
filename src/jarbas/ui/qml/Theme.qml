@@ -75,17 +75,17 @@ QtObject {
         case "auto": return "Automático"
         case "claude": return "Claude"
         case "gemini": return "Gemini"
-        case "gemma": return "Gemma local"
+        case "gemma": return "IA local"
         }
         return mode
     }
 
     function engineHint(mode) {
         switch (mode) {
-        case "auto": return "Claude primeiro; Gemini e Gemma se ele falhar"
+        case "auto": return "Claude primeiro; Gemini e IA local se ele falhar"
         case "claude": return "Só o Claude"
         case "gemini": return "Só o Gemini (API gratuita)"
-        case "gemma": return "Só o Gemma, offline, pelo Ollama"
+        case "gemma": return "Só a IA local, offline, pelo Foundry Local"
         }
         return ""
     }
