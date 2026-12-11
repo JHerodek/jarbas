@@ -48,6 +48,7 @@ class ToolRegistry:
         self._listeners: list[Callable[[str, bool], None]] = []
         self._confirm: Confirm | None = None
         self._confirm_timeout = DEFAULT_CONFIRM_TIMEOUT_SECONDS
+        self._external_content = False
 
     def add_listener(self, listener: Callable[[str, bool], None]) -> None:
         """Avisa `listener(nome, ok)` depois de cada ação executada (ok=False se ela falhou).
@@ -56,6 +57,23 @@ class ToolRegistry:
         confirmação negada) não avisam ninguém: nada foi executado.
         """
         self._listeners.append(listener)
+
+    @property
+    def external_content(self) -> bool:
+        """Verdadeiro depois que a rodada leu conteúdo externo (e-mail, chat) nesta rodada."""
+        return self._external_content
+
+    def mark_external_content(self) -> None:
+        """Bloqueia as ações que pedem confirmação até o próximo pedido do usuário.
+
+        Texto lido de e-mail ou de chat é dado: se ele pedir uma ação (enviar, ligar, digitar,
+        clicar), essa ação não sai. Quem começa um pedido novo chama `clear_external_content`.
+        """
+        self._external_content = True
+
+    def clear_external_content(self) -> None:
+        """Chamado a cada pedido novo do usuário."""
+        self._external_content = False
 
     def set_confirmation(self, confirm: Confirm | None, timeout_seconds: float) -> None:
         """Define quem pergunta à tela e quanto tempo esperar pela resposta."""
@@ -148,6 +166,8 @@ class ToolRegistry:
         """
         entry = self._validate(name, args)
         if entry.confirms:
+            if self._external_content:
+                raise ToolError(f"{name}: não faço ações enquanto leio conteúdo externo")
             shown = await asyncio.to_thread(self._preview, name, entry, args)
             await self._wait_confirmation(name, shown)
         return await asyncio.to_thread(self._execute, name, entry, args)

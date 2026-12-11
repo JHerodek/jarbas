@@ -398,7 +398,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - Arquivos: `src/jarbas/tools/whatsapp.py`, `tests/tools/test_whatsapp.py`, `tests/tools/test_contacts.py`.
   - Fazer: procurar o contato na busca do WhatsApp, abrir a conversa, parar se houver rascunho, digitar e só apertar Enter após a confirmação; `whatsapp_answer` atende ou recusa.
   - Aceite: AC007 (parte do WhatsApp), AC010.
-- [ ] **F8-T09** — Resumos de e-mail e Teams · P1 · [PREENCHER] · deps: F8-T06, F8-T07, F3-T06
+- [x] **F8-T09** — Resumos de e-mail e Teams · P1 · [PREENCHER] · deps: F8-T06, F8-T07, F3-T06
   - Arquivos: `src/jarbas/tools/summaries.py`, `src/jarbas/tools/teams.py`, `src/jarbas/tools/outlook.py`, `tests/tools/test_summaries.py`, `tests/tools/test_teams_read.py`.
   - Fazer: ler desde o último resumo de cada fonte (`summary_last_email_at`, `summary_last_teams_at` na tabela `settings`; primeiro resumo: 24 h; teto 50); Teams abre cada chat não lido e volta à tela anterior; conteúdo marcado como dado externo, sem endereço nem anexo; recusa com o Gemini; a marca só avança depois do resumo entregue; rodada de resumo sem ferramentas de envio, ligação, digitação ou clique.
   - Aceite: AC016, AC017, AC018.

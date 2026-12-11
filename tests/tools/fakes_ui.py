@@ -15,6 +15,7 @@ class FakeUi:
         self.focused: list[str] = []
         self.invoked: list[str] = []
         self.typed: list[tuple[str, str]] = []
+        self.selected_name: str | None = None
 
     def windows(self) -> list[WindowInfo]:
         return [WindowInfo(title=title) for title in self.tree]
@@ -33,6 +34,12 @@ class FakeUi:
 
     def read_text(self, element: UiElement) -> str:
         return self.texts.get(element.name, "")
+
+    def selected(self, window: WindowInfo) -> UiElement | None:
+        for element in self.tree.get(window.title, []):
+            if element.name == self.selected_name:
+                return element
+        return None
 
 
 class FakeKeys:
