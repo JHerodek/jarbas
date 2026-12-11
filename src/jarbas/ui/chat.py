@@ -292,7 +292,9 @@ class ChatController(QObject):
 
             routed = await voice.router.route(text)
             if isinstance(routed, ToEngine):
-                await self.submit(routed.text)
+                # Observação e motor, sem passar de novo pela tabela (F9-T03).
+                if not await self._answer_by_observe(routed.text):
+                    await self._ask_engine(routed.text)
                 await self._speak(str(self._messages[-1]["content"]))
                 return
 
@@ -330,8 +332,8 @@ class ChatController(QObject):
             self._voice_active = False
             self._set_face_state("idle")
 
-    async def _deliver_reply(self, reply: Reply, user_text: str) -> None:
-        """Mostra no chat e fala a resposta da tabela de comandos (sem motor)."""
+    async def _deliver_reply(self, reply: Reply, user_text: str, *, speak: bool = True) -> None:
+        """Mostra no chat e, se `speak`, fala a resposta da tabela de comandos (sem motor)."""
         if not reply.spoken and not reply.shown:
             return  # ex.: "sim" sem nenhuma ação pendente
         if user_text:
@@ -340,7 +342,8 @@ class ChatController(QObject):
         shown = reply.shown or reply.spoken
         self._append("assistant", shown)
         self._save("assistant", shown)
-        await self._speak(reply.spoken)
+        if speak:
+            await self._speak(reply.spoken)
 
     def _refresh_voice_prompt(self) -> None:
         prompt = self._voice.router.pending_prompt if self._voice is not None else ""
@@ -450,19 +453,37 @@ class ChatController(QObject):
             return
         self._begin_request()
 
-        if self._observe is not None:
-            self._set_busy(True)
-            try:
-                answer = await self._observe(text)
-            finally:
-                self._set_busy(False)
-            if answer is not None:
-                self._append("user", text)
-                self._save("user", text)
-                self._append("assistant", answer)
-                self._save("assistant", answer)
+        if await self._answer_by_observe(text):
+            return
+        if self._voice is not None:
+            # Comandos fixos também no texto digitado (F9-T03): a mesma tabela da voz.
+            routed = await self._voice.router.route(text)
+            if not isinstance(routed, ToEngine):
+                await self._deliver_reply(routed, user_text=text, speak=False)
+                self._refresh_voice_prompt()
                 return
+            text = routed.text
+        await self._ask_engine(text)
 
+    async def _answer_by_observe(self, text: str) -> bool:
+        """Resposta do mapeamento de ações, se ele tiver uma; True quando respondeu."""
+        if self._observe is None:
+            return False
+        self._set_busy(True)
+        try:
+            answer = await self._observe(text)
+        finally:
+            self._set_busy(False)
+        if answer is None:
+            return False
+        self._append("user", text)
+        self._save("user", text)
+        self._append("assistant", answer)
+        self._save("assistant", answer)
+        return True
+
+    async def _ask_engine(self, text: str) -> None:
+        """Manda o pedido ao motor ativo e mostra a resposta em streaming."""
         history = [Message(role=m["role"], content=m["content"]) for m in self._messages]
         history.append(Message(role="user", content=text))
         self._append("user", text)

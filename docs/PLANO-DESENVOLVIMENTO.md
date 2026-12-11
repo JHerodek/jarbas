@@ -443,7 +443,7 @@ Spec: `specs/features/offline-mode/spec.md` e `specs/features/foundry-local/spec
     4. O script é rodado à mão no Windows e nunca pelo pytest. Ele recusa `--url` que não seja `localhost` ou `127.0.0.1`, com `validate_local_url` de `config.py`.
   - Testes: em `tests/engines/test_local.py`, `probe` devolve ferramenta, argumentos e tokens com o cliente simulado e não chama o registro (use uma ferramenta que levanta erro se for chamada). Em `tests/scripts/test_bench_local.py`, importe as funções do script (deixe a lógica em funções puras: `load_prompts`, `score`, `format_table`) e confira a pontuação e a tabela com resultados falsos, sem servidor.
   - Aceite: AC009 da spec `offline-mode`; `uv run python scripts/bench_local.py --help` funciona.
-- [ ] **F9-T03** — Comandos fixos também no texto digitado · P0 · M · deps: F9-T01
+- [x] **F9-T03** — Comandos fixos também no texto digitado · P0 · M · deps: F9-T01
   - Arquivos: `src/jarbas/ui/chat.py`, `tests/ui/test_text_commands.py`.
   - Contexto: a tabela de comandos de voz é `VoiceRouter` (`src/jarbas/voice/commands.py`). O `ChatController` já recebe um em `self._voice.router` (`VoiceServices`, montado sempre em `app.py`). Hoje só a voz passa por ele (`_handle_voice`, linha com `voice.router.route(text)`).
   - Fazer:
