@@ -103,14 +103,8 @@ class GeminiEngine:
 
             if response.candidates and response.candidates[0].content is not None:
                 contents.append(response.candidates[0].content)
-            contents.append(
-                types.Content(
-                    role="user",
-                    parts=[
-                        self._run_call(call.name or "", dict(call.args or {})) for call in calls
-                    ],
-                )
-            )
+            parts = [await self._run_call(call.name or "", dict(call.args or {})) for call in calls]
+            contents.append(types.Content(role="user", parts=parts))
 
         raise EngineUnavailable("o Gemini passou do limite de chamadas de ferramenta")
 
@@ -134,10 +128,10 @@ class GeminiEngine:
             # roteador não tentaria o Gemma.
             raise EngineUnavailable("Gemini fora do alcance: confira a conexão") from exc
 
-    def _run_call(self, name: str, args: dict[str, Any]) -> types.Part:
+    async def _run_call(self, name: str, args: dict[str, Any]) -> types.Part:
         """Executa uma chamada de ferramenta pelo registro e devolve o resultado ao modelo."""
         try:
-            payload: dict[str, Any] = {"result": str(self.registry.call(name, args))}
+            payload: dict[str, Any] = {"result": str(await self.registry.acall(name, args))}
         except ToolError as exc:
             payload = {"error": str(exc)}
         return types.Part.from_function_response(name=name, response=payload)

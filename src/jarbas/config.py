@@ -40,6 +40,8 @@ DEFAULT_POMODORO_FOCUS_MINUTES = 25
 DEFAULT_POMODORO_SHORT_BREAK_MINUTES = 5
 DEFAULT_POMODORO_LONG_BREAK_MINUTES = 15
 DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK = 4
+# Controle do PC (F8): desligado por padrão; sem ele nenhuma ferramenta da F8 é registrada.
+DEFAULT_CONFIRM_TIMEOUT_SECONDS = 30
 
 
 class ConfigError(ValueError):
@@ -88,6 +90,8 @@ class Config:
     pomodoro_short_break_minutes: int = DEFAULT_POMODORO_SHORT_BREAK_MINUTES
     pomodoro_long_break_minutes: int = DEFAULT_POMODORO_LONG_BREAK_MINUTES
     pomodoro_focus_before_long_break: int = DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK
+    desktop_control_enabled: bool = False
+    confirm_timeout_seconds: int = DEFAULT_CONFIRM_TIMEOUT_SECONDS
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -105,6 +109,8 @@ class Config:
             "pomodoro_short_break_minutes": self.pomodoro_short_break_minutes,
             "pomodoro_long_break_minutes": self.pomodoro_long_break_minutes,
             "pomodoro_focus_before_long_break": self.pomodoro_focus_before_long_break,
+            "desktop_control_enabled": self.desktop_control_enabled,
+            "confirm_timeout_seconds": self.confirm_timeout_seconds,
         }
 
     @classmethod
@@ -178,6 +184,14 @@ class Config:
             for key, (label, default) in pomodoro.items()
         }
 
+        desktop_control_enabled = data.get("desktop_control_enabled", False)
+        if not isinstance(desktop_control_enabled, bool):
+            raise ConfigError("desktop_control_enabled deve ser verdadeiro ou falso")
+        confirm_timeout_seconds = check_positive_int(
+            "Tempo para confirmar (segundos)",
+            data.get("confirm_timeout_seconds", DEFAULT_CONFIRM_TIMEOUT_SECONDS),
+        )
+
         return cls(
             engine=cast(Engine, engine),
             allowed_folders=list(folders),
@@ -189,6 +203,8 @@ class Config:
             voice_activation=cast(VoiceActivation, voice_activation),
             talk_key=talk_key,
             tts_voice=tts_voice,
+            desktop_control_enabled=desktop_control_enabled,
+            confirm_timeout_seconds=confirm_timeout_seconds,
             **values,
         )
 

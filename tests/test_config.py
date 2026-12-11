@@ -174,3 +174,28 @@ def test_tempo_do_pomodoro_invalido_e_recusado(tmp_path: Path, valor: str) -> No
 
     with pytest.raises(ConfigError, match="pomodoro_focus_minutes|Foco"):
         ConfigStore(tmp_path).load()
+
+
+def test_controle_do_pc_comeca_desligado_e_com_30_segundos(tmp_path: Path) -> None:
+    config = ConfigStore(tmp_path).load()
+
+    assert config.desktop_control_enabled is False
+    assert config.confirm_timeout_seconds == 30
+
+
+def test_controle_do_pc_aceita_valores_do_usuario(tmp_path: Path) -> None:
+    (tmp_path / "config.toml").write_text(
+        "desktop_control_enabled = true\nconfirm_timeout_seconds = 45\n", encoding="utf-8"
+    )
+
+    config = ConfigStore(tmp_path).load()
+
+    assert config.desktop_control_enabled is True
+    assert config.confirm_timeout_seconds == 45
+
+
+def test_tempo_de_confirmacao_invalido_e_recusado(tmp_path: Path) -> None:
+    (tmp_path / "config.toml").write_text("confirm_timeout_seconds = 0\n", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="maior que zero"):
+        ConfigStore(tmp_path).load()

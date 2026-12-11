@@ -85,7 +85,7 @@ class GemmaEngine:
                 history.append(
                     ollama.Message(
                         role="tool",
-                        content=self._run_call(
+                        content=await self._run_call(
                             call.function.name or "", dict(call.function.arguments or {})
                         ),
                         tool_name=call.function.name,
@@ -134,10 +134,10 @@ class GemmaEngine:
             for spec in self.registry.specs()
         ]
 
-    def _run_call(self, name: str, args: dict[str, Any]) -> str:
+    async def _run_call(self, name: str, args: dict[str, Any]) -> str:
         """Executa uma chamada pelo registro e devolve o texto do resultado ao modelo."""
         try:
-            return str(self.registry.call(name, args))
+            return str(await self.registry.acall(name, args))
         except ToolError as exc:
             return f"erro: {exc}"
 
