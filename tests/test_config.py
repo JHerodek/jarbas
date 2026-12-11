@@ -235,3 +235,16 @@ def test_claude_enabled_invalido_e_recusado(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigError, match="claude_enabled"):
         ConfigStore(tmp_path).load()
+
+
+def test_terminal_vem_desligado_e_valida_campos() -> None:
+    config = Config.from_dict({})
+    assert config.shell_enabled is False
+    assert config.shell_timeout_seconds == 60
+    loaded = Config.from_dict({"shell_enabled": True, "shell_timeout_seconds": 30})
+    assert loaded.to_dict()["shell_enabled"] is True
+    assert loaded.shell_timeout_seconds == 30
+    with pytest.raises(ConfigError):
+        Config.from_dict({"shell_enabled": "sim"})
+    with pytest.raises(ConfigError):
+        Config.from_dict({"shell_timeout_seconds": 0})

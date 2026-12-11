@@ -269,6 +269,11 @@ class ChatController(QObject):
         if isinstance(audio, bytes) and audio and self._voice is not None:
             self.last_voice_task = asyncio.ensure_future(self.voice_turn(audio))
 
+    @property
+    def voice_active(self) -> bool:
+        """True enquanto um pedido de voz está em andamento (o registro bloqueia o terminal)."""
+        return self._voice_active
+
     async def voice_turn(self, audio: bytes) -> None:
         """Áudio → texto → tabela de comandos ou motor → fala. Uma conversa por vez."""
         voice = self._voice

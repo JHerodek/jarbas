@@ -464,8 +464,8 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
   - Arquivos: `src/jarbas/tools/summaries.py`, `tests/tools/test_summaries.py`, `tests/tools/test_teams_read.py`, `specs/constitution.md`, `specs/features/desktop-control/spec.md`, `specs/features/offline-mode/spec.md`.
   - Fazer: o Gemini fica na ordem automática; os resumos de e-mail e Teams valem para os três motores (sem motor identificado, nada é lido); exceção à regra 5 da constituição retirada.
   - Aceite: AC001 da spec `offline-mode` e AC017 revisto da spec `desktop-control`.
-- [ ] **F9-T12** — Ferramentas equivalentes às nativas do Claude Code, com terminal · P0 · [PREENCHER] · deps: F9-T11 (pedido do usuário)
-  - Arquivos: `specs/features/native-tools/spec.md`, `src/jarbas/tools/dev.py`, `src/jarbas/tools/registry.py`, `src/jarbas/config.py`, `src/jarbas/app.py`, `src/jarbas/ui/chat.py`, `tests/tools/test_dev_tools.py`, `tests/tools/test_registry.py`, `tests/test_config.py`, `.claude/rules/security.md`, `specs/constitution.md`, `CLAUDE.md`.
+- [x] **F9-T12** — Ferramentas equivalentes às nativas do Claude Code, com terminal · P0 · M · deps: F9-T11 (pedido do usuário)
+  - Arquivos: `specs/features/native-tools/spec.md`, `src/jarbas/tools/dev.py`, `src/jarbas/tools/registry.py`, `src/jarbas/config.py`, `src/jarbas/app.py`, `src/jarbas/ui/chat.py`, `tests/tools/test_dev_tools.py`, `tests/test_app_wiring.py`, `tests/test_config.py`, `.claude/rules/security.md`, `specs/constitution.md`, `CLAUDE.md`.
   - Fazer: `find_files` (Glob), `search_text` (Grep), `edit_file` (Edit, com confirmação) e `run_powershell` (Bash, com confirmação, bloqueado em pedidos por voz, só com `shell_enabled`) no registro único, para os três motores.
   - Aceite: AC da spec `native-tools`.
 

@@ -42,6 +42,7 @@ DEFAULT_POMODORO_LONG_BREAK_MINUTES = 15
 DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK = 4
 # Controle do PC (F8): desligado por padrão; sem ele nenhuma ferramenta da F8 é registrada.
 DEFAULT_CONFIRM_TIMEOUT_SECONDS = 30
+DEFAULT_SHELL_TIMEOUT_SECONDS = 60
 # Apelidos de sites (F8-T03): "abra o <apelido>" abre o endereço. Só http e https.
 DEFAULT_SITE_ALIASES: dict[str, str] = {
     "youtube": "https://www.youtube.com",
@@ -101,6 +102,8 @@ class Config:
     pomodoro_long_break_minutes: int = DEFAULT_POMODORO_LONG_BREAK_MINUTES
     pomodoro_focus_before_long_break: int = DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK
     desktop_control_enabled: bool = False
+    shell_enabled: bool = False
+    shell_timeout_seconds: int = DEFAULT_SHELL_TIMEOUT_SECONDS
     confirm_timeout_seconds: int = DEFAULT_CONFIRM_TIMEOUT_SECONDS
     site_aliases: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_SITE_ALIASES))
 
@@ -122,6 +125,8 @@ class Config:
             "pomodoro_long_break_minutes": self.pomodoro_long_break_minutes,
             "pomodoro_focus_before_long_break": self.pomodoro_focus_before_long_break,
             "desktop_control_enabled": self.desktop_control_enabled,
+            "shell_enabled": self.shell_enabled,
+            "shell_timeout_seconds": self.shell_timeout_seconds,
             "confirm_timeout_seconds": self.confirm_timeout_seconds,
             "site_aliases": dict(self.site_aliases),
         }
@@ -203,6 +208,13 @@ class Config:
         desktop_control_enabled = data.get("desktop_control_enabled", False)
         if not isinstance(desktop_control_enabled, bool):
             raise ConfigError("desktop_control_enabled deve ser verdadeiro ou falso")
+        shell_enabled = data.get("shell_enabled", False)
+        if not isinstance(shell_enabled, bool):
+            raise ConfigError("shell_enabled deve ser verdadeiro ou falso")
+        shell_timeout_seconds = check_positive_int(
+            "Tempo limite do terminal (segundos)",
+            data.get("shell_timeout_seconds", DEFAULT_SHELL_TIMEOUT_SECONDS),
+        )
         confirm_timeout_seconds = check_positive_int(
             "Tempo para confirmar (segundos)",
             data.get("confirm_timeout_seconds", DEFAULT_CONFIRM_TIMEOUT_SECONDS),
@@ -230,6 +242,8 @@ class Config:
             talk_key=talk_key,
             tts_voice=tts_voice,
             desktop_control_enabled=desktop_control_enabled,
+            shell_enabled=shell_enabled,
+            shell_timeout_seconds=shell_timeout_seconds,
             confirm_timeout_seconds=confirm_timeout_seconds,
             site_aliases=dict(site_aliases),
             **values,
