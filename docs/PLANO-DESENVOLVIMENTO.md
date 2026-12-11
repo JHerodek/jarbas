@@ -373,7 +373,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/ui/chat.py`, `src/jarbas/app.py`, `src/jarbas/config.py`, `tests/tools/test_registry_confirm.py`.
   - Fazer: marcar ferramenta como "confirma" no registro; a chamada espera `confirm` (o mesmo diálogo que hoje serve as nativas do Claude) com tempo limite `confirm_timeout_seconds` (padrão 30); vale para Claude, Gemini, Gemma e o motor falso. Config `desktop_control_enabled` (padrão `false`): desligada, nenhuma ferramenta da F8 é registrada.
   - Aceite: AC001.
-- [ ] **F8-T03** — Abrir pastas, documentos e sites; controlar o navegador · P0 · [PREENCHER] · deps: F8-T02, F3-T02
+- [x] **F8-T03** — Abrir pastas, documentos e sites; controlar o navegador · P0 · [PREENCHER] · deps: F8-T02, F3-T02
   - Arquivos: `src/jarbas/tools/desktop_open.py`, `src/jarbas/tools/browser.py`, `src/jarbas/config.py` (`site_aliases`), `tests/tools/test_desktop_open.py`, `tests/tools/test_browser.py`.
   - Fazer: `open_path` e `find_documents` com `scoped_path` e lista de extensões permitidas (executáveis e scripts recusados); `open_website` com apelidos, só `http`/`https`; `media_play_pause` pela tecla de mídia; `close_browser` com fechamento normal das janelas do navegador padrão, nunca matando o processo. Abridor, teclas e janelas atrás de backends simulados nos testes.
   - Aceite: AC002, AC003, AC015.

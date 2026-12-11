@@ -42,6 +42,14 @@ DEFAULT_POMODORO_LONG_BREAK_MINUTES = 15
 DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK = 4
 # Controle do PC (F8): desligado por padrão; sem ele nenhuma ferramenta da F8 é registrada.
 DEFAULT_CONFIRM_TIMEOUT_SECONDS = 30
+# Apelidos de sites (F8-T03): "abra o <apelido>" abre o endereço. Só http e https.
+DEFAULT_SITE_ALIASES: dict[str, str] = {
+    "youtube": "https://www.youtube.com",
+    "google": "https://www.google.com",
+    "gmail": "https://mail.google.com",
+    "outlook web": "https://outlook.office.com/mail",
+    "teams web": "https://teams.microsoft.com",
+}
 
 
 class ConfigError(ValueError):
@@ -92,6 +100,7 @@ class Config:
     pomodoro_focus_before_long_break: int = DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK
     desktop_control_enabled: bool = False
     confirm_timeout_seconds: int = DEFAULT_CONFIRM_TIMEOUT_SECONDS
+    site_aliases: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_SITE_ALIASES))
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -111,6 +120,7 @@ class Config:
             "pomodoro_focus_before_long_break": self.pomodoro_focus_before_long_break,
             "desktop_control_enabled": self.desktop_control_enabled,
             "confirm_timeout_seconds": self.confirm_timeout_seconds,
+            "site_aliases": dict(self.site_aliases),
         }
 
     @classmethod
@@ -192,6 +202,15 @@ class Config:
             data.get("confirm_timeout_seconds", DEFAULT_CONFIRM_TIMEOUT_SECONDS),
         )
 
+        site_aliases = data.get("site_aliases", DEFAULT_SITE_ALIASES)
+        if not isinstance(site_aliases, dict) or not all(
+            isinstance(alias, str) and isinstance(url, str) for alias, url in site_aliases.items()
+        ):
+            raise ConfigError("site_aliases deve ser uma tabela de apelido para endereço")
+        for alias, url in site_aliases.items():
+            if not url.lower().startswith(("http://", "https://")) or not urlsplit(url).hostname:
+                raise ConfigError(f"site_aliases: o endereço de {alias!r} deve ser http ou https")
+
         return cls(
             engine=cast(Engine, engine),
             allowed_folders=list(folders),
@@ -205,6 +224,7 @@ class Config:
             tts_voice=tts_voice,
             desktop_control_enabled=desktop_control_enabled,
             confirm_timeout_seconds=confirm_timeout_seconds,
+            site_aliases=dict(site_aliases),
             **values,
         )
 
