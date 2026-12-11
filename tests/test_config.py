@@ -199,3 +199,21 @@ def test_tempo_de_confirmacao_invalido_e_recusado(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigError, match="maior que zero"):
         ConfigStore(tmp_path).load()
+
+
+def test_site_aliases_padrao_e_lidos_do_arquivo(tmp_path: Path) -> None:
+    store = ConfigStore(tmp_path)
+    assert store.load().site_aliases["youtube"] == "https://www.youtube.com"
+
+    store.path.write_text(
+        '[site_aliases]\n"meu banco" = "https://banco.exemplo.com.br"\n', encoding="utf-8"
+    )
+    assert store.load().site_aliases == {"meu banco": "https://banco.exemplo.com.br"}
+
+
+def test_site_alias_com_esquema_perigoso_e_rejeitado(tmp_path: Path) -> None:
+    store = ConfigStore(tmp_path)
+    store.path.write_text('[site_aliases]\nx = "file:///etc/passwd"\n', encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="http ou https"):
+        store.load()
