@@ -271,3 +271,15 @@ def test_resposta_vazia_vira_aviso() -> None:
     with pytest.raises(EngineUnavailable, match="resposta vazia"):
         _collect(_engine(client))
     assert "vazia" in EMPTY_ANSWER
+
+
+def test_ia_local_recebe_so_as_ferramentas_do_assunto() -> None:
+    registry = _registry([])
+
+    @registry.register("Abre um site.")
+    def open_website(site: str) -> str:
+        return site
+
+    seen: list[dict[str, Any]] = []
+    _collect(_engine(_client([_answer({"content": "ok"})], seen), registry=registry))
+    assert [t["function"]["name"] for t in seen[0]["tools"]] == ["search_text"]

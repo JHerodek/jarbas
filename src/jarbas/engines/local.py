@@ -28,6 +28,7 @@ from jarbas.engines.base import (
     ToolSpec,
 )
 from jarbas.tools.registry import ToolError, ToolRegistry
+from jarbas.tools.topics import select_tools
 
 # Limite de rodadas de ferramenta numa única resposta, para não entrar em laço.
 MAX_TOOL_ROUNDS = 10
@@ -172,7 +173,8 @@ class LocalEngine:
         suffix = f" {NO_THINK}" if "qwen3" in self.model.lower() else ""
         if suffix:
             _add_no_think(history)
-        tool_defs = self._tool_defs()
+        # Só as ferramentas do assunto do pedido: a lista é metade do tempo da rodada (F9-T06).
+        tool_defs = self._tool_defs(messages[-1].content)
         done_calls: set[str] = set()
         answer_now = False
 
@@ -260,7 +262,7 @@ class LocalEngine:
             raise EngineUnavailable("resposta inesperada do Foundry Local")
         return message
 
-    def _tool_defs(self) -> list[dict[str, Any]]:
+    def _tool_defs(self, request: str) -> list[dict[str, Any]]:
         return [
             {
                 "type": "function",
@@ -270,7 +272,7 @@ class LocalEngine:
                     "parameters": spec.parameters,
                 },
             }
-            for spec in self.registry.specs()
+            for spec in select_tools(request, self.registry.specs())
         ]
 
     async def _run_call(self, name: str, raw_args: object) -> str:

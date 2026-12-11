@@ -440,10 +440,10 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
   - Contexto: a ordem Claude → Gemini → IA local (e Gemini → IA local com o Claude desligado) já existe desde F3-T06 e F3-T09 e cobre AC001; o Gemini fica na ordem (F9-T11).
   - Fazer: a dica do automático e os avisos de troca acompanham o interruptor do Claude e falam "IA local · <modelo>".
   - Aceite: AC001 continua passando; teste pytest-qt confere dica e aviso com o Claude ligado e desligado.
-- [ ] **F9-T06** — Ferramentas por assunto · P1 · [PREENCHER] · deps: F9-T04, F9-T02
-  - Arquivos: `src/jarbas/tools/topics.py`, `src/jarbas/tools/registry.py` (grupo de cada ferramenta), `src/jarbas/engines/gemma.py`, `tests/tools/test_tool_topics.py`.
-  - Fazer: cada ferramenta ganha um grupo; filtro por palavras-chave escolhe os grupos do pedido; sem assunto, todos; só o motor local usa o filtro nesta tarefa.
-  - Aceite: AC007; medição de F9-T02 antes e depois registrada no PR.
+- [x] **F9-T06** — Ferramentas por assunto · P1 · P · deps: F9-T15
+  - Arquivos: `src/jarbas/tools/topics.py`, `src/jarbas/engines/local.py`, `tests/tools/test_tool_topics.py`, `tests/engines/test_local.py`.
+  - Fazer: mapa fixo assunto → ferramentas e palavras-chave sem acento; a IA local manda só as ferramentas dos assuntos do pedido; sem assunto, todas; ferramenta sem assunto vai sempre.
+  - Aceite: AC007 da spec `offline-mode`; medição no notebook registrada no PR.
 - [ ] **F9-T07** — Nova tentativa com o erro do registro · P1 · [PREENCHER] · deps: F9-T04
   - Arquivos: `src/jarbas/engines/gemma.py`, `tests/engines/test_gemma.py`.
   - Aceite: AC008.
@@ -594,6 +594,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F9-T14 | Próxima tarefa da IA local depois de F9-T13 | Descrever os parâmetros das ferramentas (Recomendado; resposta do usuário). Agentes em paralelo foram descartados neste notebook: uma só GPU integrada e pouca memória; o ganho de especialista com poucas ferramentas vem de F9-T06, por palavras-chave |
 | 2026-12-11 | F9-T15 | O que a IA local faz depois que a ferramenta funciona | Responde logo: com todas as ferramentas da rodada certas, a rodada seguinte vai sem ferramentas (Recomendado; resposta do usuário). Pedido de várias etapas vira mais de um pedido; vale só para a IA local |
 | 2026-12-11 | F9-T15 | Limite de tokens por rodada da IA local | 400 (Recomendado; resposta do usuário); resposta longa sai cortada |
+| 2026-12-11 | F9-T06 | Próxima tarefa da IA local depois de F9-T15 | Ferramentas por assunto (Recomendado; resposta do usuário): a lista de 8 ferramentas custava cerca de metade do tempo da rodada |
 | 2026-12-11 | F8-T04 | Biblioteca de teclado e mouse | pyautogui (Recomendado; resposta do usuário). Parada de emergência no canto da tela; dependência nova em `pyproject.toml` |
 
 ## 8. Estratégia de testes
