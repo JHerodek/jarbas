@@ -475,6 +475,10 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
 - [x] **F9-T14** — Descrição dos parâmetros das ferramentas · P0 · P · deps: F9-T13 (escolha do usuário)
   - Arquivos: `specs/features/tool-params/spec.md`, `src/jarbas/tools/registry.py` (`params`), todas as `src/jarbas/tools/*.py` com parâmetros, `tests/tools/test_registry.py`.
   - Aceite: AC001 e AC002 da spec `tool-params` por teste; AC003 por checagem manual no notebook.
+- [x] **F9-T15** — IA local responde logo depois da ferramenta e com limite de 400 tokens · P0 · P · deps: F9-T14 (medição do usuário)
+  - Arquivos: `src/jarbas/engines/local.py`, `tests/engines/test_local.py`, `specs/features/foundry-local/spec.md`.
+  - Contexto: com F9-T14 a primeira chamada veio certa (AC003 de `tool-params` cumprido), mas o modelo inventou outra ação e depois pensou 135 s.
+  - Aceite: AC012 e AC013 da spec `foundry-local`.
 
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
@@ -588,6 +592,8 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F9-T13 | Modelo local padrão | `qwen3-4b` (Recomendado; resposta do usuário). Medido: 2,9 GB, 9,1 s até a chamada de ferramenta, argumentos corretos com boas descrições, raciocínio desligado com `/no_think` |
 | 2026-12-11 | F9-T13 | Ordem: motor local ou voz primeiro | Motor local pelo Foundry primeiro (Recomendado; resposta do usuário); voz pelo Whisper do Foundry depois |
 | 2026-12-11 | F9-T14 | Próxima tarefa da IA local depois de F9-T13 | Descrever os parâmetros das ferramentas (Recomendado; resposta do usuário). Agentes em paralelo foram descartados neste notebook: uma só GPU integrada e pouca memória; o ganho de especialista com poucas ferramentas vem de F9-T06, por palavras-chave |
+| 2026-12-11 | F9-T15 | O que a IA local faz depois que a ferramenta funciona | Responde logo: com todas as ferramentas da rodada certas, a rodada seguinte vai sem ferramentas (Recomendado; resposta do usuário). Pedido de várias etapas vira mais de um pedido; vale só para a IA local |
+| 2026-12-11 | F9-T15 | Limite de tokens por rodada da IA local | 400 (Recomendado; resposta do usuário); resposta longa sai cortada |
 | 2026-12-11 | F8-T04 | Biblioteca de teclado e mouse | pyautogui (Recomendado; resposta do usuário). Parada de emergência no canto da tela; dependência nova em `pyproject.toml` |
 
 ## 8. Estratégia de testes

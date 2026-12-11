@@ -31,7 +31,9 @@ from jarbas.tools.registry import ToolError, ToolRegistry
 
 # Limite de rodadas de ferramenta numa única resposta, para não entrar em laço.
 MAX_TOOL_ROUNDS = 10
-MAX_TOKENS = 1024
+# 400 tokens a ~8 tokens/s: pior caso ~50 s no notebook de referência (F9-T15).
+MAX_TOKENS = 400
+ERROR_PREFIX = "erro:"
 TEMPERATURE = 0.2
 REQUEST_TIMEOUT_SECONDS = 180.0
 CLI_TIMEOUT_SECONDS = 300.0
@@ -187,6 +189,7 @@ class LocalEngine:
                 return
 
             history.append({"role": "assistant", "content": text, "tool_calls": calls})
+            all_ok = True
             for call in calls:
                 function = call.get("function") or {}
                 name = str(function.get("name") or "")
@@ -198,6 +201,7 @@ class LocalEngine:
                 else:
                     done_calls.add(key)
                     result = await self._run_call(name, raw_args)
+                    all_ok = all_ok and not result.startswith(ERROR_PREFIX)
                 # O nome da ferramenta no resultado: sem ele o modelo se confunde (medido).
                 history.append(
                     {
@@ -207,6 +211,9 @@ class LocalEngine:
                         "content": result + suffix,
                     }
                 )
+            # Modelo pequeno inventa "próximos passos": com tudo certo, a próxima rodada vai
+            # sem ferramentas e pede a resposta (F9-T15). Com erro, ele pode tentar de novo.
+            answer_now = answer_now or all_ok
             if answer_now:
                 history.append({"role": "user", "content": ANSWER_NOW + suffix})
 
@@ -271,13 +278,13 @@ class LocalEngine:
         try:
             args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args or {}
         except json.JSONDecodeError:
-            return "erro: argumentos não são JSON válido"
+            return f"{ERROR_PREFIX} argumentos não são JSON válido"
         if not isinstance(args, dict):
-            return "erro: argumentos devem ser um objeto JSON"
+            return f"{ERROR_PREFIX} argumentos devem ser um objeto JSON"
         try:
             return str(await self.registry.acall(name, args))
         except ToolError as exc:
-            return f"erro: {exc}"
+            return f"{ERROR_PREFIX} {exc}"
 
 
 def _canonical(raw_args: object) -> str:
