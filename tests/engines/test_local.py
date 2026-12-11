@@ -124,14 +124,17 @@ def test_chamada_de_ferramenta_roda_pelo_registro_e_volta_com_id() -> None:
 
     assert log == ["reuniao|**/*.md"]
     assert events == [TextDelta("Achei 1."), Done()]
-    tool_message = seen[1]["messages"][-1]
+    tool_message = seen[1]["messages"][-2]
     assert tool_message == {
         "role": "tool",
         "tool_call_id": "call_1",
         "name": "search_text",
         "content": "notas/a.md:1: reuniao /no_think",
     }
-    assert seen[1]["messages"][-2]["tool_calls"] == [call]
+    assert seen[1]["messages"][-3]["tool_calls"] == [call]
+    # Tudo certo: a rodada seguinte vai sem ferramentas e pede a resposta (F9-T15).
+    assert "tools" not in seen[1]
+    assert seen[1]["messages"][-1] == {"role": "user", "content": f"{ANSWER_NOW} {NO_THINK}"}
 
 
 def test_argumentos_invalidos_voltam_como_erro_ao_modelo() -> None:
@@ -233,27 +236,34 @@ def _search_call(call_id: str, arguments: str) -> dict[str, Any]:
     return {"id": call_id, "function": {"name": "search_text", "arguments": arguments}}
 
 
-def test_chamada_repetida_nao_roda_de_novo_e_pede_a_resposta_sem_ferramentas() -> None:
-    log: list[str] = []
+def test_com_erro_pode_tentar_de_novo_mas_repeticao_e_freada() -> None:
     seen: list[dict[str, Any]] = []
-    first = _search_call("a", '{"query": "reuniao"}')
-    again = _search_call("b", '{ "query":"reuniao" }')
+    wrong = _search_call("a", '{"query": "reuniao", "pasta": "x"}')
+    again = _search_call("b", '{ "pasta":"x", "query":"reuniao" }')
     client = _client(
         [
-            _answer({"content": "", "tool_calls": [first]}),
+            _answer({"content": "", "tool_calls": [wrong]}),
             _answer({"content": "", "tool_calls": [again]}),
-            _answer({"content": "Achei no notas.md."}),
+            _answer({"content": "Não achei."}),
         ],
         seen,
     )
-    events = _collect(_engine(client, registry=_registry(log)))
+    events = _collect(_engine(client, registry=_registry([])))
 
-    assert log == ["reuniao|"]
-    assert events == [TextDelta("Achei no notas.md."), Done()]
+    assert events == [TextDelta("Não achei."), Done()]
+    assert seen[0]["messages"][-1]["role"] == "user"
+    # Depois do erro a segunda rodada ainda tem ferramentas.
+    assert "tools" in seen[1]
     last = seen[2]
     assert "tools" not in last
     assert last["messages"][-2]["content"].startswith(REPEATED_CALL)
     assert last["messages"][-1] == {"role": "user", "content": f"{ANSWER_NOW} {NO_THINK}"}
+
+
+def test_limite_de_tokens_por_rodada_e_400() -> None:
+    seen: list[dict[str, Any]] = []
+    _collect(_engine(_client([_answer({"content": "ok"})], seen)))
+    assert seen[0]["max_tokens"] == 400
 
 
 def test_resposta_vazia_vira_aviso() -> None:
