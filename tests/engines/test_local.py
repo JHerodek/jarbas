@@ -24,7 +24,7 @@ from jarbas.engines.local import (
     find_variant,
     strip_thinking,
 )
-from jarbas.tools.registry import ToolRegistry
+from jarbas.tools.registry import ToolError, ToolRegistry
 
 STATUS = "│ Service │ Web URLs │ http://127.0.0.1:56379 │\n│ Public │ http://10.0.0.5:80 │"
 LOAD = "● success: Loaded 'qwen3-4b' (GPU variant 'qwen3-4b-generic-gpu:2') into memory."
@@ -378,3 +378,55 @@ def _collect_messages(engine: LocalEngine, messages: list[Message]) -> list[Engi
         return [event async for event in engine.reply(messages, [])]
 
     return asyncio.run(run())
+
+
+def _failing_registry(log: list[str]) -> ToolRegistry:
+    registry = ToolRegistry()
+
+    @registry.register("Procura texto nos arquivos.")
+    def search_text(query: str) -> str:
+        log.append(query)
+        raise ToolError(f"pasta não permitida para {query}")
+
+    return registry
+
+
+def test_erro_depois_acerto_responde_com_o_resultado() -> None:
+    log: list[str] = []
+    registry = _registry(log)
+    seen: list[dict[str, Any]] = []
+    client = _client(
+        [
+            _answer({"content": "", "tool_calls": [_search_call("a", '{"pasta": "x"}')]}),
+            _answer({"content": "", "tool_calls": [_search_call("b", '{"query": "reuniao"}')]}),
+            _answer({"content": "Achei na nota."}),
+        ],
+        seen,
+    )
+
+    events = _collect(_engine(client, registry=registry))
+
+    assert events == [TextDelta("Achei na nota."), Done()]
+    assert log == ["reuniao|"]
+    assert "tools" not in seen[2]  # depois do acerto, a rodada seguinte vai sem ferramentas
+
+
+def test_dois_erros_seguidos_pedem_explicacao_sem_terceira_chamada() -> None:
+    log: list[str] = []
+    seen: list[dict[str, Any]] = []
+    client = _client(
+        [
+            _answer({"content": "", "tool_calls": [_search_call("a", '{"query": "um"}')]}),
+            _answer({"content": "", "tool_calls": [_search_call("b", '{"query": "dois"}')]}),
+            _answer({"content": "Não consegui acessar a pasta."}),
+        ],
+        seen,
+    )
+
+    events = _collect(_engine(client, registry=_failing_registry(log)))
+
+    assert events == [TextDelta("Não consegui acessar a pasta."), Done()]
+    assert log == ["um", "dois"]  # o registro é chamado só duas vezes
+    assert "tools" in seen[1]  # a segunda rodada ainda tem ferramentas
+    assert "tools" not in seen[2]  # a terceira vai sem ferramentas
+    assert seen[2]["messages"][-1] == {"role": "user", "content": f"{ANSWER_NOW} {NO_THINK}"}

@@ -472,7 +472,7 @@ Spec: `specs/features/offline-mode/spec.md` e `specs/features/foundry-local/spec
   - Arquivos: `src/jarbas/tools/topics.py`, `src/jarbas/engines/local.py`, `tests/tools/test_tool_topics.py`, `tests/engines/test_local.py`.
   - Fazer: mapa fixo assunto → ferramentas e palavras-chave sem acento; a IA local manda só as ferramentas dos assuntos do pedido; sem assunto, todas; ferramenta sem assunto vai sempre.
   - Aceite: AC007 da spec `offline-mode`; medição no notebook registrada no PR.
-- [ ] **F9-T07** — Limite de tentativas depois de erro de ferramenta · P1 · P · deps: F9-T06
+- [x] **F9-T07** — Limite de tentativas depois de erro de ferramenta · P1 · P · deps: F9-T06
   - Arquivos: `src/jarbas/engines/local.py`, `tests/engines/test_local.py`.
   - Contexto: hoje um resultado que começa com `ERROR_PREFIX` ("erro:") volta ao modelo, e ele pode tentar de novo até `MAX_TOOL_ROUNDS` (10). Cada rodada custa de 7 a 14 s no notebook.
   - Fazer: contar as rodadas com pelo menos um erro. Na **segunda** rodada com erro, a rodada seguinte vai sem ferramentas e com `ANSWER_NOW` (igual ao que F9-T15 faz depois de sucesso), para o modelo explicar o erro ao usuário. Uma rodada com erro seguida de uma certa continua como hoje.
