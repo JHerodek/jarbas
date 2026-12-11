@@ -435,10 +435,11 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
   - Arquivos: `src/jarbas/engines/gemma.py`, `src/jarbas/config.py`, `src/jarbas/ui/chat.py`, `src/jarbas/ui/qml/Theme.qml`, `src/jarbas/ui/qml/SettingsDialog.qml`, `src/jarbas/app.py`, `tests/engines/test_gemma.py`, `tests/test_config.py`, `tests/ui/test_engine_indicator.py`, `tests/test_app_wiring.py`.
   - Fazer: rótulo "IA local · <modelo>"; `local_model` (lendo `gemma_model` antigo); `keep_alive`, `num_ctx`, temperatura 0,2 nas rodadas com ferramenta; histórico das últimas `local_history_messages`; prefixo estável; aquecimento ao abrir com o Claude desligado, fora da thread da interface.
   - Aceite: AC003, AC004, AC005, AC006.
-- [ ] **F9-T05** — Ordem automática online/offline · P0 · [PREENCHER] · deps: F9-T04, F3-T09
-  - Arquivos: `src/jarbas/engines/router.py`, `src/jarbas/ui/chat.py` (avisos de troca), `src/jarbas/ui/qml/Theme.qml` (dica do modo automático), `tests/engines/test_router.py`, `tests/ui/test_engine_indicator.py`.
-  - Fazer: automático Claude → IA local com o Claude ligado e só IA local com ele desligado; o Gemini sai da ordem automática e só responde no modo `gemini`; aviso de troca fala da IA local.
-  - Aceite: AC001.
+- [ ] **F9-T05** — Avisos e dicas do modo automático · P1 · [PREENCHER] · deps: F9-T04, F3-T09
+  - Arquivos: `src/jarbas/ui/chat.py` (avisos de troca), `src/jarbas/ui/qml/Theme.qml` (dica do modo automático), `tests/ui/test_engine_indicator.py`.
+  - Contexto: a ordem Claude → Gemini → IA local (e Gemini → IA local com o Claude desligado) já existe desde F3-T06 e F3-T09 e cobre AC001; o Gemini fica na ordem (F9-T11).
+  - Fazer: a dica do automático e os avisos de troca acompanham o interruptor do Claude e falam "IA local · <modelo>".
+  - Aceite: AC001 continua passando; teste pytest-qt confere dica e aviso com o Claude ligado e desligado.
 - [ ] **F9-T06** — Ferramentas por assunto · P1 · [PREENCHER] · deps: F9-T04, F9-T02
   - Arquivos: `src/jarbas/tools/topics.py`, `src/jarbas/tools/registry.py` (grupo de cada ferramenta), `src/jarbas/engines/gemma.py`, `tests/tools/test_tool_topics.py`.
   - Fazer: cada ferramenta ganha um grupo; filtro por palavras-chave escolhe os grupos do pedido; sem assunto, todos; só o motor local usa o filtro nesta tarefa.
@@ -458,6 +459,15 @@ Spec: `specs/features/offline-mode/spec.md`. Pedido do usuário: online com o Cl
   - Fazer: medir o mesmo modelo no `llama-server` (Vulkan, Iris Xe) contra o Ollama no notebook de referência.
   - **Pergunta (F9-T10):** trocar o motor de execução? Opções com os números; trocar exige motor novo compatível com a API OpenAI, só em `localhost`, com spec própria.
   - Aceite: números registrados em `docs/checklists/offline-windows.md` e decisão na tabela.
+
+- [x] **F9-T11** — Incluir o Gemini nas decisões (automático e resumos) · P0 · [PREENCHER] · deps: F9-T01 (pedido do usuário)
+  - Arquivos: `src/jarbas/tools/summaries.py`, `tests/tools/test_summaries.py`, `tests/tools/test_teams_read.py`, `specs/constitution.md`, `specs/features/desktop-control/spec.md`, `specs/features/offline-mode/spec.md`.
+  - Fazer: o Gemini fica na ordem automática; os resumos de e-mail e Teams valem para os três motores (sem motor identificado, nada é lido); exceção à regra 5 da constituição retirada.
+  - Aceite: AC001 da spec `offline-mode` e AC017 revisto da spec `desktop-control`.
+- [ ] **F9-T12** — Ferramentas equivalentes às nativas do Claude Code, com terminal · P0 · [PREENCHER] · deps: F9-T11 (pedido do usuário)
+  - Arquivos: `specs/features/native-tools/spec.md`, `src/jarbas/tools/dev.py`, `src/jarbas/tools/registry.py`, `src/jarbas/config.py`, `src/jarbas/app.py`, `src/jarbas/ui/chat.py`, `tests/tools/test_dev_tools.py`, `tests/tools/test_registry.py`, `tests/test_config.py`, `.claude/rules/security.md`, `specs/constitution.md`, `CLAUDE.md`.
+  - Fazer: `find_files` (Glob), `search_text` (Grep), `edit_file` (Edit, com confirmação) e `run_powershell` (Bash, com confirmação, bloqueado em pedidos por voz, só com `shell_enabled`) no registro único, para os três motores.
+  - Aceite: AC da spec `native-tools`.
 
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
@@ -565,6 +575,8 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F9-T01 | Papel do Gemini | Só por escolha manual no seletor, fora da ordem automática (Recomendado; resposta do usuário) |
 | 2026-12-11 | F9-T01 | Modelos locais (Qwen, Llama, Gemma) | Escolher pela medição no notebook: modelo principal e, se valer, um rápido (Recomendado; resposta do usuário). Revê "outros LLMs locais fora do escopo" |
 | 2026-12-11 | F9-T01 | Motor de execução local | Ollama primeiro; comparar com llama.cpp/Vulkan só se a medição mostrar lentidão (Recomendado; resposta do usuário) |
+| 2026-12-11 | F9-T11 | Revisão das decisões sobre o Gemini (pedido do usuário: "mude as minhas decisões para incluir o gemini") | O Gemini volta à ordem automática (Claude → Gemini → IA local) e passa a receber os resumos de e-mail e Teams. Revê F8-T01 ("nunca ao Gemini") e F9-T01 ("Gemini só manual"). Motivo: na rede do notebook, a API do Gemini é o único serviço de IA liberado (Anthropic, Ollama e Hugging Face bloqueados). Risco aceito: no plano gratuito, o Google pode usar o conteúdo enviado |
+| 2026-12-11 | F9-T12 | Ferramentas do Claude Code para todos os motores (pedido do usuário: "pense em ferramentas substitutas... e coloque o bash nele") | Registro único ganha equivalentes de Glob, Grep, Edit e Bash para Claude, Gemini e IA local. Terminal: PowerShell (o Windows não traz bash; mesma escolha de F5-T07), com confirmação, nunca por voz |
 | 2026-12-11 | F8-T04 | Biblioteca de teclado e mouse | pyautogui (Recomendado; resposta do usuário). Parada de emergência no canto da tela; dependência nova em `pyproject.toml` |
 
 ## 8. Estratégia de testes

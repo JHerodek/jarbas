@@ -9,7 +9,7 @@ from jarbas.tools.outlook import MailItem
 from jarbas.tools.registry import ToolError, ToolRegistry
 from jarbas.tools.summaries import (
     EMAIL_MARK,
-    GEMINI_REFUSAL,
+    ENGINE_REFUSAL,
     MAX_ITEMS,
     MAX_TEXT_CHARS,
     SummaryRound,
@@ -149,18 +149,18 @@ def test_sem_novidade_diz_isso() -> None:
     assert registro.call("summarize_email", {}) == "Nenhum e-mail novo desde o último resumo."
 
 
-@pytest.mark.parametrize("motor", ["gemini"])
-def test_gemini_recusa_sem_ler_nada(motor: str) -> None:
+@pytest.mark.parametrize("motor", ["", "desconhecido"])
+def test_motor_nao_identificado_recusa_sem_ler_nada(motor: str) -> None:
     registro, _, caixa, _ = _registro([_email(1, "A")], motor=motor)
 
     with pytest.raises(ToolError) as erro:
         registro.call("summarize_email", {})
-    assert str(erro.value) == GEMINI_REFUSAL
+    assert str(erro.value) == ENGINE_REFUSAL
     assert caixa.leituras == []
 
 
-@pytest.mark.parametrize("motor", ["claude", "gemma"])
-def test_claude_e_gemma_recebem_o_conteudo(motor: str) -> None:
+@pytest.mark.parametrize("motor", ["claude", "gemini", "gemma"])
+def test_os_tres_motores_recebem_o_conteudo(motor: str) -> None:
     registro, _, _, _ = _registro([_email(1, "A")], motor=motor)
     assert "Ana Souza: A" in registro.call("summarize_email", {})
 

@@ -5,7 +5,7 @@ from test_summaries import AGORA, CaixaFalsa, Marcas, TecladoFalso
 from jarbas.tools.input import InputControl
 from jarbas.tools.registry import ToolError, ToolRegistry
 from jarbas.tools.summaries import (
-    GEMINI_REFUSAL,
+    ENGINE_REFUSAL,
     TEAMS_NOT_OPEN,
     SummaryRound,
     build_summary_tools,
@@ -107,11 +107,11 @@ def test_estrutura_inesperada_nao_inventa_conteudo() -> None:
     assert texto == "Nenhum chat não lido no Teams."
 
 
-def test_gemini_recusa_o_teams_sem_abrir_chat() -> None:
+def test_motor_nao_identificado_recusa_o_teams_sem_abrir_chat() -> None:
     ui = TeamsFalso({"Ana": ["oi"]}, lidos={"Ana"})
-    registro = _registro(ui, motor="gemini")
+    registro = _registro(ui, motor="")
 
     with pytest.raises(ToolError) as erro:
         registro.call("summarize_teams", {})
-    assert str(erro.value) == GEMINI_REFUSAL
+    assert str(erro.value) == ENGINE_REFUSAL
     assert ui.abertos_em_ordem == []

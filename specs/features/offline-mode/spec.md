@@ -2,7 +2,7 @@
 
 - **Tipo:** feature
 - **Status:** aprovada
-- **Tarefas no plano:** F9-T01 a F9-T10
+- **Tarefas no plano:** F9-T01 a F9-T12
 
 ## Objetivo
 
@@ -11,8 +11,9 @@ Ter dois modos claros: **online**, com o Claude, e **offline**, com uma IA local
 ## Escopo
 
 - **Dentro:**
-  - Interruptor "Usar o Claude" (F3-T09) como chave online/offline.
-  - Gemini só por escolha manual.
+  - Interruptor "Usar o Claude" (F3-T09).
+  - Gemini na ordem automática, depois do Claude (F9-T11).
+  - Ferramentas equivalentes às nativas do Claude Code para os três motores, incluindo o terminal (F9-T12).
   - Motor local com qualquer modelo do Ollama (Qwen, Llama ou Gemma), escolhido por medição.
   - Comandos fixos também no texto digitado.
   - Otimizações do motor local.
@@ -38,11 +39,12 @@ Ter dois modos claros: **online**, com o Claude, e **offline**, com uma IA local
 
 | Interruptor "Usar o Claude" | Modo automático | Seletor de motor |
 |---|---|---|
-| Ligado (**online**) | Claude → IA local (reserva quando o Claude falha, sem cota ou sem rede) | Automático, Claude, Gemini, IA local |
-| Desligado (**offline**) | Só a IA local | Automático, Gemini, IA local |
+| Ligado | Claude → Gemini → IA local | Automático, Claude, Gemini, IA local |
+| Desligado | Gemini → IA local | Automático, Gemini, IA local |
 
-- O Gemini sai da ordem automática. Ele só responde quando escolhido no seletor (decisão do usuário, F9-T01) e continua precisando de chave e modelo nas Configurações.
-- Os resumos de e-mail e Teams continuam aceitos só com o Claude ou com a IA local (regra da spec de controle do PC). A IA local vale para qualquer modelo do Ollama, porque nada sai do PC.
+- **Totalmente offline:** escolher "IA local" no seletor. Nada sai do PC.
+- **O Gemini fica na ordem automática** (decisão F9-T01 revista pelo usuário em F9-T11): na rede de referência, ele é o único motor de IA que a rede libera. Precisa de chave e modelo nas Configurações.
+- Os resumos de e-mail e Teams valem para os três motores (F9-T11).
 
 ### Pirâmide de resposta (do mais rápido ao mais lento)
 
@@ -75,7 +77,7 @@ Ter dois modos claros: **online**, com o Claude, e **offline**, com uma IA local
 
 ## Critérios de aceite
 
-- **AC001:** com o Claude ligado, o automático segue Claude → IA local e não chama o Gemini; com o Claude desligado, só a IA local. O Gemini responde só no modo `gemini` — verificado por `tests/engines/test_router.py`.
+- **AC001:** com o Claude ligado, o automático segue Claude → Gemini → IA local; com o Claude desligado, Gemini → IA local, sem chamar o Claude — verificado por `tests/engines/test_router.py`.
 - **AC002:** pedido digitado que bate na tabela de comandos fixos executa a ferramenta sem chamar o motor; pedido fora da tabela vai ao motor; ferramenta que exige confirmação continua pedindo — verificado por `tests/ui/test_text_commands.py`.
 - **AC003:** o indicador e o seletor mostram "IA local · <modelo>"; `local_model` é lido e gravado; um `config.toml` só com `gemma_model` continua funcionando — verificado por `tests/test_config.py` e `tests/ui/test_engine_indicator.py`.
 - **AC004:** o motor local envia ao Ollama `keep_alive`, `num_ctx` e a temperatura configurados, e só as últimas `local_history_messages` mensagens — verificado por `tests/engines/test_gemma.py` (cliente simulado).
