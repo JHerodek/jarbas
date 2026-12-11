@@ -446,6 +446,16 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F5-T01 | Como os widgets aparecem na tela | Painel dentro da janela principal, com cartões arrastáveis (Recomendado; resposta do usuário). Sem janelas flutuantes separadas do Qt |
 | 2026-12-10 | F5-T07 | Shell do terminal embutido | PowerShell (Recomendado; resposta do usuário). Só o teclado do usuário escreve nele; voz e motores não |
 | 2026-12-10 | F5 | Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano`) | Novas tarefas F5-T09 a F5-T13 (pedido do usuário): ligação no app com thread da interface, tela do painel, tela de cada widget, configuração do pomodoro e terminal confirmado no Windows |
+| 2026-12-11 | F8-T01 | Como o Jarbas usa teclado e mouse (pedido do usuário) | Ações fechadas (digitar, atalho permitido, clicar, rolar, clicar em elemento) com confirmação na tela e parada de emergência (resposta do usuário, recomendada) |
+| 2026-12-11 | F8-T01 | Caminho do WhatsApp | App WhatsApp Desktop: link `whatsapp://send` e automação de janela para atender (resposta do usuário, recomendada). Sem API Business nem WhatsApp Web |
+| 2026-12-11 | F8-T01 | Teams e Outlook: local ou nuvem | Local: Outlook clássico por COM e ligações do Teams por link + atalho de encerrar (resposta do usuário, recomendada). Sem Microsoft Graph; o novo Outlook fica fora |
+| 2026-12-11 | F8-T01 | "Pesquisar em documento do Office online" | Buscar o termo dentro do documento já aberto no navegador, com `Ctrl+F` (resposta do usuário, recomendada) |
+| 2026-12-11 | F8-T01 | Origem dos contatos | Contatos do Outlook clássico por COM (resposta do usuário; a recomendação era uma agenda própria no SQLite). WhatsApp usa o celular do contato no Outlook |
+| 2026-12-11 | F8-T01 | Confirmação de envios, ligações, digitação e cliques | Sempre confirmar na tela (resposta do usuário, recomendada), para os três motores |
+| 2026-12-11 | F8-T01 | Ler mensagens do Teams (pedido do usuário) | Microsoft Graph só para leitura de chats (`Chat.Read`, `User.Read`), com login por código de dispositivo (resposta do usuário, recomendada). Revê "sem Graph" apenas nesse ponto; pode exigir aprovação do administrador do tenant |
+| 2026-12-11 | F8-T01 | Quais motores recebem conteúdo de e-mails e mensagens | Claude e Gemma, nunca o Gemini (resposta do usuário, recomendada). Exceção à regra 5 da constituição |
+| 2026-12-11 | F8-T01 | Quais sites o Jarbas abre | Qualquer `http`/`https`, sem confirmação, com apelidos editáveis (resposta do usuário, recomendada) |
+| 2026-12-11 | F8-T01 | O que entra no resumo de mensagens | Tudo desde o último resumo de cada fonte (resposta do usuário; a recomendação era não lidas das últimas 24 h) |
 
 ## 8. Estratégia de testes
 
