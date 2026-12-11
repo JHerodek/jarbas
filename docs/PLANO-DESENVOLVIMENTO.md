@@ -87,6 +87,7 @@ flowchart TB
 | F5 Widgets | Widgets e apps | Relógio, calculadora, pomodoro, editor Markdown, terminal | Cada widget abre, funciona e fecha por clique e por voz | [PREENCHER] |
 | F6 Automações | Tarefas recorrentes | Agendador interno, runner, interface | Automação agendada roda e registra log; execuções perdidas são recuperadas | [PREENCHER] |
 | F7 Mapeamento | Sugerir automações | Observação sob demanda, coletores, sugestões | Sugestões geradas a partir de resumo sem dados sensíveis | [PREENCHER] |
+| F8 Controle do PC | Usar o PC e os apps de escritório a pedido | Teclado e mouse, arquivos e sites, Outlook, Teams, WhatsApp, resumos de mensagens | Cada ferramenta testada com backend simulado e confirmação nos três motores; checagem manual no Windows | [PREENCHER] |
 | FV Validação e limpeza | Projeto limpo e validado | PR do Sonnet com inventário | Validação final igual ou melhor que a linha de base | [PREENCHER] |
 
 ## 5. Backlog por fase
@@ -361,11 +362,60 @@ Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano` ao
   - Decisão já tomada: se a abertura de arquivo não gerar evento no Windows (o watchdog só a emite no Linux, ao que parece), tirar "aberto" da spec e ficar com criado e movido.
   - Aceite: roteiro preenchido com resultado de cada item (passou, falhou, com evidência) no PR.
 
+### F8 — Controle do PC e apps de escritório
+
+Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32`, `pywinauto`, teclado/mouse) importadas sob demanda, para os testes rodarem no Linux com backends simulados. Nenhum teste opera janela, Outlook, Teams ou WhatsApp reais.
+
+- [x] **F8-T01** — Spec do controle do PC e apps de escritório · P0 · [PREENCHER] · deps: F3-T01, F4-T05
+  - Arquivos: `specs/features/desktop-control/spec.md`, `specs/constitution.md` (exceção à regra 5).
+  - Aceite: spec com AC001 a AC020, seção de segurança e decisões registradas na tabela.
+- [ ] **F8-T02** — Confirmação no registro de ferramentas · P0 · [PREENCHER] · deps: F8-T01
+  - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/ui/chat.py`, `src/jarbas/app.py`, `src/jarbas/config.py`, `tests/tools/test_registry_confirm.py`.
+  - Fazer: marcar ferramenta como "confirma" no registro; a chamada espera `confirm` (o mesmo diálogo que hoje serve as nativas do Claude) com tempo limite `confirm_timeout_seconds` (padrão 30); vale para Claude, Gemini, Gemma e o motor falso. Config `desktop_control_enabled` (padrão `false`): desligada, nenhuma ferramenta da F8 é registrada.
+  - Aceite: AC001.
+- [ ] **F8-T03** — Abrir pastas, documentos e sites; controlar o navegador · P0 · [PREENCHER] · deps: F8-T02, F3-T02
+  - Arquivos: `src/jarbas/tools/desktop_open.py`, `src/jarbas/tools/browser.py`, `src/jarbas/config.py` (`site_aliases`), `tests/tools/test_desktop_open.py`, `tests/tools/test_browser.py`.
+  - Fazer: `open_path` e `find_documents` com `scoped_path` e lista de extensões permitidas (executáveis e scripts recusados); `open_website` com apelidos, só `http`/`https`; `media_play_pause` pela tecla de mídia; `close_browser` com fechamento normal das janelas do navegador padrão, nunca matando o processo. Abridor, teclas e janelas atrás de backends simulados nos testes.
+  - Aceite: AC002, AC003, AC015.
+- [ ] **F8-T04** — Teclado e mouse com parada de emergência · P0 · [PREENCHER] · deps: F8-T02
+  - Arquivos: `src/jarbas/tools/input.py`, `pyproject.toml`, `tests/tools/test_input.py`.
+  - **Pergunta (F8-T04):** biblioteca de teclado e mouse? Opções: "pyautogui (Recomendado: parada no canto pronta, licença BSD, simples)"; "pynput (só entrada, sem parada pronta)"; "só pywinauto (sem coordenadas)".
+  - Fazer: `type_text` (até 2000 caracteres), `press_keys` (lista permitida; bloqueia combinações com `win`, `ctrl+alt+del`, `ctrl+shift+esc` e parecidas), `mouse_click` (recusa fora da tela), `mouse_scroll`; parada de emergência cancela a sequência do pedido.
+  - Aceite: AC004, AC005 (exceto `click_element`), AC006.
+- [ ] **F8-T05** — Base de automação de janelas e Office online · P0 · [PREENCHER] · deps: F8-T04
+  - Arquivos: `src/jarbas/tools/windows_ui.py`, `src/jarbas/tools/office_online.py`, `pyproject.toml` (`pywinauto`), `tests/tools/fakes_ui.py`, `tests/tools/test_windows_ui.py`, `tests/tools/test_office_online.py`.
+  - Fazer: camada fina sobre UI Automation (achar janela pelo título, focar, achar elemento por nome/papel, ler texto, digitar numa busca e listar resultados), com árvore simulada para os testes; `click_element`; `office_online_find`.
+  - Aceite: AC005 (`click_element`), AC011.
+- [ ] **F8-T06** — Outlook: contatos e envio de e-mail · P0 · [PREENCHER] · deps: F8-T02, F3-T02
+  - Arquivos: `src/jarbas/tools/outlook.py`, `pyproject.toml` (`pywin32`), `tests/tools/test_contacts.py`, `tests/tools/test_outlook.py`.
+  - Fazer: busca de contato por nome e apelido sem acento nem maiúscula, com escolha na tela quando houver vários; `send_email` com anexo de pasta permitida; mensagem clara sem Outlook clássico.
+  - Aceite: AC007 (parte do Outlook), AC008.
+- [ ] **F8-T07** — Teams: ligar e encerrar · P1 · [PREENCHER] · deps: F8-T05
+  - Arquivos: `src/jarbas/tools/teams.py`, `tests/tools/test_teams.py`, `tests/tools/test_contacts.py`.
+  - Fazer: procurar a pessoa na busca do Teams, escolha na tela quando houver várias, abrir o chat e iniciar ligação de áudio ou vídeo; `teams_hang_up` pelo atalho de encerrar.
+  - Aceite: AC007 (parte do Teams), AC009.
+- [ ] **F8-T08** — WhatsApp Desktop: mensagem e chamada · P1 · [PREENCHER] · deps: F8-T05
+  - Arquivos: `src/jarbas/tools/whatsapp.py`, `tests/tools/test_whatsapp.py`, `tests/tools/test_contacts.py`.
+  - Fazer: procurar o contato na busca do WhatsApp, abrir a conversa, parar se houver rascunho, digitar e só apertar Enter após a confirmação; `whatsapp_answer` atende ou recusa.
+  - Aceite: AC007 (parte do WhatsApp), AC010.
+- [ ] **F8-T09** — Resumos de e-mail e Teams · P1 · [PREENCHER] · deps: F8-T06, F8-T07, F3-T06
+  - Arquivos: `src/jarbas/tools/summaries.py`, `src/jarbas/tools/teams.py`, `src/jarbas/tools/outlook.py`, `tests/tools/test_summaries.py`, `tests/tools/test_teams_read.py`.
+  - Fazer: ler desde o último resumo de cada fonte (`summary_last_email_at`, `summary_last_teams_at` na tabela `settings`; primeiro resumo: 24 h; teto 50); Teams abre cada chat não lido e volta à tela anterior; conteúdo marcado como dado externo, sem endereço nem anexo; recusa com o Gemini; a marca só avança depois do resumo entregue; rodada de resumo sem ferramentas de envio, ligação, digitação ou clique.
+  - Aceite: AC016, AC017, AC018.
+- [ ] **F8-T10** — Ligar no app, voz e privacidade · P0 · [PREENCHER] · deps: F8-T03, F8-T06, F8-T07, F8-T08, F8-T09, F4-T05
+  - Arquivos: `src/jarbas/app.py`, `src/jarbas/voice/commands.py`, `tests/test_app_wiring.py`, `tests/voice/test_commands.py`, `tests/tools/test_desktop_privacy.py`.
+  - Fazer: registrar as ferramentas da F8 quando `desktop_control_enabled`; comandos de voz sem motor ("abra o <apelido>", "play", "pausa", "feche o navegador", "encerra a ligação", "atende/recusa o WhatsApp"); conferir que nada devolvido ao motor tem e-mail, telefone ou caminho absoluto, e que o log não guarda corpo de mensagem nem contato.
+  - Aceite: AC012, AC013, AC014, AC019.
+- [ ] **F8-T11** — Checagem manual no Windows · P1 · [PREENCHER] · deps: F8-T10 · BLOQUEADA: requer máquina Windows (checagem manual)
+  - Arquivos: `docs/checklists/desktop-control-windows.md`, ajustes na spec se algo não funcionar.
+  - Fazer: com Outlook clássico, Teams novo, WhatsApp Desktop, Chrome e um Word online reais: conferir cada ferramenta, os atalhos e elementos de janela listados nas questões em aberto da spec, o aviso de segurança do Outlook e a parada de emergência. Rodar os testes marcados `windows`.
+  - Aceite: AC020; roteiro preenchido com resultado de cada item no PR.
+
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
-Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tarefas de F1 a F7. FV-T07 é a última tarefa do plano.
+Executada por `/validar-e-limpar`. Todas as tarefas dependem de **todas** as tarefas de F1 a F8. FV-T07 é a última tarefa do plano.
 
-- [ ] **FV-T01** — Validação inicial (linha de base) · P0 · deps: F1–F7 · Aceite: resultado de `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src` e build PyInstaller registrado no PR.
+- [ ] **FV-T01** — Validação inicial (linha de base) · P0 · deps: F1–F8 · Aceite: resultado de `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src` e build PyInstaller registrado no PR.
 - [ ] **FV-T02** — Código morto · P0 · deps: FV-T01 · Aceite: inventário no PR; verificação igual ou melhor que a linha de base.
 - [ ] **FV-T03** — Documentos obsoletos · P1 · deps: FV-T01 · Aceite: specs e docs coerentes com o código; inventário no PR.
 - [ ] **FV-T04** — Dados de banco sem uso · P1 · deps: FV-T01 · Aceite: migração reversível no PR com teste de `up`/`down`; nada aplicado no banco real.
@@ -446,6 +496,18 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-10 | F5-T01 | Como os widgets aparecem na tela | Painel dentro da janela principal, com cartões arrastáveis (Recomendado; resposta do usuário). Sem janelas flutuantes separadas do Qt |
 | 2026-12-10 | F5-T07 | Shell do terminal embutido | PowerShell (Recomendado; resposta do usuário). Só o teclado do usuário escreve nele; voz e motores não |
 | 2026-12-10 | F5 | Pendências para a F5 funcionar de ponta a ponta (relato do `/executar-plano`) | Novas tarefas F5-T09 a F5-T13 (pedido do usuário): ligação no app com thread da interface, tela do painel, tela de cada widget, configuração do pomodoro e terminal confirmado no Windows |
+| 2026-12-11 | F8-T01 | Como o Jarbas usa teclado e mouse (pedido do usuário) | Ações fechadas (digitar, atalho permitido, clicar, rolar, clicar em elemento) com confirmação na tela e parada de emergência (resposta do usuário, recomendada) |
+| 2026-12-11 | F8-T01 | Caminho do WhatsApp | App WhatsApp Desktop: link `whatsapp://send` e automação de janela para atender (resposta do usuário, recomendada). Sem API Business nem WhatsApp Web |
+| 2026-12-11 | F8-T01 | Teams e Outlook: local ou nuvem | Local: Outlook clássico por COM e ligações do Teams por link + atalho de encerrar (resposta do usuário, recomendada). Sem Microsoft Graph; o novo Outlook fica fora |
+| 2026-12-11 | F8-T01 | "Pesquisar em documento do Office online" | Buscar o termo dentro do documento já aberto no navegador, com `Ctrl+F` (resposta do usuário, recomendada) |
+| 2026-12-11 | F8-T01 | Origem dos contatos | Contatos do Outlook clássico por COM (resposta do usuário; a recomendação era uma agenda própria no SQLite). WhatsApp usa o celular do contato no Outlook |
+| 2026-12-11 | F8-T01 | Confirmação de envios, ligações, digitação e cliques | Sempre confirmar na tela (resposta do usuário, recomendada), para os três motores |
+| 2026-12-11 | F8-T01 | Ler mensagens do Teams (pedido do usuário) | Microsoft Graph só para leitura de chats (`Chat.Read`, `User.Read`), com login por código de dispositivo (resposta do usuário, recomendada). Revê "sem Graph" apenas nesse ponto; pode exigir aprovação do administrador do tenant |
+| 2026-12-11 | F8-T01 | Quais motores recebem conteúdo de e-mails e mensagens | Claude e Gemma, nunca o Gemini (resposta do usuário, recomendada). Exceção à regra 5 da constituição |
+| 2026-12-11 | F8-T01 | Quais sites o Jarbas abre | Qualquer `http`/`https`, sem confirmação, com apelidos editáveis (resposta do usuário, recomendada) |
+| 2026-12-11 | F8-T01 | O que entra no resumo de mensagens | Tudo desde o último resumo de cada fonte (resposta do usuário; a recomendação era não lidas das últimas 24 h) |
+| 2026-12-11 | F8-T01 | Ler o Teams sem Graph (revisão pedida pelo usuário) | Ler na própria janela do Teams pela acessibilidade do Windows, abrindo cada chat não lido (resposta do usuário; a recomendação era só a lista de chats). Os chats abertos ficam lidos. Substitui a decisão do Graph: nenhum serviço de nuvem novo |
+| 2026-12-11 | F8-T01 | Contatos do WhatsApp e do Teams (revisão pedida pelo usuário) | Cada app usa os próprios contatos: busca do WhatsApp Desktop e busca do Teams; Outlook só para e-mail (resposta livre do usuário) |
 
 ## 8. Estratégia de testes
 
