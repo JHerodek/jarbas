@@ -6,8 +6,12 @@ from jarbas.tools.windows_ui import UiElement, WindowInfo
 class FakeUi:
     """Janelas e elementos em memória; registra foco, cliques e textos digitados."""
 
-    def __init__(self, tree: dict[str, list[UiElement]]) -> None:
+    def __init__(
+        self, tree: dict[str, list[UiElement]], texts: dict[str, str] | None = None
+    ) -> None:
         self.tree = tree
+        # Texto atual de cada campo, por nome (ex.: rascunho na caixa de mensagem).
+        self.texts: dict[str, str] = dict(texts or {})
         self.focused: list[str] = []
         self.invoked: list[str] = []
         self.typed: list[tuple[str, str]] = []
@@ -26,3 +30,28 @@ class FakeUi:
 
     def set_text(self, element: UiElement, text: str) -> None:
         self.typed.append((element.name, text))
+
+    def read_text(self, element: UiElement) -> str:
+        return self.texts.get(element.name, "")
+
+
+class FakeKeys:
+    """Teclado simulado: registra texto digitado e atalhos, sem mexer no teclado real."""
+
+    def __init__(self) -> None:
+        self.actions: list[tuple[str, object]] = []
+
+    def write(self, text: str) -> None:
+        self.actions.append(("write", text))
+
+    def hotkey(self, keys: tuple[str, ...]) -> None:
+        self.actions.append(("hotkey", keys))
+
+    def click(self, x: int, y: int, button: str, double: bool) -> None:
+        self.actions.append(("click", (x, y)))
+
+    def scroll(self, clicks: int) -> None:
+        self.actions.append(("scroll", clicks))
+
+    def screen_size(self) -> tuple[int, int]:
+        return (1920, 1080)
