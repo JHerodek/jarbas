@@ -21,6 +21,8 @@ from jarbas.engines.base import ToolSpec
 _JSON_TYPES: dict[type, str] = {str: "string", int: "integer", float: "number", bool: "boolean"}
 # Pergunta à tela: devolve True se o usuário confirmar a ação.
 Confirm = Callable[[str, dict[str, Any]], Awaitable[bool]]
+# Prepara o que a tela mostra antes de confirmar (ex.: destinatário resolvido), sem executar.
+Preview = Callable[..., Mapping[str, str]]
 DEFAULT_CONFIRM_TIMEOUT_SECONDS = 30.0
 
 
@@ -35,6 +37,7 @@ class _Entry:
     param_types: Mapping[str, type]
     required: frozenset[str]
     confirms: bool
+    preview: Preview | None
 
 
 class ToolRegistry:
@@ -60,12 +63,12 @@ class ToolRegistry:
         self._confirm_timeout = timeout_seconds
 
     def register(
-        self, description: str, confirms: bool = False
+        self, description: str, confirms: bool = False, preview: Preview | None = None
     ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorador: registra a função com o nome dela e a descrição dada."""
 
         def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
-            self.add(func, description, confirms=confirms)
+            self.add(func, description, confirms=confirms, preview=preview)
             return func
 
         return decorator
@@ -76,10 +79,13 @@ class ToolRegistry:
         description: str,
         name: str | None = None,
         confirms: bool = False,
+        preview: Preview | None = None,
     ) -> None:
         """Registra a função. O esquema dos parâmetros vem das anotações de tipo.
 
-        Com `confirms=True`, a ferramenta só roda depois de a tela confirmar (`acall`).
+        Com `confirms=True`, a ferramenta só roda depois de a tela confirmar (`acall`). O
+        `preview`, se houver, devolve o que a tela mostra na confirmação (ex.: destinatário
+        resolvido); sem ele, a tela mostra os argumentos.
         """
         tool_name = name or func.__name__
         if tool_name in self._entries:
@@ -117,6 +123,7 @@ class ToolRegistry:
             param_types=param_types,
             required=frozenset(required),
             confirms=confirms,
+            preview=preview,
         )
 
     def specs(self) -> list[ToolSpec]:
@@ -141,7 +148,8 @@ class ToolRegistry:
         """
         entry = self._validate(name, args)
         if entry.confirms:
-            await self._wait_confirmation(name, args)
+            shown = await asyncio.to_thread(self._preview, name, entry, args)
+            await self._wait_confirmation(name, shown)
         return await asyncio.to_thread(self._execute, name, entry, args)
 
     def _validate(self, name: str, args: Mapping[str, Any]) -> _Entry:
@@ -166,12 +174,23 @@ class ToolRegistry:
                 )
         return entry
 
-    async def _wait_confirmation(self, name: str, args: Mapping[str, Any]) -> None:
+    def _preview(self, name: str, entry: _Entry, args: Mapping[str, Any]) -> dict[str, Any]:
+        """O que a tela mostra: o `preview` da ferramenta, ou os próprios argumentos."""
+        if entry.preview is None:
+            return dict(args)
+        try:
+            return dict(entry.preview(**args))
+        except ToolError:
+            raise
+        except Exception as exc:
+            raise ToolError(f"erro ao preparar {name}") from exc
+
+    async def _wait_confirmation(self, name: str, shown: Mapping[str, Any]) -> None:
         if self._confirm is None:
             raise ToolError(f"{name}: confirmação indisponível")
         try:
             allowed = await asyncio.wait_for(
-                self._confirm(name, dict(args)), timeout=self._confirm_timeout
+                self._confirm(name, dict(shown)), timeout=self._confirm_timeout
             )
         except TimeoutError as exc:
             raise ToolError(f"{name}: sem confirmação; ação cancelada") from exc

@@ -386,7 +386,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - Arquivos: `src/jarbas/tools/windows_ui.py`, `src/jarbas/tools/office_online.py`, `pyproject.toml` (`pywinauto`), `tests/tools/fakes_ui.py`, `tests/tools/test_windows_ui.py`, `tests/tools/test_office_online.py`.
   - Fazer: camada fina sobre UI Automation (achar janela pelo título, focar, achar elemento por nome/papel, ler texto, digitar numa busca e listar resultados), com árvore simulada para os testes; `click_element`; `office_online_find`.
   - Aceite: AC005 (`click_element`), AC011.
-- [ ] **F8-T06** — Outlook: contatos e envio de e-mail · P0 · [PREENCHER] · deps: F8-T02, F3-T02
+- [x] **F8-T06** — Outlook: contatos e envio de e-mail · P0 · [PREENCHER] · deps: F8-T02, F3-T02
   - Arquivos: `src/jarbas/tools/outlook.py`, `pyproject.toml` (`pywin32`), `tests/tools/test_contacts.py`, `tests/tools/test_outlook.py`.
   - Fazer: busca de contato por nome e apelido sem acento nem maiúscula, com escolha na tela quando houver vários; `send_email` com anexo de pasta permitida; mensagem clara sem Outlook clássico.
   - Aceite: AC007 (parte do Outlook), AC008.
