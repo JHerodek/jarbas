@@ -359,7 +359,7 @@ class ChatController(QObject):
         loop = asyncio.get_running_loop()
         self._confirm_future = loop.create_future()
         detail = str(tool_input.get("command") or tool_input.get("file_path") or "")
-        self._confirm_text = f"O Claude quer usar {tool_name}: {detail[:200]}"
+        self._confirm_text = f"O Jarbas quer usar {tool_name}: {detail[:200]}"
         self.confirmChanged.emit()
         try:
             return await self._confirm_future

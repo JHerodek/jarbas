@@ -70,7 +70,7 @@ def _sdk_tool(registry: ToolRegistry, spec: ToolSpec) -> SdkMcpTool[Any]:
     @tool(spec.name, spec.description, spec.parameters)
     async def handler(args: dict[str, Any]) -> dict[str, Any]:
         try:
-            result = registry.call(spec.name, args)
+            result = await registry.acall(spec.name, args)
         except ToolError as exc:
             return {"content": [{"type": "text", "text": str(exc)}], "is_error": True}
         except Exception:

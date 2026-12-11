@@ -284,6 +284,8 @@ def run() -> int:
         voice=voice_services,
         observe=observe.handle_text,
     )
+    # Ferramentas que pedem confirmação (todos os motores) usam o mesmo diálogo da tela.
+    registry.set_confirmation(controller.request_confirmation, config.confirm_timeout_seconds)
 
     def save_settings(model: str, key: str) -> None:
         config.gemini_model = model

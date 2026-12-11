@@ -369,7 +369,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
 - [x] **F8-T01** — Spec do controle do PC e apps de escritório · P0 · [PREENCHER] · deps: F3-T01, F4-T05
   - Arquivos: `specs/features/desktop-control/spec.md`, `specs/constitution.md` (exceção à regra 5).
   - Aceite: spec com AC001 a AC020, seção de segurança e decisões registradas na tabela.
-- [ ] **F8-T02** — Confirmação no registro de ferramentas · P0 · [PREENCHER] · deps: F8-T01
+- [x] **F8-T02** — Confirmação no registro de ferramentas · P0 · [PREENCHER] · deps: F8-T01
   - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/ui/chat.py`, `src/jarbas/app.py`, `src/jarbas/config.py`, `tests/tools/test_registry_confirm.py`.
   - Fazer: marcar ferramenta como "confirma" no registro; a chamada espera `confirm` (o mesmo diálogo que hoje serve as nativas do Claude) com tempo limite `confirm_timeout_seconds` (padrão 30); vale para Claude, Gemini, Gemma e o motor falso. Config `desktop_control_enabled` (padrão `false`): desligada, nenhuma ferramenta da F8 é registrada.
   - Aceite: AC001.

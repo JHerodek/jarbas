@@ -1,12 +1,17 @@
 """Registro único de ferramentas do Jarbas.
 
-É a lista fechada de ações que um motor pode executar. Claude e Gemini recebem
+É a lista fechada de ações que um motor pode executar. Claude, Gemini e Gemma recebem
 as mesmas entradas daqui, e nenhuma ferramenta existe fora deste registro.
 Os argumentos são validados antes de qualquer chamada; nada é executado por texto.
+
+Ferramentas marcadas `confirms` só executam depois que a tela confirma (`Sim`). A
+confirmação fica aqui, no registro, e não em cada motor: por isso os motores chamam
+`acall`, que espera a resposta do usuário com tempo limite.
 """
 
+import asyncio
 import inspect
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, get_type_hints
 
@@ -14,10 +19,13 @@ from jarbas.engines.base import ToolSpec
 
 # Tipos Python aceitos nos parâmetros e o tipo JSON correspondente.
 _JSON_TYPES: dict[type, str] = {str: "string", int: "integer", float: "number", bool: "boolean"}
+# Pergunta à tela: devolve True se o usuário confirmar a ação.
+Confirm = Callable[[str, dict[str, Any]], Awaitable[bool]]
+DEFAULT_CONFIRM_TIMEOUT_SECONDS = 30.0
 
 
 class ToolError(Exception):
-    """Chamada recusada: ferramenta desconhecida ou argumentos inválidos."""
+    """Chamada recusada: ferramenta desconhecida, argumentos inválidos ou sem confirmação."""
 
 
 @dataclass(frozen=True)
@@ -26,6 +34,7 @@ class _Entry:
     func: Callable[..., Any]
     param_types: Mapping[str, type]
     required: frozenset[str]
+    confirms: bool
 
 
 class ToolRegistry:
@@ -34,26 +43,44 @@ class ToolRegistry:
     def __init__(self) -> None:
         self._entries: dict[str, _Entry] = {}
         self._listeners: list[Callable[[str, bool], None]] = []
+        self._confirm: Confirm | None = None
+        self._confirm_timeout = DEFAULT_CONFIRM_TIMEOUT_SECONDS
 
     def add_listener(self, listener: Callable[[str, bool], None]) -> None:
         """Avisa `listener(nome, ok)` depois de cada ação executada (ok=False se ela falhou).
 
-        Chamadas recusadas antes de executar (ferramenta desconhecida, argumento inválido)
-        não avisam ninguém: nada foi executado.
+        Chamadas recusadas antes de executar (ferramenta desconhecida, argumento inválido,
+        confirmação negada) não avisam ninguém: nada foi executado.
         """
         self._listeners.append(listener)
 
-    def register(self, description: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    def set_confirmation(self, confirm: Confirm | None, timeout_seconds: float) -> None:
+        """Define quem pergunta à tela e quanto tempo esperar pela resposta."""
+        self._confirm = confirm
+        self._confirm_timeout = timeout_seconds
+
+    def register(
+        self, description: str, confirms: bool = False
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorador: registra a função com o nome dela e a descrição dada."""
 
         def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
-            self.add(func, description)
+            self.add(func, description, confirms=confirms)
             return func
 
         return decorator
 
-    def add(self, func: Callable[..., Any], description: str, name: str | None = None) -> None:
-        """Registra a função. O esquema dos parâmetros vem das anotações de tipo."""
+    def add(
+        self,
+        func: Callable[..., Any],
+        description: str,
+        name: str | None = None,
+        confirms: bool = False,
+    ) -> None:
+        """Registra a função. O esquema dos parâmetros vem das anotações de tipo.
+
+        Com `confirms=True`, a ferramenta só roda depois de a tela confirmar (`acall`).
+        """
         tool_name = name or func.__name__
         if tool_name in self._entries:
             raise ValueError(f"ferramenta já registrada: {tool_name}")
@@ -89,6 +116,7 @@ class ToolRegistry:
             func=func,
             param_types=param_types,
             required=frozenset(required),
+            confirms=confirms,
         )
 
     def specs(self) -> list[ToolSpec]:
@@ -96,7 +124,27 @@ class ToolRegistry:
         return [entry.spec for entry in self._entries.values()]
 
     def call(self, name: str, args: Mapping[str, Any]) -> Any:
-        """Valida os argumentos e executa a ferramenta. Lança `ToolError` se recusar."""
+        """Valida os argumentos e executa a ferramenta. Lança `ToolError` se recusar.
+
+        Ferramenta que pede confirmação não roda aqui: use `acall`.
+        """
+        entry = self._validate(name, args)
+        if entry.confirms:
+            raise ToolError(f"{name}: precisa de confirmação na tela")
+        return self._execute(name, entry, args)
+
+    async def acall(self, name: str, args: Mapping[str, Any]) -> Any:
+        """Como `call`, mas espera a confirmação da tela para ferramentas que a pedem.
+
+        Sem confirmação configurada, sem resposta no tempo limite ou com recusa, a ferramenta
+        não roda e a chamada lança `ToolError`. A execução sai da thread da interface.
+        """
+        entry = self._validate(name, args)
+        if entry.confirms:
+            await self._wait_confirmation(name, args)
+        return await asyncio.to_thread(self._execute, name, entry, args)
+
+    def _validate(self, name: str, args: Mapping[str, Any]) -> _Entry:
         entry = self._entries.get(name)
         if entry is None:
             raise ToolError(f"ferramenta desconhecida: {name}")
@@ -116,7 +164,21 @@ class ToolRegistry:
                     f"{name}.{arg_name}: esperado {_JSON_TYPES[expected]}, "
                     f"recebido {type(value).__name__}"
                 )
+        return entry
 
+    async def _wait_confirmation(self, name: str, args: Mapping[str, Any]) -> None:
+        if self._confirm is None:
+            raise ToolError(f"{name}: confirmação indisponível")
+        try:
+            allowed = await asyncio.wait_for(
+                self._confirm(name, dict(args)), timeout=self._confirm_timeout
+            )
+        except TimeoutError as exc:
+            raise ToolError(f"{name}: sem confirmação; ação cancelada") from exc
+        if not allowed:
+            raise ToolError(f"{name}: ação recusada pelo usuário")
+
+    def _execute(self, name: str, entry: _Entry, args: Mapping[str, Any]) -> Any:
         try:
             result = entry.func(**args)
         except ToolError:
