@@ -199,3 +199,21 @@ def test_tempo_de_confirmacao_invalido_e_recusado(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigError, match="maior que zero"):
         ConfigStore(tmp_path).load()
+
+
+def test_apelidos_de_site_tem_padroes_e_aceitam_so_http(tmp_path: Path) -> None:
+    padrao = ConfigStore(tmp_path).load()
+    assert padrao.site_aliases["youtube"] == "https://www.youtube.com"
+
+    (tmp_path / "config.toml").write_text(
+        '[site_aliases]\nwiki = "https://pt.wikipedia.org"\n', encoding="utf-8"
+    )
+    assert ConfigStore(tmp_path).load().site_aliases == {"wiki": "https://pt.wikipedia.org"}
+
+
+@pytest.mark.parametrize("url", ["file:///C:/x", "javascript:alert(1)", "https://"])
+def test_apelido_com_endereco_nao_permitido_e_recusado(tmp_path: Path, url: str) -> None:
+    (tmp_path / "config.toml").write_text(f'[site_aliases]\nx = "{url}"\n', encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="http"):
+        ConfigStore(tmp_path).load()

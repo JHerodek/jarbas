@@ -178,5 +178,5 @@ Os pedidos acima passam pelo motor. Entram na tabela de comandos de voz, **sem m
 ## Questões em aberto
 
 - Biblioteca de teclado e mouse (F8-T04) — opções: `pyautogui` (recomendada: parada no canto pronta, BSD, simples), `pynput` (só entrada, sem parada pronta), só `pywinauto` (sem coordenadas).
-- Navegador padrão: como achar as janelas dele para `close_browser` — conferir na tarefa (pela associação `https` do Windows, só leitura, sem alterar o registro).
+- Navegador padrão (decidido em F8-T03, resposta do usuário): `close_browser` fecha as janelas abertas de uma lista fixa de navegadores (Chrome, Edge, Firefox, Brave, Opera), sem ler o registro do Windows, por causa da regra de não tocar o registro.
 - Atalhos e elementos de janela do Teams e do WhatsApp (busca, botões de ligar e de atender, `Ctrl+Shift+H` para encerrar, lista de chats não lidos): conferir no Teams novo e no WhatsApp Desktop atuais, na documentação atual e na checagem manual (AC015) antes de dar a tarefa como pronta. Não conferido nesta spec.
