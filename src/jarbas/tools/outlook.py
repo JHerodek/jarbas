@@ -9,6 +9,8 @@ O backend padrão usa `win32com` e só funciona no Windows, com o Outlook cláss
 
 import importlib
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -22,12 +24,24 @@ MAX_BODY_CHARS = 10000
 NO_CLASSIC_OUTLOOK = "Não encontrei o Outlook clássico; o novo Outlook não permite automação local."
 
 
+@dataclass(frozen=True)
+class MailItem:
+    """Item da caixa de entrada. O endereço do remetente não sai daqui: só o nome."""
+
+    sender: str
+    subject: str
+    received: datetime
+    body: str
+
+
 class OutlookBackend(Protocol):
     def classic_available(self) -> bool: ...
 
     def contacts(self) -> list[Contact]: ...
 
     def send(self, address: str, subject: str, body: str, attachment: str | None) -> None: ...
+
+    def inbox_since(self, since: datetime) -> list[MailItem]: ...
 
 
 def check_attachment(raw: str, roots: Sequence[Path]) -> Path | None:
@@ -115,6 +129,25 @@ class _LazyWin32Outlook:
             )
         return found
 
+    def inbox_since(self, since: datetime) -> list[MailItem]:
+        """Itens recebidos depois de `since`, do mais novo para o mais antigo."""
+        items = self._app().GetNamespace("MAPI").GetDefaultFolder(6).Items  # 6 = caixa de entrada
+        items.Sort("[ReceivedTime]", True)
+        found: list[MailItem] = []
+        for item in items:
+            received = _aware(item.ReceivedTime)
+            if received <= since:
+                break
+            found.append(
+                MailItem(
+                    sender=str(getattr(item, "SenderName", "") or ""),
+                    subject=str(getattr(item, "Subject", "") or ""),
+                    received=received,
+                    body=str(getattr(item, "Body", "") or ""),
+                )
+            )
+        return found
+
     def send(self, address: str, subject: str, body: str, attachment: str | None) -> None:
         mail = self._app().CreateItem(0)  # 0 = e-mail
         mail.To = address
@@ -123,3 +156,9 @@ class _LazyWin32Outlook:
         if attachment:
             mail.Attachments.Add(attachment)
         mail.Send()
+
+
+def _aware(value: Any) -> datetime:
+    """Data do COM como datetime com fuso. Sem fuso, o COM usa a hora local."""
+    moment = datetime(value.year, value.month, value.day, value.hour, value.minute, value.second)
+    return moment.astimezone(UTC)

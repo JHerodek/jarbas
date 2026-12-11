@@ -1,10 +1,11 @@
 import asyncio
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from jarbas.tools.contacts import Contact
-from jarbas.tools.outlook import NO_CLASSIC_OUTLOOK, build_outlook_tools
+from jarbas.tools.outlook import NO_CLASSIC_OUTLOOK, MailItem, build_outlook_tools
 from jarbas.tools.registry import ToolError, ToolRegistry
 
 
@@ -25,6 +26,9 @@ class OutlookFalso:
 
     def send(self, address: str, subject: str, body: str, attachment: str | None) -> None:
         self.enviados.append((address, subject, body, attachment))
+
+    def inbox_since(self, since: datetime) -> list[MailItem]:
+        return []
 
 
 @pytest.fixture
