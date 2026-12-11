@@ -17,6 +17,7 @@ dependencies = [
     "pyautogui>=0.9.54",
     "pyside6>=6.8",
     "pyttsx3>=2.99",
+    "pywinauto>=0.6.9",
     "qasync>=0.28.0",
     "sounddevice>=0.5.6",
     "tomli-w>=1.1",
@@ -57,8 +58,8 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-# qasync, sounddevice, faster-whisper, pyttsx3, vosk, apscheduler e pyautogui não trazem tipos (py.typed).
-module = ["qasync", "qasync.*", "sounddevice", "sounddevice.*", "faster_whisper", "faster_whisper.*", "pyttsx3", "pyttsx3.*", "vosk", "vosk.*", "apscheduler", "apscheduler.*", "pyautogui", "pyautogui.*"]
+# qasync, sounddevice, faster-whisper, pyttsx3, vosk, apscheduler, pyautogui e pywinauto não trazem tipos (py.typed).
+module = ["qasync", "qasync.*", "sounddevice", "sounddevice.*", "faster_whisper", "faster_whisper.*", "pyttsx3", "pyttsx3.*", "vosk", "vosk.*", "apscheduler", "apscheduler.*", "pyautogui", "pyautogui.*", "pywinauto", "pywinauto.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
