@@ -456,6 +456,8 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F8-T01 | Quais motores recebem conteúdo de e-mails e mensagens | Claude e Gemma, nunca o Gemini (resposta do usuário, recomendada). Exceção à regra 5 da constituição |
 | 2026-12-11 | F8-T01 | Quais sites o Jarbas abre | Qualquer `http`/`https`, sem confirmação, com apelidos editáveis (resposta do usuário, recomendada) |
 | 2026-12-11 | F8-T01 | O que entra no resumo de mensagens | Tudo desde o último resumo de cada fonte (resposta do usuário; a recomendação era não lidas das últimas 24 h) |
+| 2026-12-11 | F8-T01 | Ler o Teams sem Graph (revisão pedida pelo usuário) | Ler na própria janela do Teams pela acessibilidade do Windows, abrindo cada chat não lido (resposta do usuário; a recomendação era só a lista de chats). Os chats abertos ficam lidos. Substitui a decisão do Graph: nenhum serviço de nuvem novo |
+| 2026-12-11 | F8-T01 | Contatos do WhatsApp e do Teams (revisão pedida pelo usuário) | Cada app usa os próprios contatos: busca do WhatsApp Desktop e busca do Teams; Outlook só para e-mail (resposta livre do usuário) |
 
 ## 8. Estratégia de testes
 

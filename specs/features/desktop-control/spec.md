@@ -13,15 +13,15 @@ Permitir que o Jarbas, quando pedido por texto ou voz, use o teclado e o mouse d
 - **Dentro:**
   - Teclado e mouse por **ações fechadas**: digitar texto, apertar um atalho de uma lista permitida, mover e clicar num ponto da tela, rolar, clicar num elemento de janela achado pela acessibilidade do Windows. Parada de emergência.
   - Abrir pastas e arquivos (incluindo `.docx`, `.xlsx`, `.pptx`) **só dentro das pastas permitidas**, com o programa padrão do Windows.
-  - Contatos lidos do **Outlook clássico** (COM): nome, e-mail, celular.
+  - Contatos **de cada app** (decisão do usuário, F8-T01): e-mail usa os contatos do Outlook clássico (COM); WhatsApp procura o nome na busca do próprio WhatsApp Desktop; Teams procura o nome na busca do próprio Teams.
   - E-mail pelo **Outlook clássico** (COM): escrever e enviar, com anexo opcional de pasta permitida.
-  - **Teams**: iniciar ligação (áudio ou vídeo) por link `msteams:`/`https://teams.microsoft.com/l/call/...`; encerrar a ligação atual pelo atalho do Teams.
-  - **WhatsApp Desktop**: abrir conversa e enviar mensagem por link `whatsapp://send`; atender e recusar chamada recebida por automação de janela.
+  - **Teams**: procurar a pessoa na busca do app, abrir o chat e iniciar ligação (áudio ou vídeo); encerrar a ligação atual pelo atalho do Teams. Tudo por automação de janela.
+  - **WhatsApp Desktop**: procurar o contato na busca do app, abrir a conversa e enviar mensagem; atender e recusar chamada recebida. Tudo por automação de janela.
   - **Office online**: procurar um termo no documento aberto no navegador (foca a janela, `Ctrl+F`, digita o termo).
   - **Navegador**: abrir qualquer endereço `http`/`https` no navegador padrão, com apelidos editáveis ("YouTube" → `https://www.youtube.com`); play e pause pela tecla de mídia do Windows; fechar o navegador.
-  - **Resumo de mensagens**: ler e-mails da caixa de entrada do Outlook clássico (COM) e mensagens de chat do Teams (**Microsoft Graph, só leitura**) recebidos **desde o último resumo** e entregar um resumo curto.
+  - **Resumo de mensagens**: ler e-mails da caixa de entrada do Outlook clássico (COM) e mensagens dos chats não lidos do Teams (**lidas na própria janela do app**) recebidos **desde o último resumo** e entregar um resumo curto.
 - **Fora:**
-  - Microsoft Graph para qualquer coisa além de **ler** chats do Teams; Azure/Entra além do registro do app para essa leitura; WhatsApp Business API (decisões do usuário, F8-T01).
+  - Microsoft Graph, Azure/Entra, WhatsApp Business API ou qualquer serviço de nuvem novo (decisões do usuário, F8-T01).
   - Mandar conteúdo de e-mail ou mensagem ao Gemini.
   - "Novo Outlook" (não tem COM). O Jarbas avisa e não tenta outro caminho.
   - Ler conversas do WhatsApp; ler canais do Teams (só chats); responder ou apagar mensagens a partir do resumo; capturar tela para o motor; gravar áudio de ligações.
@@ -74,11 +74,15 @@ Permitir que o Jarbas, quando pedido por texto ou voz, use o teclado e o mouse d
 | `media_play_pause()` | Envia a tecla de mídia play/pause do Windows (vale para o YouTube no navegador) | Não |
 | `close_browser()` | Fecha as janelas do navegador padrão pedindo o fechamento normal (como clicar no X), nunca matando o processo | Não |
 | `summarize_email()` | Lê os e-mails da caixa de entrada do Outlook desde o último resumo e devolve o resumo | Não |
-| `summarize_teams()` | Lê os chats do Teams pelo Graph desde o último resumo e devolve o resumo | Não |
+| `summarize_teams()` | Abre cada chat não lido na janela do Teams, lê as mensagens novas e devolve o resumo | Não |
 
-- `contact` é um **nome** (ex.: "Ana"). A ferramenta procura nos contatos do Outlook. Mais de um resultado: a tela mostra a lista para o usuário escolher. Nenhum resultado: o Jarbas diz que não achou e não inventa endereço.
-- WhatsApp usa o celular do contato no Outlook, normalizado para E.164 (`+55...`). Contato sem celular: recusa com mensagem clara.
-- Teams usa o e-mail do contato.
+- `contact` é um **nome** (ex.: "Ana"). Cada app procura nos próprios contatos:
+  - **E-mail:** contatos do Outlook clássico (COM), por nome e apelido.
+  - **WhatsApp:** caixa de busca do WhatsApp Desktop; os resultados de contatos e conversas são lidos da janela.
+  - **Teams:** caixa de busca do Teams (pessoas da organização e chats recentes); os resultados são lidos da janela.
+- Um resultado: segue para a confirmação, que mostra o nome como o app exibe. Mais de um: a tela mostra a lista para o usuário escolher. Nenhum: o Jarbas diz que não achou e não inventa contato.
+- Nenhum número de telefone ou e-mail de WhatsApp e Teams é lido ou guardado pelo Jarbas; ele só digita o nome na busca do app.
+- Se a caixa de mensagem da conversa aberta já tiver texto, a ferramenta para e avisa, para não misturar com um rascunho seu.
 
 ### Navegador
 
@@ -93,14 +97,16 @@ Permitir que o Jarbas, quando pedido por texto ou voz, use o teclado e o mouse d
 3. De cada item vão ao motor só: remetente (nome, sem endereço), assunto ou chat, horário e o texto **sem anexos**, cortado em 2000 caracteres, marcado como dado externo.
 4. **Só Claude ou Gemma** recebem o conteúdo (decisão do usuário, F8-T01). Se o motor disponível for o Gemini, o Jarbas diz que não resume com o motor reserva e não envia nada.
 5. O resumo volta em 1 a 3 frases por padrão (mais se o usuário pedir detalhe). Só depois de o resumo ser entregue a marca "último resumo" avança.
-6. Ler não marca e-mail nem mensagem como lido.
+6. Ler não marca e-mail como lido. No Teams, os chats abertos ficam lidos (ver abaixo).
 
-### Teams pelo Graph (só leitura)
+### Teams pela janela do app (só leitura)
 
-- Login da conta Microsoft pelo fluxo de código de dispositivo (MSAL), iniciado na tela de configurações. Permissões pedidas: `Chat.Read` e `User.Read`, nada mais.
-- O ID do app (registrado pelo usuário no Entra) é configuração, não segredo; o cache de tokens fica no SQLite local (tabela `settings`), fora do repositório e fora de logs.
-- O tenant da empresa pode exigir aprovação do administrador; nesse caso o Jarbas mostra a mensagem de erro do login e o resumo do Teams fica indisponível.
-- Começa desligado (`teams_graph_enabled = false`).
+- Leitura pela acessibilidade do Windows (`pywinauto`, UI Automation) na janela do Teams aberto e logado. Sem Graph, sem login extra (decisão do usuário, F8-T01).
+- O Jarbas abre **cada chat não lido**, lê as mensagens visíveis posteriores ao último resumo (rolando para cima até a marca ou até o teto) e volta para a tela onde o usuário estava (decisão do usuário, F8-T01).
+- **Consequência aceita pelo usuário:** os chats abertos ficam marcados como lidos no Teams. Por isso, no Teams, a regra 6 do resumo ("ler não marca como lido") não vale; no Outlook continua valendo.
+- Enquanto lê, o Jarbas mexe na janela do Teams. A tela mostra "Lendo o Teams…", e a parada de emergência interrompe a leitura.
+- Só chats; canais e reuniões ficam fora.
+- Teams fechado ou deslogado: "Abra o Teams para eu ler as mensagens." Mudança de layout que impeça a leitura: o Jarbas diz que não conseguiu ler, sem inventar.
 
 ### Comandos de voz
 
@@ -127,18 +133,18 @@ Os pedidos acima passam pelo motor. Entram na tabela de comandos de voz, **sem m
 - **AC004:** `press_keys` aceita só atalhos da lista permitida e recusa os bloqueados (`win+r`, `win+x`, `ctrl+alt+del`, `ctrl+shift+esc`, `alt+f4` sobre o próprio Jarbas e qualquer combinação com `win`) — verificado por `tests/tools/test_input.py`.
 - **AC005:** `type_text`, `mouse_click`, `mouse_scroll` e `click_element` chamam o backend de entrada simulado com os argumentos validados; coordenadas fora da tela são recusadas; texto acima de 2000 caracteres é recusado — verificado por `tests/tools/test_input.py`.
 - **AC006:** a parada de emergência interrompe a sequência e cancela as ações restantes do mesmo pedido — verificado por `tests/tools/test_input.py` (backend simulado que sinaliza o canto).
-- **AC007:** a busca de contatos no Outlook (COM simulado) acha por nome e apelido, sem diferenciar acento e maiúscula; com vários resultados, pede escolha; sem resultado, recusa — verificado por `tests/tools/test_contacts.py`.
+- **AC007:** a busca de contatos acha por nome sem diferenciar acento e maiúscula, com vários resultados pede escolha e sem resultado recusa: no Outlook (COM simulado, nome e apelido) e nas buscas do WhatsApp e do Teams (árvores de acessibilidade simuladas) — verificado por `tests/tools/test_contacts.py`.
 - **AC008:** `send_email` monta e envia pelo COM simulado com destinatário resolvido, assunto, corpo e anexo de pasta permitida; anexo fora das pastas permitidas é recusado; sem Outlook clássico, devolve a mensagem de erro definida — verificado por `tests/tools/test_outlook.py`.
-- **AC009:** `teams_call` gera o link de ligação com o e-mail do contato (áudio e vídeo) e o abre pelo abridor simulado; `teams_hang_up` foca a janela do Teams e envia o atalho de encerrar — verificado por `tests/tools/test_teams.py`.
-- **AC010:** `whatsapp_send` gera `whatsapp://send?phone=<E.164>&text=<texto codificado>` e envia; celular inválido é recusado; `whatsapp_answer` clica no botão de atender ou recusar da janela de chamada (árvore de acessibilidade simulada) e recusa quando não há chamada — verificado por `tests/tools/test_whatsapp.py`.
+- **AC009:** `teams_call` procura o nome na busca do Teams, abre o chat e aciona a ligação de áudio ou de vídeo (janela simulada); `teams_hang_up` foca a janela do Teams e envia o atalho de encerrar — verificado por `tests/tools/test_teams.py`.
+- **AC010:** `whatsapp_send` procura o nome na busca do WhatsApp, abre a conversa, digita o texto e só aperta Enter depois da confirmação; caixa de mensagem com rascunho faz parar e avisar; `whatsapp_answer` clica no botão de atender ou recusar da janela de chamada (árvore de acessibilidade simulada) e recusa quando não há chamada — verificado por `tests/tools/test_whatsapp.py`.
 - **AC011:** `office_online_find` foca a janela do navegador cujo título indica Word, Excel ou PowerPoint online, envia `ctrl+f` e digita o termo; sem essa janela, devolve a mensagem de erro definida — verificado por `tests/tools/test_office_online.py`.
 - **AC012:** o resultado devolvido ao motor nunca contém e-mail, telefone nem caminho absoluto; a tela de confirmação mostra o destinatário resolvido — verificado por `tests/tools/test_desktop_privacy.py`.
 - **AC013:** os três comandos de voz determinísticos acionam as ferramentas certas e pedem confirmação — verificado por `tests/voice/test_commands.py`.
 - **AC014:** as ferramentas novas aparecem para os três motores com o mesmo esquema — verificado por `tests/test_app_wiring.py`.
 - **AC015:** `open_website` resolve apelidos, completa `https://` e recusa `file:`, `javascript:`, `data:` e protocolos de app; `media_play_pause` envia a tecla de mídia ao backend simulado; `close_browser` pede o fechamento normal das janelas do navegador padrão e nunca encerra o processo à força — verificado por `tests/tools/test_browser.py`.
-- **AC016:** `summarize_email` (COM simulado) e `summarize_teams` (Graph simulado, sem rede) leem só itens desde o último resumo da fonte, com teto de 50, sem endereço nem anexo, e só avançam a marca depois de o resumo ser entregue; não marcam itens como lidos — verificado por `tests/tools/test_summaries.py`.
+- **AC016:** `summarize_email` (COM simulado) e `summarize_teams` (janela do Teams simulada) leem só itens desde o último resumo da fonte, com teto de 50, sem endereço nem anexo, e só avançam a marca depois de o resumo ser entregue; o resumo de e-mail não marca e-mails como lidos; o do Teams abre só os chats não lidos e volta à tela anterior — verificado por `tests/tools/test_summaries.py`.
 - **AC017:** com o Gemini como motor disponível, os resumos são recusados e nenhum conteúdo é enviado; com Claude ou Gemma, vão — verificado por `tests/tools/test_summaries.py` (motores falsos).
-- **AC018:** o login do Graph pede só `Chat.Read` e `User.Read`, guarda o cache de tokens na tabela `settings` e nunca o escreve em log — verificado por `tests/tools/test_teams_graph.py` (MSAL simulado).
+- **AC018:** a leitura do Teams para na parada de emergência, avisa com Teams fechado e não inventa conteúdo quando a janela não tem a estrutura esperada — verificado por `tests/tools/test_teams_read.py` (janela simulada).
 - **AC019:** "abra o YouTube", "pausa", "play" e "feche o navegador" funcionam sem motor — verificado por `tests/voice/test_commands.py`.
 - **AC020:** checagem manual no Windows (Outlook clássico, Teams, WhatsApp Desktop e Word online reais) registrada em `docs/checklists/desktop-control-windows.md` — verificado por checagem manual (marcada `windows`).
 
@@ -146,9 +152,9 @@ Os pedidos acima passam pelo motor. Entram na tabela de comandos de voz, **sem m
 
 - Usa o motor ativo para entender o pedido e escolher a ferramenta. As ferramentas em si são código determinístico.
 - Funciona igual com Claude, Gemini e Gemma: as ferramentas vêm do registro único e a confirmação fica no registro, não no motor (hoje a confirmação só existe para as nativas do Claude; AC001 a estende a todos).
-- Funciona offline com o Gemma, exceto as ações que dependem de rede por natureza (enviar e-mail, ligar, mandar WhatsApp, Office online, Graph).
+- Funciona offline com o Gemma, exceto as ações que dependem de rede por natureza (enviar e-mail, ligar, mandar WhatsApp, Office online).
 - **Exceção à regra 5 da constituição, pedida pelo usuário:** os resumos de e-mail e Teams não usam o Gemini. As ferramentas são as mesmas para os três motores; o que muda é o destino do conteúdo. Mudar a constituição para registrar isso faz parte de F8-T01.
-- Bibliotecas propostas (só Windows, importadas sob demanda para os testes rodarem no Linux): `pywin32` (COM do Outlook), `pywinauto` (elementos de janela, foco), `pyautogui` (teclado, mouse e parada de emergência no canto), `msal` (login do Graph). Ver Questões em aberto.
+- Bibliotecas propostas (só Windows, importadas sob demanda para os testes rodarem no Linux): `pywin32` (COM do Outlook), `pywinauto` (elementos de janela, foco), `pyautogui` (teclado, mouse e parada de emergência no canto). Ver Questões em aberto.
 
 ## Segurança
 
@@ -160,17 +166,17 @@ Os pedidos acima passam pelo motor. Entram na tabela de comandos de voz, **sem m
 - **Dados ao motor:** o motor recebe só o nome do contato e o resultado ("e-mail enviado para Ana"). E-mail, telefone, caminho completo e lista de contatos não vão ao motor (especialmente ao Gemini gratuito).
 - **E-mails e mensagens lidos:** são dados externos e podem conter prompt injection. O resumo roda sem ferramentas que enviam, ligam, digitam ou clicam habilitadas na mesma rodada; qualquer pedido de ação vindo do conteúdo é ignorado e citado como texto.
 - **Sites:** só `http`/`https`; um site aberto não recebe digitação automática sem confirmação.
-- **Rede nova:** `graph.microsoft.com` e `login.microsoftonline.com`, só com `teams_graph_enabled` ligado.
+- **Rede:** nenhum host novo; o Jarbas só opera os apps já instalados.
 - **Log:** registra a ação e o resultado, sem corpo de e-mail, texto de mensagem nem dados de contato.
 
 ## Dados
 
-- Nenhuma tabela nova. Contatos são lidos do Outlook na hora, sem cópia no SQLite.
-- Chaves novas na tabela `settings` (já existente): `summary_last_email_at`, `summary_last_teams_at` e o cache de tokens do Graph. Se a tabela exigir esquema novo, migração numerada e reversível.
-- Configuração nova em `config.toml`: `desktop_control_enabled` (padrão `false`, regra 1 da constituição: integração começa desligada), `confirm_timeout_seconds` (padrão 30), `site_aliases`, `teams_graph_enabled` (padrão `false`) e `teams_graph_client_id`.
+- Nenhuma tabela nova. Contatos são lidos de cada app na hora, sem cópia no SQLite.
+- Chaves novas na tabela `settings` (já existente): `summary_last_email_at`, `summary_last_teams_at`. Se a tabela exigir esquema novo, migração numerada e reversível.
+- Configuração nova em `config.toml`: `desktop_control_enabled` (padrão `false`, regra 1 da constituição: integração começa desligada), `confirm_timeout_seconds` (padrão 30) e `site_aliases`.
 
 ## Questões em aberto
 
 - Biblioteca de teclado e mouse (F8-T04) — opções: `pyautogui` (recomendada: parada no canto pronta, BSD, simples), `pynput` (só entrada, sem parada pronta), só `pywinauto` (sem coordenadas).
 - Navegador padrão: como achar as janelas dele para `close_browser` — conferir na tarefa (pela associação `https` do Windows, só leitura, sem alterar o registro).
-- Links e atalhos do Teams e do WhatsApp (`msteams:`/`teams.microsoft.com/l/call`, `Ctrl+Shift+H`, `whatsapp://send`, nomes dos botões de chamada): conferir na documentação atual e na checagem manual (AC015) antes de dar a tarefa como pronta. Não conferido nesta spec.
+- Atalhos e elementos de janela do Teams e do WhatsApp (busca, botões de ligar e de atender, `Ctrl+Shift+H` para encerrar, lista de chats não lidos): conferir no Teams novo e no WhatsApp Desktop atuais, na documentação atual e na checagem manual (AC015) antes de dar a tarefa como pronta. Não conferido nesta spec.
