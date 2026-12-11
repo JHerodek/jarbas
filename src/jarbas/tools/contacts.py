@@ -41,3 +41,15 @@ def resolve_contact(records: Iterable[ContactRecord], query: str) -> ContactReco
     if len(found) > 1:
         raise ToolError(f"há mais de um contato com o nome {query.strip()}; diga o nome completo")
     return found[0]
+
+
+def match_names(names: Iterable[str], query: str) -> list[str]:
+    """Nomes de resultado de busca (de um app) iguais ao pedido; sem igual, os que o contêm."""
+    needle = fold(query.strip())
+    if not needle:
+        raise ToolError("diga o nome do contato")
+    pool = list(names)
+    exact = [n for n in pool if fold(n) == needle]
+    if exact:
+        return exact
+    return [n for n in pool if needle in fold(n)]
