@@ -14,6 +14,7 @@ class FakeUi:
         self.focados: list[int] = []
         self.invocados: list[int] = []
         self.textos_focados: list[int] = []
+        self.pausas: list[float] = []
 
     def windows(self) -> list[WindowInfo]:
         return [WindowInfo(handle=i, title=t) for i, t in enumerate(self._titulos)]
@@ -29,6 +30,9 @@ class FakeUi:
 
     def invoke_element(self, handle: int) -> None:
         self.invocados.append(handle)
+
+    def pause(self, seconds: float) -> None:
+        self.pausas.append(seconds)
 
 
 def elemento(handle: int, nome: str, papel: str = "Button", texto: str = "") -> UiElement:
