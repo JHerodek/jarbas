@@ -98,6 +98,10 @@ def build_windows_ui_tools(registry: ToolRegistry, ui: UiBackend | None = None) 
     registry.add(
         click_element,
         "Clica num botão ou campo achado pelo nome numa janela, pelo título da janela.",
+        params={
+            "window": "Parte do título da janela, ex.: Bloco de Notas",
+            "name": "Texto do botão ou campo, ex.: Salvar",
+        },
         confirms=True,
     )
     return registry

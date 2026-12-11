@@ -50,7 +50,22 @@ def build_file_tools(registry: ToolRegistry, allowed_folders: Sequence[Path]) ->
         target.write_text(content, encoding="utf-8")
         return f"gravado: {path}"
 
-    registry.add(list_dir, "Lista os arquivos e pastas de uma pasta permitida.")
-    registry.add(read_file, "Lê um arquivo de texto de uma pasta permitida.")
-    registry.add(write_file, "Grava um arquivo de texto em uma pasta permitida.")
+    registry.add(
+        list_dir,
+        "Lista os arquivos e pastas de uma pasta permitida.",
+        params={"path": "Pasta relativa à pasta principal, ex.: notas; use . para a principal"},
+    )
+    registry.add(
+        read_file,
+        "Lê um arquivo de texto de uma pasta permitida.",
+        params={"path": "Caminho do arquivo, ex.: notas/reuniao.md"},
+    )
+    registry.add(
+        write_file,
+        "Grava um arquivo de texto em uma pasta permitida.",
+        params={
+            "path": "Caminho do arquivo, ex.: notas/lista.md",
+            "content": "Texto completo do arquivo",
+        },
+    )
     return registry

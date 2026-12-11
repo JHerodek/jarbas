@@ -73,12 +73,15 @@ class ToolRegistry:
         self._confirm_timeout = timeout_seconds
 
     def register(
-        self, description: str, confirms: bool = False
+        self,
+        description: str,
+        confirms: bool = False,
+        params: Mapping[str, str] | None = None,
     ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorador: registra a função com o nome dela e a descrição dada."""
 
         def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
-            self.add(func, description, confirms=confirms)
+            self.add(func, description, confirms=confirms, params=params)
             return func
 
         return decorator
@@ -91,8 +94,12 @@ class ToolRegistry:
         confirms: bool = False,
         describe: Callable[..., str] | None = None,
         voice_blocked: bool = False,
+        params: Mapping[str, str] | None = None,
     ) -> None:
         """Registra a função. O esquema dos parâmetros vem das anotações de tipo.
+
+        `params` descreve cada parâmetro (com exemplo): modelos pequenos, como a IA local,
+        só acertam os argumentos com essas descrições (F9-T14).
 
         Com `confirms=True`, a ferramenta só roda depois de a tela confirmar (`acall`).
         Com `describe`, a tela mostra o texto que ele devolve com os mesmos argumentos.
@@ -101,6 +108,7 @@ class ToolRegistry:
         if tool_name in self._entries:
             raise ValueError(f"ferramenta já registrada: {tool_name}")
 
+        params = params or {}
         hints = get_type_hints(func)
         param_types: dict[str, type] = {}
         required: set[str] = set()
@@ -117,9 +125,14 @@ class ToolRegistry:
             assert isinstance(py_type, type)
             param_types[param.name] = py_type
             properties[param.name] = {"type": _JSON_TYPES[py_type]}
+            if param.name in params:
+                properties[param.name]["description"] = params[param.name]
             if param.default is inspect.Parameter.empty:
                 required.add(param.name)
 
+        unknown = set(params) - set(properties)
+        if unknown:
+            raise ValueError(f"{tool_name}: descrição de parâmetro inexistente: {sorted(unknown)}")
         parameters: dict[str, Any] = {
             "type": "object",
             "properties": properties,

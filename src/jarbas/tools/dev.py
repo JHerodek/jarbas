@@ -200,11 +200,24 @@ def build_dev_tools(
         target.write_text(content.replace(old_text, new_text, 1), encoding="utf-8")
         return f"editado: {path}"
 
-    registry.add(find_files, "Acha arquivos por padrão (ex.: **/*.md) numa pasta permitida.")
+    registry.add(
+        find_files,
+        "Acha arquivos pelo nome numa pasta permitida. Ex.: pattern='**/*.pdf' acha os PDFs.",
+        params={
+            "pattern": "Padrão de nome, ex.: **/*.md para todos os .md",
+            "path": "Subpasta. Opcional; vazio = pasta principal. Nunca uma extensão.",
+        },
+    )
     registry.add(
         search_text,
-        "Procura um texto (ou expressão regular, com regex=true) nos arquivos de uma pasta "
-        "permitida e devolve caminho, linha e trecho.",
+        "Procura uma palavra DENTRO dos arquivos de uma pasta permitida e devolve caminho, "
+        "linha e trecho. Ex.: query='contrato', file_pattern='**/*.docx'.",
+        params={
+            "query": "Palavra ou frase a procurar (sem diferenciar maiúsculas)",
+            "path": "Subpasta. Opcional; vazio = pasta principal. Nunca uma extensão.",
+            "file_pattern": "Quais arquivos olhar, ex.: **/*.md para todos os .md. Opcional.",
+            "regex": "true se query for expressão regular. Opcional; padrão false.",
+        },
     )
     registry.add(
         edit_file,
@@ -212,6 +225,11 @@ def build_dev_tools(
         "Pede confirmação na tela.",
         confirms=True,
         describe=describe_edit,
+        params={
+            "path": "Caminho do arquivo, ex.: notas/a.md",
+            "old_text": "Trecho atual, exatamente como está no arquivo",
+            "new_text": "Trecho novo que entra no lugar",
+        },
     )
 
     if shell_enabled:
@@ -252,5 +270,6 @@ def build_dev_tools(
             confirms=True,
             describe=describe_command,
             voice_blocked=True,
+            params={"command": "Comando do PowerShell, ex.: Get-ChildItem *.md"},
         )
     return registry

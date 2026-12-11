@@ -86,6 +86,14 @@ def build_teams_tools(
         control.run(lambda b: b.press(HANG_UP_KEYS))
         return "pedi para encerrar a ligação no Teams"
 
-    registry.add(teams_call, "Liga para um contato no Teams, em áudio ou vídeo.", confirms=True)
+    registry.add(
+        teams_call,
+        "Liga para um contato no Teams, em áudio ou vídeo.",
+        confirms=True,
+        params={
+            "contact": "Nome do contato, ex.: Maria Silva",
+            "video": "true para chamada de vídeo. Opcional; padrão áudio.",
+        },
+    )
     registry.add(teams_hang_up, "Encerra a ligação atual no Teams.", confirms=True)
     return registry

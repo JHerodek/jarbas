@@ -97,6 +97,12 @@ def build_outlook_tools(
         "Envia um e-mail pelo Outlook clássico para um contato, com anexo de pasta permitida.",
         confirms=True,
         describe=describe_send,
+        params={
+            "contact": "Nome do contato no Outlook, ex.: Maria Silva",
+            "subject": "Assunto do e-mail",
+            "body": "Texto do e-mail",
+            "attachment": "Caminho do anexo numa pasta permitida. Opcional; vazio = sem anexo.",
+        },
     )
     return registry
 
