@@ -283,3 +283,52 @@ def test_ia_local_recebe_so_as_ferramentas_do_assunto() -> None:
     seen: list[dict[str, Any]] = []
     _collect(_engine(_client([_answer({"content": "ok"})], seen), registry=registry))
     assert [t["function"]["name"] for t in seen[0]["tools"]] == ["search_text"]
+
+
+def test_probe_devolve_ferramenta_argumentos_e_tokens() -> None:
+    seen: list[dict[str, Any]] = []
+    answer = _answer({"content": "", "tool_calls": [_search_call("a", '{"query": "reuniao"}')]})
+    answer["usage"] = {"prompt_tokens": 1453, "completion_tokens": 27}
+    engine = _engine(_client([answer], seen), registry=_registry([]))
+
+    result = asyncio.run(engine.probe("procure reuniao nos arquivos"))
+
+    assert result.tool == "search_text"
+    assert result.args == {"query": "reuniao"}
+    assert (result.prompt_tokens, result.completion_tokens) == (1453, 27)
+    assert result.seconds >= 0
+    assert "tools" in seen[0]
+
+
+def test_probe_sem_ferramenta_devolve_tool_vazio_e_tokens_zerados() -> None:
+    client = _client([_answer({"content": "Oi!"})], [])
+    result = asyncio.run(_engine(client).probe("me conte uma piada"))
+
+    assert (result.tool, result.args) == ("", {})
+    assert (result.prompt_tokens, result.completion_tokens) == (0, 0)
+
+
+def test_probe_nao_executa_a_ferramenta_e_faz_uma_rodada_so() -> None:
+    def boom(query: str) -> str:
+        raise AssertionError("probe não pode executar ferramenta")
+
+    registry = ToolRegistry()
+    registry.register("Procura texto.")(boom)
+    seen: list[dict[str, Any]] = []
+    answer = _answer({"content": "", "tool_calls": [_search_call("a", '{"query": "x"}')]})
+    engine = _engine(_client([answer], seen), registry=registry)
+
+    result = asyncio.run(engine.probe("procure x"))
+
+    assert result.tool == "search_text"
+    assert len(seen) == 1
+
+
+def test_probe_qwen3_recebe_no_think_e_pedido_sem_historico() -> None:
+    seen: list[dict[str, Any]] = []
+    client = _client([_answer({"content": "Oi"})], seen)
+    asyncio.run(_engine(client).probe("oi"))
+
+    messages = seen[0]["messages"]
+    assert [m["role"] for m in messages] == ["system", "user"]
+    assert messages[-1]["content"] == f"oi {NO_THINK}"

@@ -13,7 +13,9 @@ import json
 import re
 import shutil
 import subprocess
+import time
 from collections.abc import AsyncIterator, Callable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -94,6 +96,18 @@ def find_variant(output: str) -> str | None:
 
 def strip_thinking(text: str) -> str:
     return _THINK_BLOCK.sub("", text).strip()
+
+
+@dataclass(frozen=True)
+class ProbeResult:
+    """Uma rodada medida pelo script de F9-T02. Nenhuma ferramenta é executada."""
+
+    # Nome da primeira ferramenta pedida pelo modelo; vazio se ele respondeu em texto.
+    tool: str
+    args: dict[str, Any]
+    seconds: float
+    prompt_tokens: int
+    completion_tokens: int
 
 
 class LocalEngine:
@@ -221,10 +235,45 @@ class LocalEngine:
 
         raise EngineUnavailable("a IA local passou do limite de chamadas de ferramenta")
 
+    async def probe(self, request: str) -> ProbeResult:
+        """Uma rodada com o pedido, sem executar ferramenta (medição do script, F9-T02)."""
+        # Carregar o modelo fica fora da medição: o tempo é só da rodada.
+        await self._ensure_ready()
+        history: list[dict[str, Any]] = [
+            {"role": "system", "content": self.system_prompt},
+            {"role": "user", "content": request},
+        ]
+        if "qwen3" in self.model.lower():
+            _add_no_think(history)
+        started = time.perf_counter()
+        body = await self._post(history, self._tool_defs(request))
+        seconds = time.perf_counter() - started
+        message = _message_of(body)
+        calls = message.get("tool_calls") or []
+        tool, args = "", {}
+        if calls:
+            function = calls[0].get("function") or {}
+            tool = str(function.get("name") or "")
+            args = _parsed_args(function.get("arguments"))
+        usage = body.get("usage") or {}
+        return ProbeResult(
+            tool=tool,
+            args=args,
+            seconds=seconds,
+            prompt_tokens=_token_count(usage, "prompt_tokens"),
+            completion_tokens=_token_count(usage, "completion_tokens"),
+        )
+
     async def _round(
         self, history: list[dict[str, Any]], tool_defs: list[dict[str, Any]]
     ) -> dict[str, Any]:
         """Uma chamada ao servidor: devolve a mensagem do assistente."""
+        return _message_of(await self._post(history, tool_defs))
+
+    async def _post(
+        self, history: list[dict[str, Any]], tool_defs: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Uma chamada ao servidor: devolve a resposta inteira, com `usage`."""
         base_url, model_id = await self._ensure_ready()
         payload: dict[str, Any] = {
             "model": model_id,
@@ -255,12 +304,12 @@ class LocalEngine:
                 f"o Foundry Local recusou a resposta (código {response.status_code})"
             )
         try:
-            message = response.json()["choices"][0]["message"]
-        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            body = response.json()
+        except ValueError as exc:
             raise EngineUnavailable("resposta inesperada do Foundry Local") from exc
-        if not isinstance(message, dict):
+        if not isinstance(body, dict):
             raise EngineUnavailable("resposta inesperada do Foundry Local")
-        return message
+        return body
 
     def _tool_defs(self, request: str) -> list[dict[str, Any]]:
         return [
@@ -287,6 +336,32 @@ class LocalEngine:
             return str(await self.registry.acall(name, args))
         except ToolError as exc:
             return f"{ERROR_PREFIX} {exc}"
+
+
+def _message_of(body: dict[str, Any]) -> dict[str, Any]:
+    """Mensagem do assistente numa resposta do servidor (`choices[0].message`)."""
+    try:
+        message = body["choices"][0]["message"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise EngineUnavailable("resposta inesperada do Foundry Local") from exc
+    if not isinstance(message, dict):
+        raise EngineUnavailable("resposta inesperada do Foundry Local")
+    return message
+
+
+def _parsed_args(raw_args: object) -> dict[str, Any]:
+    """Argumentos de uma chamada como dicionário; o que não for objeto JSON vira vazio."""
+    try:
+        args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+    except json.JSONDecodeError:
+        return {}
+    return args if isinstance(args, dict) else {}
+
+
+def _token_count(usage: object, key: str) -> int:
+    """Contagem de tokens de `usage`; 0 se faltar ou não for número inteiro."""
+    value = usage.get(key) if isinstance(usage, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _canonical(raw_args: object) -> str:

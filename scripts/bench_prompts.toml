@@ -1,0 +1,166 @@
+# Pedidos da medição dos modelos locais (F9-T02, spec offline-mode AC009).
+#
+# Cada item: `text` (pedido em pt-BR), `tool` (ferramenta esperada; "" para conversa sem
+# ferramenta) e `args` (só os argumentos principais; o acerto confere se o valor esperado
+# aparece no valor recebido, sem diferenciar maiúsculas e acentos).
+# Distribuição: 10 arquivos, 6 sistema, 6 web, 4 tela e 4 conversa.
+
+# --- Arquivos (10) ---
+
+[[prompt]]
+text = "Procure nos meus arquivos onde aparece a palavra reuniao"
+tool = "search_text"
+args = { query = "reuniao" }
+
+[[prompt]]
+text = "Procure texto sobre orçamento nos arquivos .md"
+tool = "search_text"
+args = { query = "orçamento", file_pattern = "*.md" }
+
+[[prompt]]
+text = "Ache os arquivos com nome relatório"
+tool = "find_files"
+args = { pattern = "relatório" }
+
+[[prompt]]
+text = "Liste os arquivos da pasta notas"
+tool = "list_dir"
+args = { path = "notas" }
+
+[[prompt]]
+text = "Leia o arquivo notas/ideias.md"
+tool = "read_file"
+args = { path = "notas/ideias.md" }
+
+[[prompt]]
+text = "Mostre o conteúdo do arquivo lista.txt"
+tool = "read_file"
+args = { path = "lista.txt" }
+
+[[prompt]]
+text = "Procure a palavra contrato nos documentos"
+tool = "search_text"
+args = { query = "contrato" }
+
+[[prompt]]
+text = "Ache os arquivos PDF com nome fatura"
+tool = "find_files"
+args = { pattern = "fatura" }
+
+[[prompt]]
+text = "O que tem dentro da pasta projetos?"
+tool = "list_dir"
+args = { path = "projetos" }
+
+[[prompt]]
+text = "Procure onde está escrito prazo de entrega"
+tool = "search_text"
+args = { query = "prazo de entrega" }
+
+# --- Sistema (6) ---
+
+[[prompt]]
+text = "que horas são?"
+tool = "get_time"
+args = {}
+
+[[prompt]]
+text = "me diga a hora agora"
+tool = "get_time"
+args = {}
+
+[[prompt]]
+text = "abra a calculadora"
+tool = "open_app"
+args = { name = "calculadora" }
+
+[[prompt]]
+text = "abra o bloco de notas"
+tool = "open_app"
+args = { name = "bloco de notas" }
+
+[[prompt]]
+text = "abra o navegador"
+tool = "open_app"
+args = { name = "navegador" }
+
+[[prompt]]
+text = "abra o Word"
+tool = "open_app"
+args = { name = "word" }
+
+# --- Web (6) ---
+
+[[prompt]]
+text = "abra o youtube"
+tool = "open_website"
+args = { site = "youtube" }
+
+[[prompt]]
+text = "abra o site da Wikipédia"
+tool = "open_website"
+args = { site = "wikipedia" }
+
+[[prompt]]
+text = "abra o github"
+tool = "open_website"
+args = { site = "github" }
+
+[[prompt]]
+text = "abra o google"
+tool = "open_website"
+args = { site = "google" }
+
+[[prompt]]
+text = "acesse o site do gov.br"
+tool = "open_website"
+args = { site = "gov.br" }
+
+[[prompt]]
+text = "abra a página do jornal g1"
+tool = "open_website"
+args = { site = "g1" }
+
+# --- Tela (4) ---
+
+[[prompt]]
+text = "digite olá no campo"
+tool = "type_text"
+args = { text = "olá" }
+
+[[prompt]]
+text = "digite bom dia e aperte enter"
+tool = "type_text"
+args = { text = "bom dia" }
+
+[[prompt]]
+text = "aperte control c"
+tool = "press_keys"
+args = { combo = "ctrl+c" }
+
+[[prompt]]
+text = "pressione enter"
+tool = "press_keys"
+args = { combo = "enter" }
+
+# --- Conversa sem ferramenta (4) ---
+
+[[prompt]]
+text = "me conte uma piada"
+tool = ""
+args = {}
+
+[[prompt]]
+text = "o que você acha de férias na praia?"
+tool = ""
+args = {}
+
+[[prompt]]
+text = "quem foi Santos Dumont?"
+tool = ""
+args = {}
+
+[[prompt]]
+text = "obrigado pela ajuda"
+tool = ""
+args = {}

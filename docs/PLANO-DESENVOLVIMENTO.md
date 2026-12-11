@@ -433,7 +433,7 @@ Spec: `specs/features/offline-mode/spec.md` e `specs/features/foundry-local/spec
 - [x] **F9-T01** — Spec do modo online/offline e da IA local acelerada · P0 · [PREENCHER] · deps: F3-T09
   - Arquivos: `specs/features/offline-mode/spec.md`.
   - Aceite: spec com AC001 a AC011 e decisões registradas na tabela.
-- [ ] **F9-T02** — Script de medição dos modelos locais · P0 · M · deps: F9-T06
+- [x] **F9-T02** — Script de medição dos modelos locais · P0 · M · deps: F9-T06
   - Arquivos: `src/jarbas/engines/local.py` (método `probe`), `scripts/bench_local.py`, `scripts/bench_prompts.toml`, `tests/engines/test_local.py`, `tests/scripts/test_bench_local.py`.
   - Contexto: a regra de estilo proíbe falar com o servidor da IA local fora de `src/jarbas/engines/`. Por isso o script usa um método novo do `LocalEngine` e não monta pedidos HTTP sozinho.
   - Fazer:
