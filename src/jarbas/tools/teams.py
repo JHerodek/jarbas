@@ -8,7 +8,6 @@ Os nomes dos botões e o atalho de encerrar são os do Teams em pt-BR e não for
 ainda; a checagem manual (F8-T11) confirma. Nenhum número de telefone ou e-mail é lido.
 """
 
-from jarbas.tools.contacts import match_names
 from jarbas.tools.input import InputBackend, InputGuard, run_guarded
 from jarbas.tools.registry import ToolError, ToolRegistry
 from jarbas.tools.windows_ui import (
@@ -16,7 +15,7 @@ from jarbas.tools.windows_ui import (
     WindowInfo,
     find_element,
     find_window,
-    search_and_list,
+    search_app,
 )
 
 TEAMS_WINDOW = "Microsoft Teams"
@@ -36,19 +35,6 @@ def _teams(ui: UiBackend, closed_message: str) -> WindowInfo:
         raise ToolError(closed_message) from exc
 
 
-def _shown_name(ui: UiBackend, window: WindowInfo, contact: str) -> str:
-    """Busca a pessoa na caixa do Teams e devolve o nome como o app mostra."""
-    names = search_and_list(ui, window, SEARCH_BOX, contact)
-    matches = match_names(names, contact)
-    if not matches:
-        raise ToolError(f"não achei {contact.strip()} no Teams")
-    if len(matches) > 1:
-        raise ToolError(
-            f"há mais de um resultado para {contact.strip()} no Teams; diga o nome completo"
-        )
-    return matches[0]
-
-
 def build_teams_tools(
     registry: ToolRegistry,
     ui: UiBackend,
@@ -60,13 +46,13 @@ def build_teams_tools(
 
     def preview_call(contact: str, video: bool = False) -> dict[str, str]:
         window = _teams(ui, CLOSED_TO_CALL)
-        name = _shown_name(ui, window, contact)
+        name = search_app(ui, window, SEARCH_BOX, contact, "Teams")
         return {"para": name, "ligação": "vídeo" if video else "áudio"}
 
     def teams_call(contact: str, video: bool = False) -> str:
         """Liga para uma pessoa no Teams, por áudio ou vídeo (procura pelo nome)."""
         window = _teams(ui, CLOSED_TO_CALL)
-        name = _shown_name(ui, window, contact)
+        name = search_app(ui, window, SEARCH_BOX, contact, "Teams")
         chat = find_element(ui, window, name, role="ListItem")
         run_guarded(state, lambda: ui.invoke(chat))
         button = VIDEO_BUTTON if video else AUDIO_BUTTON

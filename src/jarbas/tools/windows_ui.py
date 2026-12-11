@@ -11,6 +11,7 @@ sob demanda, só no Windows); os testes usam uma árvore simulada.
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from jarbas.tools.contacts import match_names
 from jarbas.tools.input import InputGuard, run_guarded
 from jarbas.tools.registry import ToolError, ToolRegistry
 from jarbas.tools.text import fold
@@ -58,6 +59,10 @@ class UiBackend(Protocol):
         """Substitui o texto de um campo de edição."""
         ...
 
+    def read_text(self, element: UiElement) -> str:
+        """Texto atual do elemento (ex.: o rascunho num campo de mensagem)."""
+        ...
+
 
 def find_window(backend: UiBackend, title_part: str) -> WindowInfo:
     """Primeira janela cujo título contém o texto dado, sem diferenciar acento nem maiúscula."""
@@ -94,6 +99,25 @@ def search_and_list(
     backend.set_text(box, text)
     names = [e.name for e in backend.elements(window) if e.role == "ListItem" and e.name]
     return names[:MAX_RESULTS]
+
+
+def search_app(
+    backend: UiBackend, window: WindowInfo, search_box: str, contact: str, app_name: str
+) -> str:
+    """Busca uma pessoa na caixa de busca do app e devolve o nome como o app mostra.
+
+    Nenhum resultado ou mais de um: `ToolError` (o segundo pede o nome completo). Nada de
+    número ou e-mail sai daqui: o app só recebe o nome digitado.
+    """
+    names = search_and_list(backend, window, search_box, contact)
+    matches = match_names(names, contact)
+    if not matches:
+        raise ToolError(f"não achei {contact.strip()} no {app_name}")
+    if len(matches) > 1:
+        raise ToolError(
+            f"há mais de um resultado para {contact.strip()} no {app_name}; diga o nome completo"
+        )
+    return matches[0]
 
 
 def build_ui_tools(
@@ -152,3 +176,6 @@ class PywinautoBackend:
 
     def set_text(self, element: UiElement, text: str) -> None:
         element.native.set_edit_text(text)
+
+    def read_text(self, element: UiElement) -> str:
+        return element.native.window_text() or ""
