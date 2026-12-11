@@ -358,7 +358,11 @@ class ChatController(QObject):
             return False  # só um pedido por vez
         loop = asyncio.get_running_loop()
         self._confirm_future = loop.create_future()
-        detail = str(tool_input.get("command") or tool_input.get("file_path") or "")
+        detail = str(
+            tool_input.get("command")
+            or tool_input.get("file_path")
+            or "; ".join(f"{key}: {value}" for key, value in tool_input.items() if value)
+        )
         self._confirm_text = f"O Jarbas quer usar {tool_name}: {detail[:200]}"
         self.confirmChanged.emit()
         try:
