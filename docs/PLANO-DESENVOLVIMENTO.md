@@ -382,7 +382,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - **Pergunta (F8-T04):** biblioteca de teclado e mouse? Opções: "pyautogui (Recomendado: parada no canto pronta, licença BSD, simples)"; "pynput (só entrada, sem parada pronta)"; "só pywinauto (sem coordenadas)".
   - Fazer: `type_text` (até 2000 caracteres), `press_keys` (lista permitida; bloqueia combinações com `win`, `ctrl+alt+del`, `ctrl+shift+esc` e parecidas), `mouse_click` (recusa fora da tela), `mouse_scroll`; parada de emergência cancela a sequência do pedido.
   - Aceite: AC004, AC005 (exceto `click_element`), AC006.
-- [ ] **F8-T05** — Base de automação de janelas e Office online · P0 · [PREENCHER] · deps: F8-T04
+- [x] **F8-T05** — Base de automação de janelas e Office online · P0 · [PREENCHER] · deps: F8-T04
   - Arquivos: `src/jarbas/tools/windows_ui.py`, `src/jarbas/tools/office_online.py`, `pyproject.toml` (`pywinauto`), `tests/tools/fakes_ui.py`, `tests/tools/test_windows_ui.py`, `tests/tools/test_office_online.py`.
   - Fazer: camada fina sobre UI Automation (achar janela pelo título, focar, achar elemento por nome/papel, ler texto, digitar numa busca e listar resultados), com árvore simulada para os testes; `click_element`; `office_online_find`.
   - Aceite: AC005 (`click_element`), AC011.
