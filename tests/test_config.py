@@ -217,3 +217,21 @@ def test_site_alias_com_esquema_perigoso_e_rejeitado(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigError, match="http ou https"):
         store.load()
+
+
+def test_claude_vem_ligado_e_pode_ser_desligado(tmp_path: Path) -> None:
+    store = ConfigStore(tmp_path)
+    config = store.load()
+    assert config.claude_enabled is True
+
+    config.claude_enabled = False
+    store.save(config)
+
+    assert store.load().claude_enabled is False
+
+
+def test_claude_enabled_invalido_e_recusado(tmp_path: Path) -> None:
+    (tmp_path / "config.toml").write_text('claude_enabled = "não"\n', encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="claude_enabled"):
+        ConfigStore(tmp_path).load()

@@ -12,6 +12,8 @@ AppDialog {
     // Controlador da voz; ausente em telas de teste que não o registram.
     readonly property var vs: typeof voiceSettings === "undefined" ? null : voiceSettings
     readonly property bool hasObserve: typeof observe !== "undefined"
+    // Controlador do chat: dono do interruptor do Claude (o roteador e o seletor de motor).
+    readonly property var ct: typeof chat === "undefined" ? null : chat
     signal clearObserveRequested()
 
     title: "Configurações"
@@ -71,6 +73,54 @@ AppDialog {
                 compact: true
                 enabled: dialog.st !== null
                 onClicked: dialog.st.openClaudeLogin()
+            }
+        }
+        CheckBox {
+            id: claudeSwitch
+            objectName: "claudeEnabledSwitch"
+            Layout.fillWidth: true
+            text: "Usar o Claude"
+            enabled: dialog.ct !== null
+            checked: dialog.ct ? dialog.ct.claudeEnabled : true
+            onToggled: dialog.ct.setClaudeEnabled(checked)
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontMd
+            indicator: Rectangle {
+                x: claudeSwitch.leftPadding
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 18
+                radius: 5
+                color: claudeSwitch.checked ? Theme.accent : "transparent"
+                border.width: claudeSwitch.visualFocus ? 2 : 1.5
+                border.color: claudeSwitch.checked || claudeSwitch.visualFocus
+                              ? Theme.accent : Theme.borderStrong
+                Icon {
+                    anchors.centerIn: parent
+                    visible: claudeSwitch.checked
+                    name: "check"
+                    size: 14
+                    strokeWidth: 2.4
+                    color: Theme.accentText
+                }
+            }
+            contentItem: ColumnLayout {
+                spacing: 0
+                Text {
+                    leftPadding: claudeSwitch.indicator.width + Theme.s3
+                    text: claudeSwitch.text
+                    color: Theme.text
+                    font: claudeSwitch.font
+                }
+                Text {
+                    Layout.fillWidth: true
+                    leftPadding: claudeSwitch.indicator.width + Theme.s3
+                    text: "Desligado, o Jarbas não chama o Claude e usa o Gemini e o Gemma local."
+                    color: Theme.textMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSm
+                    wrapMode: Text.WordWrap
+                }
             }
         }
         Text {

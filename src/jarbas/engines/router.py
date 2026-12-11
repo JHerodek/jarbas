@@ -6,6 +6,9 @@
   de um motor passa para o próximo. Quem esgotou a cota fica de fora por `retry_after`
   segundos; depois o roteador tenta o Claude de novo.
 
+Com `claude_enabled = False` o Claude fica configurado, mas nunca é chamado: o modo `auto`
+segue Gemini → Gemma e o modo `claude` responde que ele está desligado.
+
 A troca só acontece antes de qualquer texto ter sido entregue, para não repetir pedaços
 da resposta. O histórico inteiro vai ao motor ativo a cada chamada.
 """
@@ -25,6 +28,7 @@ from jarbas.engines.base import (
 )
 
 DEFAULT_RETRY_AFTER_SECONDS = 300.0
+CLAUDE_DISABLED_MESSAGE = "O Claude está desligado nas Configurações."
 
 
 class EngineRouter:
@@ -40,12 +44,14 @@ class EngineRouter:
         retry_after: float = DEFAULT_RETRY_AFTER_SECONDS,
         clock: Callable[[], float] = time.monotonic,
         local: Engine | None = None,
+        claude_enabled: bool = True,
     ) -> None:
         self.primary = primary
         # Motor reserva na nuvem (Gemini) e último recurso local (Gemma pelo Ollama).
         self.fallback = fallback
         self.local = local
         self.mode = mode
+        self.claude_enabled = claude_enabled
         self.retry_after = retry_after
         self._clock = clock
         # Motor → instante até o qual ele fica fora da ordem automática (após cota esgotada).
@@ -54,9 +60,19 @@ class EngineRouter:
         self.last_engine: str | None = None
 
     def _auto_order(self) -> list[Engine]:
-        return [
-            engine for engine in (self.primary, self.fallback, self.local) if engine is not None
-        ]
+        primary = self.primary if self.claude_enabled else None
+        return [engine for engine in (primary, self.fallback, self.local) if engine is not None]
+
+    def first_choice(self) -> Engine | None:
+        """Motor que o modo atual tenta primeiro (o indicador o mostra antes da resposta)."""
+        if self.mode == "claude":
+            return self.primary if self.claude_enabled else None
+        if self.mode == "gemini":
+            return self.fallback
+        if self.mode == "gemma":
+            return self.local
+        order = self._auto_order()
+        return order[0] if order else None
 
     def _is_blocked(self, engine: Engine) -> bool:
         until = self._blocked_until.get(engine.name)
@@ -106,6 +122,8 @@ class EngineRouter:
         messages: Sequence[Message],
         tools: Sequence[ToolSpec],
     ) -> AsyncIterator[EngineEvent]:
+        if not self.claude_enabled:
+            raise EngineUnavailable(CLAUDE_DISABLED_MESSAGE)
         self.last_engine = self.primary.name
         try:
             async for event in self.primary.reply(messages, tools):
@@ -147,6 +165,8 @@ class EngineRouter:
         raise EngineUnavailable(self._exhausted_message(problems, all_quota))
 
     def _exhausted_message(self, problems: list[str], all_quota: bool) -> str:
+        if not self._auto_order():
+            return "nenhum motor ligado: " + CLAUDE_DISABLED_MESSAGE
         if len(self._auto_order()) == 1:
             if all_quota:
                 return f"{self._auto_order()[0].name} sem cota e nenhum motor reserva configurado"

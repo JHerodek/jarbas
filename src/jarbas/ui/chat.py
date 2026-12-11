@@ -30,6 +30,8 @@ GEMMA_SWITCH_NOTICE = (
     "Claude e Gemini estão indisponíveis: esta resposta veio do Gemma local. "
     "Ele tende a responder pior e mais devagar."
 )
+# Ordem das opções no seletor de motor.
+ENGINE_MODE_ORDER = ("auto", "claude", "gemini", "gemma")
 ENGINE_LABELS = {"claude": "Claude", "gemini": "Gemini", "gemma": "Gemma local"}
 VOICE_UNAVAILABLE = "A voz não está pronta. Baixe o modelo de transcrição e tente de novo."
 STOPPED_NOTICE = "Resposta interrompida."
@@ -74,6 +76,7 @@ class ChatController(QObject):
         voice: VoiceServices | None = None,
         observe: Callable[[str], Awaitable[str | None]] | None = None,
         on_request_start: Callable[[], None] | None = None,
+        on_claude_enabled_changed: Callable[[bool], None] | None = None,
     ) -> None:
         super().__init__(parent)
         # Chamado no início de cada pedido do usuário (texto ou voz): libera a parada de emergência.
@@ -96,6 +99,7 @@ class ChatController(QObject):
         self._engine = engine
         self._repository = repository
         self._on_mode_changed = on_mode_changed
+        self._on_claude_enabled_changed = on_claude_enabled_changed
         self._conversation_id: int | None = None
         self._messages: list[dict[str, Any]] = []
         self._busy = False
@@ -388,10 +392,37 @@ class ChatController(QObject):
         """Modo escolhido: `auto`, `claude` ou `gemini`."""
         return self._engine.mode if isinstance(self._engine, EngineRouter) else ""
 
+    @Property(list, notify=engineChanged)
+    def engineModes(self) -> list[str]:
+        """Opções do seletor de motor; sem `claude` enquanto ele está desligado."""
+        return [mode for mode in ENGINE_MODE_ORDER if mode != "claude" or self.claudeEnabled]
+
+    @Property(bool, notify=engineChanged)
+    def claudeEnabled(self) -> bool:
+        """Se o roteador pode chamar o Claude (interruptor das Configurações)."""
+        return not isinstance(self._engine, EngineRouter) or self._engine.claude_enabled
+
+    @Slot(bool)
+    def setClaudeEnabled(self, enabled: bool) -> None:
+        """Liga ou desliga o Claude; desligado, o modo `claude` passa para `auto`."""
+        if not isinstance(self._engine, EngineRouter) or self._engine.claude_enabled == enabled:
+            return
+        self._engine.claude_enabled = enabled
+        if not enabled and self._engine.last_engine == self._engine.primary.name:
+            self._engine.last_engine = None  # o indicador não fica mostrando um motor desligado
+        if self._on_claude_enabled_changed is not None:
+            self._on_claude_enabled_changed(enabled)
+        if not enabled and self._engine.mode == "claude":
+            self.setEngineMode("auto")
+        self._refresh_engine_label()
+        self.engineChanged.emit()
+
     @Slot(str)
     def setEngineMode(self, mode: str) -> None:
         """Muda o modo do roteador e avisa quem grava a configuração."""
         if mode not in ENGINES or not isinstance(self._engine, EngineRouter):
+            return
+        if mode == "claude" and not self._engine.claude_enabled:
             return
         self._engine.mode = mode  # validado em ENGINES acima
         if self._on_mode_changed is not None:
@@ -469,16 +500,19 @@ class ChatController(QObject):
         return SWITCH_NOTICE
 
     def _switched_to_fallback(self) -> bool:
+        if not isinstance(self._engine, EngineRouter) or self._engine.mode != "auto":
+            return False
+        first = self._engine.first_choice()
         return (
-            isinstance(self._engine, EngineRouter)
-            and self._engine.last_engine is not None
-            and self._engine.last_engine != self._engine.primary.name
-            and self._engine.mode == "auto"
+            self._engine.last_engine is not None
+            and first is not None
+            and self._engine.last_engine != first.name
         )
 
     def _refresh_engine_label(self) -> None:
         if isinstance(self._engine, EngineRouter):
-            name = self._engine.last_engine or self._engine.primary.name
+            first = self._engine.first_choice() or self._engine.primary
+            name = self._engine.last_engine or first.name
         else:
             name = self._engine.name
         label = f"Motor: {ENGINE_LABELS.get(name, name)}"
