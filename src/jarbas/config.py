@@ -42,6 +42,15 @@ DEFAULT_POMODORO_LONG_BREAK_MINUTES = 15
 DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK = 4
 # Controle do PC (F8): desligado por padrão; sem ele nenhuma ferramenta da F8 é registrada.
 DEFAULT_CONFIRM_TIMEOUT_SECONDS = 30
+# Apelidos de site (apelido → endereço http/https). Se o usuário escrever a tabela, ela substitui
+# estes padrões.
+DEFAULT_SITE_ALIASES: dict[str, str] = {
+    "youtube": "https://www.youtube.com",
+    "google": "https://www.google.com",
+    "gmail": "https://mail.google.com",
+    "outlook web": "https://outlook.office.com",
+    "teams web": "https://teams.microsoft.com",
+}
 
 
 class ConfigError(ValueError):
@@ -92,6 +101,7 @@ class Config:
     pomodoro_focus_before_long_break: int = DEFAULT_POMODORO_FOCUS_BEFORE_LONG_BREAK
     desktop_control_enabled: bool = False
     confirm_timeout_seconds: int = DEFAULT_CONFIRM_TIMEOUT_SECONDS
+    site_aliases: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_SITE_ALIASES))
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -111,6 +121,7 @@ class Config:
             "pomodoro_focus_before_long_break": self.pomodoro_focus_before_long_break,
             "desktop_control_enabled": self.desktop_control_enabled,
             "confirm_timeout_seconds": self.confirm_timeout_seconds,
+            "site_aliases": dict(self.site_aliases),
         }
 
     @classmethod
@@ -184,6 +195,7 @@ class Config:
             for key, (label, default) in pomodoro.items()
         }
 
+        site_aliases = _site_aliases(data.get("site_aliases", DEFAULT_SITE_ALIASES))
         desktop_control_enabled = data.get("desktop_control_enabled", False)
         if not isinstance(desktop_control_enabled, bool):
             raise ConfigError("desktop_control_enabled deve ser verdadeiro ou falso")
@@ -205,8 +217,26 @@ class Config:
             tts_voice=tts_voice,
             desktop_control_enabled=desktop_control_enabled,
             confirm_timeout_seconds=confirm_timeout_seconds,
+            site_aliases=site_aliases,
             **values,
         )
+
+
+def _site_aliases(raw: object) -> dict[str, str]:
+    """Tabela de apelidos: texto não vazio → endereço http(s) com host."""
+    if not isinstance(raw, dict):
+        raise ConfigError("site_aliases deve ser uma tabela de apelido para endereço")
+    aliases: dict[str, str] = {}
+    for name, url in raw.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ConfigError("site_aliases: o apelido precisa ser um texto não vazio")
+        if not isinstance(url, str):
+            raise ConfigError(f"site_aliases.{name}: o endereço deve ser um texto")
+        parts = urlsplit(url)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ConfigError(f"site_aliases.{name}: use um endereço http:// ou https://")
+        aliases[name] = url
+    return aliases
 
 
 class ConfigStore:

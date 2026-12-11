@@ -373,7 +373,7 @@ Spec: `specs/features/desktop-control/spec.md`. Bibliotecas do Windows (`pywin32
   - Arquivos: `src/jarbas/tools/registry.py`, `src/jarbas/ui/chat.py`, `src/jarbas/app.py`, `src/jarbas/config.py`, `tests/tools/test_registry_confirm.py`.
   - Fazer: marcar ferramenta como "confirma" no registro; a chamada espera `confirm` (o mesmo diálogo que hoje serve as nativas do Claude) com tempo limite `confirm_timeout_seconds` (padrão 30); vale para Claude, Gemini, Gemma e o motor falso. Config `desktop_control_enabled` (padrão `false`): desligada, nenhuma ferramenta da F8 é registrada.
   - Aceite: AC001.
-- [ ] **F8-T03** — Abrir pastas, documentos e sites; controlar o navegador · P0 · [PREENCHER] · deps: F8-T02, F3-T02
+- [x] **F8-T03** — Abrir pastas, documentos e sites; controlar o navegador · P0 · [PREENCHER] · deps: F8-T02, F3-T02
   - Arquivos: `src/jarbas/tools/desktop_open.py`, `src/jarbas/tools/browser.py`, `src/jarbas/config.py` (`site_aliases`), `tests/tools/test_desktop_open.py`, `tests/tools/test_browser.py`.
   - Fazer: `open_path` e `find_documents` com `scoped_path` e lista de extensões permitidas (executáveis e scripts recusados); `open_website` com apelidos, só `http`/`https`; `media_play_pause` pela tecla de mídia; `close_browser` com fechamento normal das janelas do navegador padrão, nunca matando o processo. Abridor, teclas e janelas atrás de backends simulados nos testes.
   - Aceite: AC002, AC003, AC015.
@@ -508,6 +508,7 @@ Ideias que não entram no backlog sem decisão do usuário:
 | 2026-12-11 | F8-T01 | O que entra no resumo de mensagens | Tudo desde o último resumo de cada fonte (resposta do usuário; a recomendação era não lidas das últimas 24 h) |
 | 2026-12-11 | F8-T01 | Ler o Teams sem Graph (revisão pedida pelo usuário) | Ler na própria janela do Teams pela acessibilidade do Windows, abrindo cada chat não lido (resposta do usuário; a recomendação era só a lista de chats). Os chats abertos ficam lidos. Substitui a decisão do Graph: nenhum serviço de nuvem novo |
 | 2026-12-11 | F8-T01 | Contatos do WhatsApp e do Teams (revisão pedida pelo usuário) | Cada app usa os próprios contatos: busca do WhatsApp Desktop e busca do Teams; Outlook só para e-mail (resposta livre do usuário) |
+| 2026-12-11 | F8-T03 | Como o `close_browser` acha o navegador padrão | Lista fixa de navegadores (Chrome, Edge, Firefox, Brave, Opera), sem ler o registro (resposta do usuário, recomendada). Fecha as janelas abertas de todos os da lista; a spec deixa de exigir o padrão exato |
 
 ## 8. Estratégia de testes
 
