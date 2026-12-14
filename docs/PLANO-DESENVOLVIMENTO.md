@@ -339,6 +339,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F1-T07 | Ferramentas, sem tela própria ainda? | Página de espera, até a F3 (decidido sem pergunta) |
 | 14/12/2026 | F1-T08 | Avatar em WebGL (three.js) ou Canvas 2D? | Canvas 2D: a tarefa pede a opção mais leve, e não exige dependência nova (escolha da tarefa) |
 | 14/12/2026 | F2-T01 | Modelo do preset Claude, ainda não liberado: como tratar? | Sem modelo padrão: resolver recusa com mensagem clara até o modelo ser informado (decidido sem pergunta, pela tarefa) |
+| 14/12/2026 | F2-T02 | Como o Foundry Local será instalado na máquina corporativa? | winget sem administrador (Recomendado) |
 
 ## 8. Estratégia de testes
 
