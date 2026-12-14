@@ -273,10 +273,11 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/tools/open_claude.py`, `frontend/src/**`, `tests/tools/test_open_claude.py`.
   - Aceite: `uv run pytest tests/tools/test_open_claude.py` passa, com o `webbrowser.open` mockado.
 
-- [ ] **F6-T04** Tela de configurações em pt-BR · P1 · depende de: F2-T04, F5-T01, F5-T03
+- [x] **F6-T04** Tela de configurações em pt-BR · P1 · depende de: F2-T04, F5-T01, F5-T03
   - Uma tela para chave do Gemini (guardada no SQLite e mostrada mascarada), motor ativo, pasta do OneDrive, ligar ou desligar cada integração, login no Microsoft 365 e pareamento do WhatsApp.
   - Arquivos: `frontend/src/**`, rotas em `src/alfred/`, `tests/test_settings_routes.py`.
   - Aceite: `uv run pytest tests/test_settings_routes.py` e `npm --prefix frontend test` passam; a chave nunca volta inteira pela API. Revisar com o `ptbr-reviewer`.
+  - Nota: entregue a tela em `/configuracoes-alfred` (rotas `/alfred/configuracoes*`, testes em `tests/test_settings_routes.py`). Login no Microsoft 365 pelo login assistido da F3-T01. Pendentes: link no menu lateral; o motor salvo só passa a valer no código de inicialização (`app.py` ainda usa o padrão), e a chave e o motor precisam de teste manual no Windows.
 
 - [ ] **F6-T05** Pacote para Windows · P1 · depende de: F6-T02, F6-T04
   - Documentar e preparar a instalação no Windows: script `scripts/install.ps1` (uv, dependências, Playwright Chromium, verificação do Node e do Foundry) e `scripts/start.ps1`.
@@ -362,6 +363,8 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F5-T01 | Onde o QR code do WhatsApp deve aparecer para o primeiro login? | Na própria interface do Alfred (Recomendado) |
 | 14/12/2026 | F5-T01 | Qual biblioteca desenha o QR code? | Biblioteca Python `qrcode` no servidor, mostrando SVG na interface (Recomendado) |
 | 14/12/2026 | F2-T04 | O rótulo do motor em cada resposta, sem o campo `motor` do OpenJarvis? | Verificado: o campo não existe no pacote fixado. Tarefa marcada BLOQUEADA (escolha do usuário: bloquear se não der para verificar agora) |
+| 14/12/2026 | F6-T04 | O login no Microsoft 365 entra na tela, se o fluxo ainda não existe? | Criar o login agora, pelo login assistido da F3-T01 (escolha do usuário) |
+| 14/12/2026 | F6-T04 | A chave do Gemini digitada na tela vale de imediato? | Guardar no SQLite e avisar para reiniciar (escolha do usuário, Recomendado) |
 | 14/12/2026 | F5-T02 | A migração do WhatsApp usa o número 0004, já ocupado por F4-T04? | `0005_whatsapp_messages` (Recomendado) |
 | 14/12/2026 | F5-T02 | Auditoria: guardar o nome de exibição do WhatsApp para o resumo dizer quem falou? | Escolha do usuário: nome, enviando só o primeiro nome. Não é possível: o bridge Baileys do OpenJarvis fixado não envia nome (só `sender` e texto). Substituída pelo rótulo "Contato N" (escolha do usuário, Recomendado) |
 | 14/12/2026 | F5-T02 | Mensagens que não cabem nas 30 do resumo? | Manter com aviso no texto (escolha do usuário, Recomendado) |

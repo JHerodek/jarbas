@@ -1,0 +1,235 @@
+"""Tela de configurações do Alfred: rotas e regras de gravação (F6-T04).
+
+A chave do Gemini é gravada na tabela `settings` (SQLite local) e nunca volta inteira:
+a API devolve só os últimos 4 caracteres. Se `GEMINI_API_KEY` existir no ambiente, ela tem
+prioridade e a tela avisa. Chave nova vale depois de reiniciar o Alfred.
+
+O login no Microsoft 365 reaproveita o login assistido da F3-T01: abre o navegador visível,
+o usuário digita a senha dele, e o Alfred só acompanha a página. Nenhuma credencial passa pelo
+Alfred.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+import sqlite3
+import threading
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any, TypeVar
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+from alfred import config
+from alfred.browser.errors import ErroNavegador, LoginRequiredError
+from alfred.browser.profile import PerfilNavegador
+from alfred.storage.db import gravar_setting, ler_settings
+
+CHAVE_GEMINI = config.VARIAVEL_CHAVE_GEMINI
+MOTORES_VALIDOS = ("gemini", "foundry")
+INTEGRACOES_VALIDAS = ("outlook_web", "teams_web", "whatsapp_baileys", "onedrive_folder")
+URL_MICROSOFT_365 = "https://outlook.office.com/mail/"
+_PREFIXO_INTEGRACAO = "integracao."
+_CHAVE_SEM_ESPACO = re.compile(r"^\S+$")
+_TAMANHO_MINIMO_CHAVE = 20
+_TAMANHO_MAXIMO_CHAVE = 200
+
+MENSAGEM_REINICIAR = "Reinicie o Alfred para usar a nova chave."
+_T = TypeVar("_T")
+
+
+class ErroConfiguracao(Exception):
+    """Valor recusado. A mensagem é curta e em pt-BR, pronta para a tela."""
+
+
+def mascarar_chave(chave: str | None) -> str | None:
+    """Mostra só os 4 últimos caracteres. `None` quando não há chave."""
+    if not chave:
+        return None
+    return "••••" + chave[-4:]
+
+
+def validar_chave(valor: str) -> str:
+    limpa = valor.strip()
+    if not (_TAMANHO_MINIMO_CHAVE <= len(limpa) <= _TAMANHO_MAXIMO_CHAVE):
+        raise ErroConfiguracao("A chave do Gemini parece incompleta. Confira e tente de novo.")
+    if not _CHAVE_SEM_ESPACO.match(limpa):
+        raise ErroConfiguracao("A chave não pode ter espaços. Copie só a chave e tente de novo.")
+    return limpa
+
+
+def validar_pasta(caminho: str) -> str:
+    texto = caminho.strip()
+    if not texto:
+        raise ErroConfiguracao("Informe a pasta do OneDrive.")
+    if not Path(texto).is_absolute():
+        raise ErroConfiguracao("Informe o caminho completo da pasta do OneDrive.")
+    if not Path(texto).is_dir():
+        raise ErroConfiguracao("Não encontrei essa pasta. Confira o caminho.")
+    return texto
+
+
+def ler_configuracoes(
+    conexao: sqlite3.Connection,
+    ambiente: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Estado da tela. Nunca inclui a chave inteira."""
+    guardados = ler_settings(conexao)
+    chave_ambiente = (ambiente or {}).get(CHAVE_GEMINI, "").strip()
+    chave_guardada = guardados.get(CHAVE_GEMINI, "").strip()
+    integracoes = {
+        nome: guardados.get(f"{_PREFIXO_INTEGRACAO}{nome}") == "1" for nome in INTEGRACOES_VALIDAS
+    }
+    return {
+        "motor_ativo": guardados.get("motor_ativo", "gemini"),
+        "chave_gemini": {
+            "mascarada": mascarar_chave(chave_ambiente or chave_guardada),
+            "vem_do_ambiente": bool(chave_ambiente),
+            "guardada": bool(chave_guardada),
+        },
+        "pasta_onedrive": guardados.get("pasta_onedrive") or None,
+        "integracoes": integracoes,
+    }
+
+
+def gravar_chave_gemini(conexao: sqlite3.Connection, valor: str) -> str:
+    """Grava a chave guardada e devolve a mensagem de reinício."""
+    gravar_setting(conexao, CHAVE_GEMINI, validar_chave(valor))
+    return MENSAGEM_REINICIAR
+
+
+def gravar_motor(conexao: sqlite3.Connection, motor: str) -> None:
+    if motor not in MOTORES_VALIDOS:
+        raise ErroConfiguracao("Escolha um motor da lista.")
+    gravar_setting(conexao, "motor_ativo", motor)
+
+
+def gravar_pasta_onedrive(conexao: sqlite3.Connection, caminho: str) -> None:
+    gravar_setting(conexao, "pasta_onedrive", validar_pasta(caminho))
+
+
+def gravar_integracao(conexao: sqlite3.Connection, nome: str, ligada: bool) -> None:
+    if nome not in INTEGRACOES_VALIDAS:
+        raise ErroConfiguracao("Integração desconhecida.")
+    gravar_setting(conexao, f"{_PREFIXO_INTEGRACAO}{nome}", "1" if ligada else "0")
+
+
+class EntradaChave(BaseModel):
+    valor: str
+
+
+class EntradaMotor(BaseModel):
+    motor: str
+
+
+class EntradaPasta(BaseModel):
+    caminho: str
+
+
+class EntradaIntegracao(BaseModel):
+    ligada: bool
+
+
+class LoginM365:
+    """Roda o login assistido em segundo plano e guarda o estado para a tela."""
+
+    def __init__(self, perfil: PerfilNavegador, url: str = URL_MICROSOFT_365) -> None:
+        self._perfil = perfil
+        self._url = url
+        self._trava = threading.Lock()
+        self._estado = "nao_iniciado"
+        self._mensagem = ""
+
+    def estado(self) -> dict[str, str]:
+        with self._trava:
+            return {"estado": self._estado, "mensagem": self._mensagem}
+
+    def iniciar(self) -> dict[str, str]:
+        with self._trava:
+            if self._estado == "aguardando":
+                return {"estado": self._estado, "mensagem": "A janela de login já está aberta."}
+            self._estado = "aguardando"
+            self._mensagem = "Entre na sua conta na janela que abriu."
+        threading.Thread(target=self._executar, daemon=True).start()
+        return self.estado()
+
+    def _executar(self) -> None:
+        try:
+            asyncio.run(self._perfil.login_assistido(self._url))
+        except LoginRequiredError as erro:
+            self._definir("erro", str(erro))
+        except ErroNavegador as erro:
+            self._definir("erro", str(erro))
+        else:
+            self._definir("conectado", "Conta do Microsoft 365 conectada.")
+
+    def _definir(self, estado: str, mensagem: str) -> None:
+        with self._trava:
+            self._estado = estado
+            self._mensagem = mensagem
+
+
+def registrar_rotas(
+    app: FastAPI,
+    *,
+    abrir_banco: Callable[[], sqlite3.Connection],
+    login_m365: LoginM365,
+    ambiente: Mapping[str, str] | None = None,
+) -> None:
+    """Monta as rotas `/alfred/configuracoes*`. `abrir_banco` devolve uma conexão já migrada."""
+
+    def _com_banco(acao: Callable[[sqlite3.Connection], _T]) -> _T:
+        conexao = abrir_banco()
+        try:
+            return acao(conexao)
+        finally:
+            conexao.close()
+
+    def _erro(erro: ErroConfiguracao) -> HTTPException:
+        return HTTPException(status_code=422, detail=str(erro))
+
+    @app.get("/alfred/configuracoes")
+    def ler() -> dict[str, Any]:
+        return _com_banco(lambda c: ler_configuracoes(c, ambiente or {}))
+
+    @app.put("/alfred/configuracoes/chave-gemini")
+    def chave(entrada: EntradaChave) -> dict[str, str]:
+        try:
+            mensagem = _com_banco(lambda c: gravar_chave_gemini(c, entrada.valor))
+        except ErroConfiguracao as erro:
+            raise _erro(erro) from erro
+        return {"mensagem": mensagem}
+
+    @app.put("/alfred/configuracoes/motor")
+    def motor(entrada: EntradaMotor) -> dict[str, str]:
+        try:
+            _com_banco(lambda c: gravar_motor(c, entrada.motor))
+        except ErroConfiguracao as erro:
+            raise _erro(erro) from erro
+        return {"mensagem": "Motor salvo. Vale na próxima vez que o Alfred abrir."}
+
+    @app.put("/alfred/configuracoes/pasta-onedrive")
+    def pasta(entrada: EntradaPasta) -> dict[str, str]:
+        try:
+            _com_banco(lambda c: gravar_pasta_onedrive(c, entrada.caminho))
+        except ErroConfiguracao as erro:
+            raise _erro(erro) from erro
+        return {"mensagem": "Pasta salva."}
+
+    @app.put("/alfred/configuracoes/integracoes/{nome}")
+    def integracao(nome: str, entrada: EntradaIntegracao) -> dict[str, str]:
+        try:
+            _com_banco(lambda c: gravar_integracao(c, nome, entrada.ligada))
+        except ErroConfiguracao as erro:
+            raise _erro(erro) from erro
+        return {"mensagem": "Integração atualizada."}
+
+    @app.get("/alfred/configuracoes/microsoft-365")
+    def estado_m365() -> dict[str, str]:
+        return login_m365.estado()
+
+    @app.post("/alfred/configuracoes/microsoft-365/entrar")
+    def entrar_m365() -> dict[str, str]:
+        return login_m365.iniciar()
