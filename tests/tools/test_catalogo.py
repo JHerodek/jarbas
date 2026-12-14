@@ -10,9 +10,9 @@ from alfred.storage.db import abrir, caminho_banco, gravar_setting
 from alfred.storage.migrate import migrar
 from alfred.tools.catalogo import (
     INTEGRACAO_EMAIL,
-    ErroIntegracaoDesligada,
     criar_catalogo,
 )
+from alfred.tools.comum import ErroIntegracaoDesligada
 from alfred.tools.documents import NOME_FERRAMENTA as NOME_RELATORIO
 from alfred.tools.email_reply import NOME_FERRAMENTA as NOME_EMAIL
 from alfred.tools.open_claude import NOME_FERRAMENTA as NOME_ABRIR
@@ -35,13 +35,14 @@ def _servicos_com_navegador_espiado(pasta: Path) -> tuple[Servicos, list[Any]]:
     return servicos, usado
 
 
-def test_catalogo_tem_as_tres_ferramentas_da_lista(tmp_path: Path) -> None:
+def test_catalogo_tem_as_ferramentas_de_escrita_e_de_leitura(tmp_path: Path) -> None:
     _banco(tmp_path)
     servicos, _ = _servicos_com_navegador_espiado(tmp_path)
 
     catalogo = criar_catalogo(servicos, abrir_url=lambda url: True)
 
-    assert set(catalogo) == {NOME_EMAIL, NOME_RELATORIO, NOME_ABRIR}
+    assert {NOME_EMAIL, NOME_RELATORIO, NOME_ABRIR} <= set(catalogo)
+    assert {"resumir_emails", "agenda_do_dia", "resumir_teams", "resumir_reuniao"} <= set(catalogo)
 
 
 def test_integracao_desligada_nao_toca_no_navegador(tmp_path: Path) -> None:

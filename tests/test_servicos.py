@@ -83,3 +83,19 @@ def test_fila_usa_o_banco_migrado_e_aceita_pedidos(tmp_path: Path) -> None:
 
     assert pedido_id > 0
     assert len(servicos.fila().pendentes()) == 1
+
+
+def test_pasta_onedrive_vale_sem_reiniciar(tmp_path: Path) -> None:
+    pasta_a = tmp_path / "a"
+    pasta_b = tmp_path / "b"
+    pasta_a.mkdir()
+    pasta_b.mkdir()
+    _banco(tmp_path, {"pasta_onedrive": str(pasta_a)})
+    servicos = Servicos(tmp_path)
+    assert servicos.pasta_onedrive() is not None
+    assert servicos.pasta_onedrive().raiz == pasta_a  # type: ignore[union-attr]
+
+    conexao = abrir(caminho_banco(tmp_path))
+    gravar_setting(conexao, "pasta_onedrive", str(pasta_b))
+    conexao.close()
+    assert servicos.pasta_onedrive().raiz == pasta_b  # type: ignore[union-attr]

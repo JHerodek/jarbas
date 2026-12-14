@@ -18,8 +18,11 @@ from openjarvis.core.types import Message, Role, ToolCall
 from openjarvis.engine._stubs import InferenceEngine
 from pydantic import BaseModel, Field
 
+from alfred.browser.errors import ErroNavegador
+from alfred.connectors.onedrive_folder import ErroArquivo
 from alfred.text import preparar_para_motor
-from alfred.tools.catalogo import ErroIntegracaoDesligada, esquemas_para_motor
+from alfred.tools.catalogo import esquemas_para_motor
+from alfred.tools.comum import ErroIntegracaoDesligada
 from alfred.tools.confirm import (
     AcaoPendente,
     ChamadaFerramenta,
@@ -31,6 +34,7 @@ from alfred.tools.confirm import (
 from alfred.tools.documents import ErroDocumento
 from alfred.tools.email_reply import ErroEnvioDesligado, ErroResposta
 from alfred.tools.open_claude import NOME_FERRAMENTA as NOME_ABRIR_CLAUDE
+from alfred.tools.resumos import ErroLeitura
 
 MAX_RODADAS = 5
 # Só os últimos turnos seguem ao motor, e cada um passa pela limpeza de conteúdo (privacidade).
@@ -62,6 +66,9 @@ ERROS_DE_USUARIO = (
     ErroDocumento,
     ErroResposta,
     ErroEnvioDesligado,
+    ErroNavegador,
+    ErroArquivo,
+    ErroLeitura,
 )
 
 
