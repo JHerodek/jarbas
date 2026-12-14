@@ -13,7 +13,6 @@ import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
 import { useAppStore } from './lib/store';
 import { fetchModels, fetchServerInfo, fetchSavings, isTauri } from './lib/api';
-import { UpdateChecker } from './components/Desktop/UpdateChecker';
 
 export default function App() {
   const [setupDone, setSetupDone] = useState(!isTauri());
@@ -107,7 +106,6 @@ export default function App() {
 
   return (
     <>
-      <UpdateChecker />
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<ChatPage />} />
