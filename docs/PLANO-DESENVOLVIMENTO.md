@@ -109,7 +109,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/storage/{__init__,db,migrate}.py`, `src/alfred/storage/migrations/0001_settings.py`, `tests/storage/test_migrate.py`.
   - Aceite: `uv run pytest tests/storage` passa, cobrindo `up` e `down` em banco temporário e a idempotência.
 
-- [ ] **F1-T04** Copiar o frontend do OpenJarvis · P0 · depende de: F1-T01
+- [x] **F1-T04** Copiar o frontend do OpenJarvis · P0 · depende de: F1-T01
   - Copiar `frontend/` do OpenJarvis (no mesmo commit fixado) para `frontend/`, mantendo os cabeçalhos de licença; registrar a cópia em `NOTICE` (origem, commit e o que foi alterado). Ainda sem mudar marca nem textos.
   - Arquivos: `frontend/**`, `NOTICE`.
   - Aceite: `npm --prefix frontend ci` e `npm --prefix frontend run build` passam; `npm --prefix frontend test` passa.
@@ -318,7 +318,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 
 ## 6. Sugestões fora do escopo
 
-(Preenchida durante a execução.)
+- (F1-T04) O frontend copiado do OpenJarvis traz telemetria: `posthog-js` e `src/lib/analytics.ts`, com tela de opt-in (`OptInModal`). Para o Alfred, que trata dados pessoais e corporativos, convém decidir entre remover, desligar por padrão ou manter. Decisão pendente: pergunta a fazer na F1-T05, que já mexe em textos e tela.
 
 ## 7. Decisões tomadas
 
