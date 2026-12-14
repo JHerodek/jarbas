@@ -7,7 +7,7 @@ describe('malha da cabeça', () => {
   it('tem vértices, arestas e uma região da boca', () => {
     const malha = gerarMalhaCabeca();
     expect(malha.vertices.length).toBeGreaterThan(100);
-    expect(malha.arestas.length).toBeGreaterThan(malha.vertices.length);
+    expect(malha.arestas.length).toBeGreaterThan(malha.vertices.filter((v) => !v.curva).length);
     expect(malha.vertices.some((v) => v.boca)).toBe(true);
     expect(malha.vertices.some((v) => v.destaque)).toBe(true);
   });

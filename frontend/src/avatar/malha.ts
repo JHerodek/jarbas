@@ -5,7 +5,7 @@
  * esquerdo é o espelho. Coordenadas: x para a direita, y para baixo, face voltada para +z.
  * Pura: sem DOM, testável no Node.
  */
-import { ARESTAS_REFERENCIA, BOCA_REFERENCIA, NOS_REFERENCIA } from './nosReferencia';
+import { ARESTAS_REFERENCIA, BOCA_REFERENCIA, CURVAS_REFERENCIA, NOS_REFERENCIA } from './nosReferencia';
 
 export interface Vertice {
   x: number;
@@ -19,6 +19,8 @@ export interface Vertice {
   destaque: boolean;
   /** Pálpebra superior: desce quando o avatar pisca. */
   palpebra: boolean;
+  /** Ponto de uma curva: só dá forma ao traço, sem nó desenhado. */
+  curva?: boolean;
 }
 
 /** Um traço desenhado como curva suave pelos vértices `ids`. */
@@ -104,7 +106,23 @@ export function gerarMalhaCabeca(): Malha {
     if (forca >= LIMITE_FORTE) contornos.push([u, v]);
   }
   const cavidadeBoca = BOCA_REFERENCIA.map(([no, lado]) => i(no, lado));
-  return { vertices, arestas, contornos, tracos: [], cavidadeBoca, iris: [], botoes: [] };
+
+  // Curvas finas (olhos, sobrancelhas, nariz, lábios, orelhas): um traço suave por lado.
+  const tracos: Traco[] = [];
+  for (const curva of CURVAS_REFERENCIA) {
+    for (const lado of [1, -1]) {
+      const ids: number[] = [];
+      for (const [x, y, peso] of curva) {
+        const xx = lado * x;
+        // pontos no eixo são compartilhados pelos dois lados
+        ids.push(vertices.length);
+        vertices.push({ x: xx, y, z: profundidade(xx, y), boca: peso > 0, peso, destaque: false, palpebra: false, curva: true });
+      }
+      tracos.push({ ids, fechado: false, ambar: false, fino: false, angular: false });
+      if (curva.every(([x]) => x === 0)) break;
+    }
+  }
+  return { vertices, arestas, contornos, tracos, cavidadeBoca, iris: [], botoes: [] };
 }
 
 /** Mantém `mouthOpen` no intervalo 0 a 1. Valores não numéricos viram 0. */

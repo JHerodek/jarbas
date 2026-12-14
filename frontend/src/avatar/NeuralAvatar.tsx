@@ -174,9 +174,31 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
         ctx.stroke();
       }
 
+      // Curvas finas extraídas da imagem (olhos, sobrancelhas, nariz, lábios, orelhas), suaves.
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `rgba(165, 243, 252, ${(0.7 + 0.25 * brilho).toFixed(3)})`;
+      ctx.shadowColor = 'rgba(34, 211, 238, 0.9)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      for (const t of MALHA.tracos) {
+        const pts = t.ids.map((k) => pontos[k]);
+        if (pts.length < 2) continue;
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length - 1; k++) {
+          const mx = (pts[k].x + pts[k + 1].x) / 2;
+          const my = (pts[k].y + pts[k + 1].y) / 2;
+          ctx.quadraticCurveTo(pts[k].x, pts[k].y, mx, my);
+        }
+        ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+      }
+      ctx.stroke();
+
       // Nós brilhantes em todos os vértices: ciano nos comuns, âmbar nos destacados.
       const raioNo = Math.max(1.3, escala * 0.0085);
       MALHA.vertices.forEach((v, i) => {
+        if (v.curva) return;
         const p = pontos[i];
         ctx.shadowBlur = 10;
         if (v.destaque) {
