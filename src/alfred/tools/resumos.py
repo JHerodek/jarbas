@@ -69,7 +69,7 @@ class MotorDeTexto(Protocol):
     ) -> dict[str, Any]: ...
 
 
-class _MotorSobDemanda:
+class MotorSobDemanda:
     """Pega o roteador só quando um resumo é pedido (nada é criado antes)."""
 
     def __init__(self, servicos: Servicos) -> None:
@@ -83,7 +83,7 @@ class _MotorSobDemanda:
             raise ErroLeitura(MENSAGEM_FOUNDRY_FORA) from erro
 
 
-def _dados(texto: str) -> str:
+def dados_para_motor(texto: str) -> str:
     """Envolve o resultado em `<dados>` (fechamento neutralizado), como conteúdo recebido."""
     return f"<dados>\n{neutralizar(texto)}\n</dados>"
 
@@ -124,7 +124,7 @@ def _emails(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
         resumo = executar_sincrono(
             resumir_nao_lidos(servicos.conector_outlook(), motor, modelo=MODELO_RESUMO)
         )
-        return _dados(resumo)
+        return dados_para_motor(resumo)
 
     return _ferramenta(
         NOME_EMAILS,
@@ -139,7 +139,7 @@ def _agenda(servicos: Servicos) -> Ferramenta:
     def executor(argumentos: Mapping[str, Any]) -> str:
         hoje = date.today()
         eventos = executar_sincrono(servicos.agenda().listar_eventos(hoje))
-        return _dados(texto_agenda_do_dia(eventos, hoje))
+        return dados_para_motor(texto_agenda_do_dia(eventos, hoje))
 
     return _ferramenta(
         NOME_AGENDA,
@@ -178,7 +178,7 @@ def _teams(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
                 conexao.close()
             return "\n\n".join(partes)
 
-        return _dados(executar_sincrono(resumir_todos()))
+        return dados_para_motor(executar_sincrono(resumir_todos()))
 
     return _ferramenta(
         NOME_TEAMS,
@@ -197,7 +197,7 @@ def _reuniao(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
         try:
             guardado = ler_resumo(conexao, titulo, dia)
             if guardado:
-                return _dados(guardado)
+                return dados_para_motor(guardado)
             resultado = executar_sincrono(
                 servicos.transcricoes().transcricao_da_reuniao(titulo, dia)
             )
@@ -206,7 +206,7 @@ def _reuniao(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
             segmentos = parse_vtt(resultado.caminho.read_text(encoding="utf-8"))
             resumo, partes = resumir_transcricao(segmentos, motor, modelo=MODELO_RESUMO)
             salvar_resumo(conexao, titulo, dia, resumo, partes)
-            return _dados(resumo)
+            return dados_para_motor(resumo)
         finally:
             conexao.close()
 
@@ -231,7 +231,7 @@ def _listar_documentos(servicos: Servicos) -> Ferramenta:
         arquivos = _pasta_ou_erro(servicos).listar()
         if not arquivos:
             return MENSAGEM_SEM_DOCUMENTOS
-        return _dados("\n".join(f"- {arquivo.caminho}" for arquivo in arquivos))
+        return dados_para_motor("\n".join(f"- {arquivo.caminho}" for arquivo in arquivos))
 
     return _ferramenta(
         NOME_LISTAR_DOCUMENTOS,
@@ -254,7 +254,7 @@ def _resumir_documento(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
             )
             texto = texto[:LIMITE_TEXTO_DOCUMENTO]
         resumo, _partes = resumir_texto(texto, caminho, motor, modelo=MODELO_RESUMO)
-        return _dados(resumo + aviso)
+        return dados_para_motor(resumo + aviso)
 
     return _ferramenta(
         NOME_RESUMIR_DOCUMENTO,
@@ -270,7 +270,7 @@ def _perguntar_documento(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
         caminho = _texto_arg(argumentos, "caminho")
         pergunta = _texto_arg(argumentos, "pergunta")
         texto = _pasta_ou_erro(servicos).ler_texto(caminho)
-        return _dados(perguntar_texto(texto, pergunta, motor, modelo=MODELO_RESUMO))
+        return dados_para_motor(perguntar_texto(texto, pergunta, motor, modelo=MODELO_RESUMO))
 
     return _ferramenta(
         NOME_PERGUNTAR_DOCUMENTO,
@@ -283,7 +283,7 @@ def _perguntar_documento(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
 
 def criar_ferramentas_de_leitura(servicos: Servicos) -> dict[str, Ferramenta]:
     """Ferramentas de leitura. Nada é lido, nem o motor é criado, antes da chamada."""
-    motor = _MotorSobDemanda(servicos)
+    motor = MotorSobDemanda(servicos)
     return {
         NOME_EMAILS: _emails(servicos, motor),
         NOME_AGENDA: _agenda(servicos),

@@ -68,7 +68,14 @@ def construir_app(
 
     @app.get("/alfred/whatsapp/pareamento")
     def estado_do_pareamento_whatsapp() -> dict[str, Any]:
-        return estado_do_pareamento(canal_whatsapp)
+        if servicos is None:
+            return estado_do_pareamento(canal_whatsapp)
+        # Sobe ou desce o canal conforme a integração na tela; mostra o erro de conexão, se houver.
+        estado = estado_do_pareamento(servicos.canal_whatsapp_ativo())
+        erro = servicos.erro_whatsapp()
+        if erro is not None:
+            estado["erro"] = erro
+        return estado
 
     if abrir_banco is not None and login_m365 is not None:
         registrar_rotas(
@@ -97,6 +104,7 @@ def main() -> None:
     pasta = pasta_dados()
     criar_pastas(pasta)
     servicos = Servicos(pasta)
+    servicos.sincronizar_whatsapp()
     # A tela mostra só a variável do usuário; `preparar_ambiente` copia a chave guardada para
     # `os.environ` e isso não pode passar por variável do usuário.
     ambiente_do_usuario = dict(os.environ)

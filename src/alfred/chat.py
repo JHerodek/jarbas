@@ -35,6 +35,7 @@ from alfred.tools.documents import ErroDocumento
 from alfred.tools.email_reply import ErroEnvioDesligado, ErroResposta
 from alfred.tools.open_claude import NOME_FERRAMENTA as NOME_ABRIR_CLAUDE
 from alfred.tools.resumos import ErroLeitura
+from alfred.tools.whatsapp import ErroWhatsapp
 
 MAX_RODADAS = 5
 # Só os últimos turnos seguem ao motor, e cada um passa pela limpeza de conteúdo (privacidade).
@@ -69,6 +70,7 @@ ERROS_DE_USUARIO = (
     ErroNavegador,
     ErroArquivo,
     ErroLeitura,
+    ErroWhatsapp,
 )
 
 

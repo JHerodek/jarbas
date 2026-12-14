@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 INTEGRACAO_EMAIL = "outlook_web"
 INTEGRACAO_TEAMS = "teams_web"
 INTEGRACAO_ARQUIVOS = "onedrive_folder"
+INTEGRACAO_WHATSAPP = "whatsapp_baileys"
 
 
 class ErroIntegracaoDesligada(Exception):
