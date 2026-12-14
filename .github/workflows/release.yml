@@ -50,6 +50,8 @@ jobs:
       - name: Testar a instalação silenciosa
         if: github.event_name != 'workflow_dispatch' || inputs.testar_instalacao
         shell: pwsh
+        env:
+          ALFRED_EXIGIR_EMBUTIDO: '1'
         run: |
           $setup = (Get-ChildItem dist -Filter 'Alfred-Setup-*.exe' | Select-Object -First 1).FullName
           Start-Process -Wait -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER'

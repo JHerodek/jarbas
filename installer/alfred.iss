@@ -32,6 +32,8 @@ Source: "..\stage\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs i
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.venv"
+Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\cache-uv"
 Type: filesandordirs; Name: "{app}\frontend\node_modules"
 
 [Code]

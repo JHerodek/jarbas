@@ -56,40 +56,84 @@ try {
     if ($versaoNpm -lt [version]'11.19.0') {
         throw "npm $versaoNpm é antigo para este projeto. Atualize com: npm install -g npm@11  (abra um terminal novo depois)."
     }
+    # Pacote do instalador .exe (installer\montar.ps1): traz o Foundry Local, o Python, o cache do uv, o Chromium,
+    # a interface compilada e a bridge do WhatsApp. Na instalação pelo repositório nada disso existe e tudo é baixado.
+    $embutido = Test-Path (Join-Path $raiz '.embutido')
+    $exigirEmbutido = $env:ALFRED_EXIGIR_EMBUTIDO -eq '1'
+
+    if (-not (Tem-Comando 'foundry') -and (Test-Path (Join-Path $raiz 'foundry'))) {
+        Escrever-Passo 'Instalando o Foundry Local (vem no pacote)'
+        try {
+            $pastaFoundry = Join-Path $raiz 'foundry'
+            $dependencias = @(Get-ChildItem -Path (Join-Path $pastaFoundry 'Dependencies') -Filter '*.msix' -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match 'x64' } | ForEach-Object { $_.FullName })
+            $pacoteFoundry = (Get-ChildItem -Path $pastaFoundry -Filter '*.msix' -File | Select-Object -First 1).FullName
+            if ($dependencias.Count -gt 0) {
+                Add-AppxPackage -Path $pacoteFoundry -DependencyPath $dependencias
+            } else {
+                Add-AppxPackage -Path $pacoteFoundry
+            }
+        } catch {
+            Write-Warning "Não consegui instalar o Foundry Local do pacote ($($_.Exception.Message)). Depois, tente: winget install Microsoft.FoundryLocal"
+        }
+    }
+    # O alias do foundry fica em WindowsApps, que pode não estar no PATH desta sessão.
+    $pastaAliases = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
+    if (($env:PATH -split ';') -notcontains $pastaAliases) { $env:PATH = "$pastaAliases;$env:PATH" }
     if (-not (Tem-Comando 'foundry')) {
         Write-Warning 'Foundry Local não encontrado: o modo offline ficará indisponível. Para instalar: winget install Microsoft.FoundryLocal (abra um terminal novo depois).'
     }
 
     Escrever-Passo 'Instalando as dependências do Python'
-    Executar 'uv' @('sync', '--no-dev')
+    $cacheUv = Join-Path $raiz 'cache-uv'
+    $pythonEmbutido = Join-Path $raiz 'python'
+    $syncFeito = $false
+    if ((Test-Path $cacheUv) -and (Test-Path $pythonEmbutido)) {
+        # Do pacote, sem internet: Python, pacotes e cache vêm junto. Copia em vez de hardlink, para poder apagar o cache.
+        try {
+            $env:UV_CACHE_DIR = $cacheUv
+            $env:UV_PYTHON_INSTALL_DIR = $pythonEmbutido
+            $env:UV_LINK_MODE = 'copy'
+            Executar 'uv' @('sync', '--no-dev', '--offline', '--python', '3.13', '--managed-python')
+            $syncFeito = $true
+        } catch {
+            if ($exigirEmbutido) { throw }
+            Write-Warning "Não consegui instalar do pacote ($($_.Exception.Message)). Vou baixar da internet."
+        } finally {
+            Remove-Item Env:\UV_CACHE_DIR, Env:\UV_PYTHON_INSTALL_DIR, Env:\UV_LINK_MODE -ErrorAction SilentlyContinue
+        }
+    }
+    if (-not $syncFeito) {
+        Executar 'uv' @('sync', '--no-dev')
+    }
 
     Escrever-Passo 'Instalando o Chromium do Playwright (Outlook Web e Teams Web)'
+    $navegadoresEmbutidos = Join-Path $raiz 'navegadores'
+    if (Test-Path $navegadoresEmbutidos) {
+        $destinoNavegadores = Join-Path $env:LOCALAPPDATA 'ms-playwright'
+        New-Item -ItemType Directory -Force -Path $destinoNavegadores | Out-Null
+        Copy-Item -Recurse -Force -Path (Join-Path $navegadoresEmbutidos '*') -Destination $destinoNavegadores
+    }
+    # Com o Chromium já copiado, o comando só confere e não baixa nada.
     Executar 'uv' @('run', 'playwright', 'install', 'chromium')
 
-    Escrever-Passo 'Instalando e compilando a interface'
-    Executar 'npm' @('--prefix', 'frontend', 'ci')
-    Executar 'npm' @('--prefix', 'frontend', 'run', 'build')
+    if ($embutido -and (Test-Path (Join-Path $raiz 'frontend\dist\index.html'))) {
+        Escrever-Passo 'Interface já compilada no pacote'
+    } else {
+        Escrever-Passo 'Instalando e compilando a interface'
+        Executar 'npm' @('--prefix', 'frontend', 'ci')
+        Executar 'npm' @('--prefix', 'frontend', 'run', 'build')
+    }
 
-    Escrever-Passo 'Compilando a bridge do WhatsApp (Baileys) na pasta que o canal lê'
+    Escrever-Passo 'Preparando a bridge do WhatsApp (Baileys) na pasta que o canal lê'
     # A pasta é a do próprio OpenJarvis: o canal não aceita outro caminho (ver o plano, F7-T10).
     $pastaBridge = Obter-Python 'from openjarvis.channels.whatsapp_baileys import _DEFAULT_RUNTIME_DIR as d; print(d)'
-    # Sem aspas no código Python: o PowerShell remove aspas duplas ao repassar o argumento ao uv.
-    $pastaPacote = Obter-Python 'import openjarvis.channels.whatsapp_baileys as m; from pathlib import Path; print(Path(m.__file__).resolve().parent)'
-    $fonteBridge = Join-Path $pastaPacote 'whatsapp_baileys_bridge'
-    New-Item -ItemType Directory -Force -Path $pastaBridge | Out-Null
-    Copy-Item -Force -Path (Join-Path $fonteBridge 'package.json'), (Join-Path $fonteBridge 'package-lock.json'), (Join-Path $fonteBridge 'tsconfig.json') -Destination $pastaBridge
-    Copy-Item -Recurse -Force -Path (Join-Path $fonteBridge 'src') -Destination $pastaBridge
-    # A versão travada do Baileys (7.0.0-rc.9) não tem DisconnectReason.unknown, e a bridge do OpenJarvis usa esse valor.
-    # Trocado por 0 na cópia: 0 não é loggedOut (401), então o fallback continua caindo na reconexão, como antes.
-    $arquivoBridge = Join-Path (Join-Path $pastaBridge 'src') 'bridge.ts'
-    $codigoBridge = [IO.File]::ReadAllText($arquivoBridge).Replace('DisconnectReason.unknown', '0')
-    [IO.File]::WriteAllText($arquivoBridge, $codigoBridge, (New-Object Text.UTF8Encoding($false)))
-    Push-Location $pastaBridge
-    try {
-        Executar 'npm' @('ci')
-        Executar 'npx' @('tsc')
-    } finally {
-        Pop-Location
+    $bridgeEmbutida = Join-Path $raiz 'bridge'
+    if (Test-Path (Join-Path $bridgeEmbutida 'dist\bridge.js')) {
+        New-Item -ItemType Directory -Force -Path $pastaBridge | Out-Null
+        Copy-Item -Recurse -Force -Path (Join-Path $bridgeEmbutida '*') -Destination $pastaBridge
+    } else {
+        & (Join-Path $PSScriptRoot 'compilar-bridge.ps1') -Destino $pastaBridge
     }
 
     if (Tem-Comando 'foundry') {
@@ -141,6 +185,13 @@ try {
     $scriptStart = Join-Path $raiz 'scripts\start.ps1'
     Criar-Atalho (Join-Path ([Environment]::GetFolderPath('Programs')) 'Alfred.lnk') $scriptStart
     Criar-Atalho (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Alfred.lnk') $scriptStart
+
+    if ($embutido) {
+        # Já copiados para os lugares de uso: liberam alguns GB no disco.
+        foreach ($pasta in 'cache-uv', 'navegadores', 'foundry', 'bridge', 'modelos') {
+            Remove-Item -Recurse -Force -Path (Join-Path $raiz $pasta) -ErrorAction SilentlyContinue
+        }
+    }
 
     Write-Host ''
     Write-Host 'Instalação concluída. Para abrir o Alfred, rode: scripts\start.ps1' -ForegroundColor Green

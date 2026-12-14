@@ -1,5 +1,6 @@
 ﻿# Passo final do instalador .exe (F7-T12): usa o uv.exe e o Node.js que vêm no pacote e depois
-# roda o install.ps1 da pasta instalada. Só precisa de internet para as dependências.
+# roda o install.ps1 da pasta instalada. Python, pacotes, Chromium, Foundry e a bridge vêm no pacote;
+# só o modelo qwen3-4b do Foundry é baixado na hora.
 # Tudo fica num log em %LOCALAPPDATA%\Alfred\instalacao.log, e erro nunca fecha a janela sem aviso.
 param(
     [Parameter(Mandatory = $true)][string]$Pasta
