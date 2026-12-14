@@ -62,6 +62,54 @@ def test_escolhe_o_mais_rapido_que_respondeu() -> None:
     assert "gemini-3.1-flash-lite" not in escolha.tempos
 
 
+def test_latest_fica_se_o_outro_nao_for_bem_mais_rapido() -> None:
+    tempos = {
+        "gemini-flash-latest": 1.0,
+        "gemini-3.5-flash-lite": 0.8,  # só 20% mais rápido: não troca
+        "gemini-3.1-flash-lite": None,
+        "gemini-3-flash-preview": None,
+    }
+
+    escolha = escolher_mais_rapido(
+        MotorQueResponde(),  # type: ignore[arg-type]
+        medidor=lambda _motor, modelo: tempos[modelo],
+    )
+
+    assert escolha is not None and escolha.modelo == "gemini-flash-latest"
+
+
+def test_troca_do_latest_quando_o_outro_e_bem_mais_rapido() -> None:
+    tempos = {
+        "gemini-flash-latest": 1.0,
+        "gemini-3.5-flash-lite": 0.7,  # exatamente 30% mais rápido: troca
+        "gemini-3.1-flash-lite": None,
+        "gemini-3-flash-preview": None,
+    }
+
+    escolha = escolher_mais_rapido(
+        MotorQueResponde(),  # type: ignore[arg-type]
+        medidor=lambda _motor, modelo: tempos[modelo],
+    )
+
+    assert escolha is not None and escolha.modelo == "gemini-3.5-flash-lite"
+
+
+def test_latest_que_falhou_cede_ao_mais_rapido_dos_outros() -> None:
+    tempos = {
+        "gemini-flash-latest": None,
+        "gemini-3.5-flash-lite": 0.9,
+        "gemini-3.1-flash-lite": 0.8,
+        "gemini-3-flash-preview": None,
+    }
+
+    escolha = escolher_mais_rapido(
+        MotorQueResponde(),  # type: ignore[arg-type]
+        medidor=lambda _motor, modelo: tempos[modelo],
+    )
+
+    assert escolha is not None and escolha.modelo == "gemini-3.1-flash-lite"
+
+
 def test_empate_fica_com_o_primeiro_da_lista() -> None:
     escolha = escolher_mais_rapido(
         MotorQueResponde(),  # type: ignore[arg-type]

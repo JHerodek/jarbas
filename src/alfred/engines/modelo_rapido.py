@@ -30,6 +30,8 @@ MODELOS_GEMINI: tuple[str, ...] = (
 )
 PERGUNTA_DE_TESTE = "Responda só: ok"
 LIMITE_SEGUNDOS = 12.0
+# O primeiro candidato (o alias latest) só perde para outro que responda pelo menos 30% mais rápido.
+MARGEM_DO_PREFERIDO = 0.30
 INTERVALO_REAVALIACAO_SEGUNDOS = 7 * 24 * 60 * 60  # semanal
 ESPERA_MINIMA_SEGUNDOS = 5 * 60  # entre uma reavaliação pedida por falha e a anterior
 
@@ -130,10 +132,14 @@ def escolher_mais_rapido(
     *,
     limite: float = LIMITE_SEGUNDOS,
     medidor: Medidor = medir,
+    margem: float = MARGEM_DO_PREFERIDO,
 ) -> Escolha | None:
-    """Mede os candidatos em paralelo e devolve o mais rápido que respondeu dentro do limite.
+    """Mede os candidatos em paralelo e escolhe um que respondeu dentro do limite.
 
-    Empate vai para o candidato que vem antes na lista. Sem nenhum que responda, devolve None.
+    O primeiro candidato é o preferido: só perde para outro que responda pelo menos `margem`
+    (30%) mais rápido, para o modelo não mudar por diferença de ruído. Se o preferido não
+    respondeu, vale o mais rápido dos outros (empate para o que vem antes). Sem nenhum que
+    responda, devolve None.
     """
     pool = ThreadPoolExecutor(max_workers=max(1, len(candidatos)))
     futuros = {pool.submit(medidor, motor, modelo): modelo for modelo in candidatos}
@@ -147,6 +153,9 @@ def escolher_mais_rapido(
     if not tempos:
         return None
     modelo = min(tempos, key=lambda m: (tempos[m], list(candidatos).index(m)))
+    preferido = candidatos[0] if candidatos else None
+    if preferido in tempos and tempos[modelo] > tempos[preferido] * (1 - margem):
+        modelo = preferido
     return Escolha(modelo, tempos)
 
 
