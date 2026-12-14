@@ -40,6 +40,9 @@ from alfred.engines import (
 )
 from alfred.extensions import registrar_extensoes
 from alfred.servicos import Servicos
+from alfred.voice.rotas import registrar_rotas_voz
+from alfred.voice.sapi_windows import SapiWindows
+from alfred.voice.stt import criar_backend_local
 
 HOST = "127.0.0.1"
 PORTA = 8765
@@ -108,6 +111,13 @@ def construir_app(
             motor=motor,
             modelo=modelo,
             portao=servicos.portao(),
+            origens=ORIGENS_PERMITIDAS,
+        )
+        registrar_rotas_voz(
+            app,
+            motor=SapiWindows(),
+            pasta_temp=servicos.pasta / "voz-temp",
+            fabrica_escuta=criar_backend_local,
             origens=ORIGENS_PERMITIDAS,
         )
 

@@ -437,13 +437,11 @@ export async function transcribeAudio(
       throw new Error(msg || mensagensApi.falhaTranscrever);
     }
   }
-  const formData = new FormData();
-  formData.append('file', audioBlob, filename);
-  if (opts.hotwords) formData.append('hotwords', opts.hotwords);
-  if (opts.language) formData.append('language', opts.language);
-  const res = await apiFetch(`/v1/speech/transcribe`, {
+  // A escuta do Alfred recebe WAV cru e devolve só o texto (`/alfred/voz/ouvir`).
+  const res = await apiFetch(`/alfred/voz/ouvir`, {
     method: 'POST',
-    body: formData,
+    headers: { 'Content-Type': 'audio/wav' },
+    body: audioBlob,
   });
   if (!res.ok) {
     let detail = "";
@@ -455,7 +453,8 @@ export async function transcribeAudio(
     }
     throw new Error(detail || mensagensApi.falhaTranscreverStatus(res.status));
   }
-  return res.json();
+  const dados = (await res.json()) as { texto?: string };
+  return { text: dados.texto ?? '', language: 'pt', confidence: null, duration_seconds: 0 };
 }
 
 export interface TtsHealth {
@@ -470,10 +469,10 @@ export async function synthesizeSpeech(
   text: string,
   opts: { voiceId?: string; speed?: number; signal?: AbortSignal } = {},
 ): Promise<Blob> {
-  const res = await apiFetch(`/v1/speech/synthesize`, {
+  const res = await apiFetch(`/alfred/voz/falar`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice_id: opts.voiceId, speed: opts.speed }),
+    body: JSON.stringify({ texto: text }),
     signal: opts.signal,
   });
   if (!res.ok) {
@@ -490,9 +489,10 @@ export async function synthesizeSpeech(
 }
 
 export async function fetchTtsHealth(): Promise<TtsHealth> {
-  const res = await apiFetch(`/v1/speech/tts/health`);
+  const res = await apiFetch(`/alfred/voz/disponivel`);
   if (!res.ok) return { available: false };
-  return res.json();
+  const dados = (await res.json()) as { falar?: boolean };
+  return { available: dados.falar === true };
 }
 
 export async function fetchSpeechHealth(): Promise<SpeechHealth> {
@@ -503,9 +503,10 @@ export async function fetchSpeechHealth(): Promise<SpeechHealth> {
       return { available: false };
     }
   }
-  const res = await apiFetch(`/v1/speech/health`);
+  const res = await apiFetch(`/alfred/voz/disponivel`);
   if (!res.ok) return { available: false };
-  return res.json();
+  const dados = (await res.json()) as { ouvir?: boolean };
+  return { available: dados.ouvir === true };
 }
 
 // ---------------------------------------------------------------------------

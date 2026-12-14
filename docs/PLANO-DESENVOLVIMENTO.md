@@ -365,10 +365,11 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Ferramenta de leitura que precisa de rede, sem rede, vira pedido na `FilaOffline`; a cada 60 s, com rede (`sonda_padrao`), `processar` roda e cada resultado vira aviso em `GET /alfred/avisos`, mostrado na interface.
   - Arquivos: `src/alfred/engines/offline_queue.py`, `src/alfred/chat.py`, `src/alfred/app.py`, `frontend/src/`, `tests/engines/test_fila_app.py`.
   - Aceite: CA-13 e CA-17.
-- [ ] **F7-T07** Voz no app: fala com boca do avatar e escuta pelo microfone · P1 · depende de: F7-T02
+- [x] **F7-T07** Voz no app: fala com boca do avatar e escuta pelo microfone · P1 · depende de: F7-T02
   - `MotorSapi` real por `comtypes` (dependência só no Windows: `comtypes; sys_platform == 'win32'`), `POST /alfred/voz/falar` (WAV; 503 em pt-BR sem SAPI) e `POST /alfred/voz/ouvir` (faster-whisper local, devolve só texto, que entra no chat como mensagem digitada). Interface: microfone e Ctrl+Espaço, estados ouvindo/pensando/falando, lipsync no `NeuralAvatar`. Revisar com `security-auditor`. Passo manual no Windows no PR.
   - Arquivos: `src/alfred/voice/sapi_windows.py`, `src/alfred/voice/rotas.py`, `pyproject.toml`, `uv.lock`, `frontend/src/hooks/`, `frontend/src/avatar/`, `frontend/src/pages/ChatPage.tsx`, `tests/voice/test_rotas_voz.py`.
   - Aceite: CA-14, CA-15 e CA-17.
+  - Feito: `voice/sapi_windows.py` (SAPI por comtypes, só Windows, com CoInitialize por chamada e flag SVSFIsNotXML); `voice/rotas.py` com `/alfred/voz/falar`, `/alfred/voz/ouvir` e `/alfred/voz/disponivel` (origem conferida antes de ler o corpo; áudio com teto também sem Content-Length; leitura fora do event loop). Interface: o ditado vira WAV no navegador e entra no chat pelo `sendMessage`; respostas faladas pelo `lib/tts.ts`, agora com `/alfred/voz/falar`; lipsync do áudio move a boca do `NeuralAvatar` (`avatar/lipsyncAudio.ts`); estados ouvindo, pensando e falando no `PainelAvatar`; Ctrl+Espaço liga e desliga o microfone. Verificação: `uv run pytest tests/voice` (SAPI falso), `npm --prefix frontend test`. Passo manual no Windows: testar a voz pt-BR real (falar e ouvir), confirmar a constante SVSFIsNotXML e o primeiro uso do faster-whisper (baixa o modelo `base`).
 - [ ] **F7-T08** Telemetria real na coluna da direita · P2 · depende de: F7-T02
   - `/alfred/chat` alimenta `Telemetria` (tokens pelo `usage`, ferramentas em uso); `GET /alfred/telemetria` devolve `instantaneo(coletar_recursos())`; a coluna troca `telemetria-simulada.ts` pelos dados reais (polling de 2 s).
   - Arquivos: `src/alfred/telemetry.py`, `src/alfred/chat.py`, `src/alfred/app.py`, `frontend/src/layout/ColunaTelemetria.tsx`, `tests/test_telemetry.py`, `frontend/src/layout/ColunaTelemetria.test.tsx`.
@@ -413,6 +414,12 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 - (F7-T02, auditoria de privacidade) Mostrar o endereço do destinatário no cartão de resposta, não só o nome. Imagens em markdown da resposta do motor deveriam ser trocadas por texto (CSP `img-src`).
 - (F7-T02, auditoria de segurança) `abrir_claude` é classificada como leitura, então abre sem confirmação. Decidir se abrir página é leitura ou ação externa.
 - (F7-T02) Pendências de ação não têm prazo nem limite de quantidade; limpar as antigas.
+- (F7-T07, auditoria de segurança) Mostrar o texto ditado na caixa e enviar só com Enter ou botão, em vez de enviar sozinho. Hoje o ditado vai direto ao chat, como a spec pede.
+- (F7-T07) Limitar o atalho Ctrl+Espaço ao foco na caixa de chat, ou torná-lo configurável (hoje é global e tira o atalho de idioma do Windows).
+- (F7-T07) Com pesquisa profunda ligada, o texto segue para `streamResearch`, não para `/alfred/chat`. Confirmar que é só leitura e documentar.
+- (F7-T07) Trocar o WAV em disco por `SAPI.SpMemoryStream` (sem texto da resposta gravado em arquivo). Hoje a limpeza de sobras só roda ao criar as rotas.
+- (F7-T07) `entrada_de_voz` em `voice/stt.py` não é usada por nenhuma rota; remover no `/validar-e-limpar` ou ligar só com teste.
+- (F7-T07) Checagem de `Host` (DNS rebinding) no app inteiro, não só na voz.
 - (F7-T02) Quando a primeira ferramenta de leitura de conteúdo externo entrar, envolver o resultado em `<dados>` (com `neutralizar`) e registrar a exigência na spec.
 
 - (F1-T04) Telemetria do frontend copiado do OpenJarvis (`posthog-js`, `src/lib/analytics.ts`, `OptInModal`): resolvida, removida na F1-T05.
@@ -557,6 +564,10 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T05 | A migração do último resultado se chama `0007_automation_result`, mas 0007 já é da F7-T04. Renumerar? | Usar `0008_automation_result`, com `up` e `down` (decidido sem pergunta: só o número muda) |
 | 14/12/2026 | F7-T05 | Rotas de edição e de liga/desliga: PUT ou PATCH? | PATCH, como a spec pede para a edição (decidido sem pergunta) |
 | 14/12/2026 | F7-T05 | Onde fica a tela Automações? | Painel no topo da tela Agentes, sem rota nova (decidido sem pergunta, conforme a spec) |
+| 14/12/2026 | F7-T07 | O MediaRecorder grava webm, mas a escuta aceita só WAV. Como entregar WAV? | Decodificar e gravar WAV mono no navegador, sem dependência nova no servidor (decidido sem pergunta) |
+| 14/12/2026 | F7-T07 | Ditado: enviar sozinho ao chat ou só pôr na caixa? | Enviar sozinho, como a spec pede (decidido sem pergunta). Revisão antes do envio fica como sugestão |
+| 14/12/2026 | F7-T07 | Falar as respostas: nova tela ou o que já existe? | Usar o `lib/tts.ts` existente, apontado para `/alfred/voz/falar` (decidido sem pergunta) |
+| 14/12/2026 | F7-T07 | Rota extra de disponibilidade? | `/alfred/voz/disponivel` diz se a fala e a escuta estão prontas, para a interface saber sem tentar (decidido sem pergunta) |
 
 ## 12. Próximos passos
 

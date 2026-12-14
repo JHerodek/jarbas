@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { useBocaStore } from '../avatar/bocaStore';
+import { iniciarBocaDoAudio } from '../avatar/lipsyncAudio';
 import { synthesizeSpeech, fetchTtsHealth } from './api';
 import { toSpeakableText } from './message-text';
 import { voz } from '../i18n/pt-BR/voz';
@@ -34,6 +36,7 @@ interface TtsStore {
 let audio: HTMLAudioElement | null = null;
 let objectUrl: string | null = null;
 let controller: AbortController | null = null;
+let pararBoca: (() => void) | null = null;
 let token = 0;
 let healthProbe: Promise<void> | null = null;
 
@@ -54,6 +57,10 @@ export function shouldAutoplayFinishedReply(
 }
 
 function teardown(): void {
+  if (pararBoca) {
+    pararBoca();
+    pararBoca = null;
+  }
   if (audio) {
     // Detach first: clearing src re-runs the media load algorithm, which fails
     // on an empty source and dispatches an `error` event. With the handler
@@ -134,7 +141,12 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
       };
 
       await el.play();
-      if (mine === token) set({ state: 'speaking', speakingId: id });
+      if (mine === token) {
+        set({ state: 'speaking', speakingId: id });
+        pararBoca = iniciarBocaDoAudio(el, (abertura) =>
+          useBocaStore.getState().definirBoca(abertura),
+        );
+      }
     } catch (err) {
       if (mine !== token) return;
       if (err instanceof DOMException && err.name === 'AbortError') return;

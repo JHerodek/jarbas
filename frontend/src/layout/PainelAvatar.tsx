@@ -1,6 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { central } from '../i18n/pt-BR/central';
 import { NeuralAvatar } from '../avatar/NeuralAvatar';
+import { useBocaStore } from '../avatar/bocaStore';
+import type { EstadoAvatar } from '../avatar/estados';
+import { useAppStore } from '../lib/store';
+import { useTtsStore } from '../lib/tts';
 
 interface Props {
   aberto: boolean;
@@ -9,6 +13,19 @@ interface Props {
 
 /** Painel do avatar em malha wireframe (F1-T08). Recolhe em telas estreitas. */
 export function PainelAvatar({ aberto, onAlternar }: Props) {
+  const boca = useBocaStore((s) => s.boca);
+  const ouvindo = useBocaStore((s) => s.ouvindo);
+  const falando = useTtsStore((s) => s.state === 'speaking');
+  const pensando = useAppStore((s) => s.streamState.isStreaming);
+  // Prioridade: gravando, depois falando, depois aguardando a resposta do chat.
+  const estado: EstadoAvatar = ouvindo
+    ? 'ouvindo'
+    : falando
+      ? 'falando'
+      : pensando
+        ? 'pensando'
+        : 'repouso';
+
   if (!aberto) {
     return (
       <div className="hidden xl:flex shrink-0 items-start p-2">
@@ -42,7 +59,7 @@ export function PainelAvatar({ aberto, onAlternar }: Props) {
         </button>
       </div>
       <div className="flex min-h-0 flex-1 items-center justify-center">
-        <NeuralAvatar ativo={aberto} />
+        <NeuralAvatar ativo={aberto} estado={estado} mouthOpen={boca} />
       </div>
     </section>
   );
