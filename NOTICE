@@ -13,6 +13,13 @@ seguem o campo "authors" do pyproject.toml e o arquivo LICENSE dele.
 
 O Alfred usa o OpenJarvis como dependência e não edita o código dele.
 
+## Componentes distribuídos no instalador .exe (F7-T12)
+
+- **uv** (astral-sh/uv), versão 0.11.32: Licença MIT ou Apache 2.0 (texto em `licencas/uv-LICENSE-MIT.txt` e `licencas/uv-LICENSE-APACHE.txt`). Fonte: https://github.com/astral-sh/uv
+- **Node.js**, versão 22.24.0 (portátil, com npm 11.19): Licença MIT e outras licenças de dependências do próprio Node (texto em `licencas/nodejs-LICENSE.txt`). Fonte: https://nodejs.org
+- **Bridge do WhatsApp (Baileys)**, do OpenJarvis: as dependências `@whiskeysockets/baileys` e `qrcode-terminal` são distribuídas por npm, sob licença MIT. Veja o `package-lock.json` da bridge.
+- **Inno Setup**: usado para gerar o instalador; não é distribuído com o programa.
+
 ## Frontend copiado do OpenJarvis (pasta frontend/)
 
 - Origem: https://github.com/open-jarvis/OpenJarvis, pasta frontend/

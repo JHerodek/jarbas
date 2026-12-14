@@ -1,0 +1,57 @@
+; Instalador do Alfred para Windows (F7-T12). Por usuário, sem administrador.
+; Gerado pelo CI (.github/workflows/release.yml) a partir da pasta "stage" montada por montar.ps1.
+; Uso local: iscc /DAppVersion=0.1.0 installer\alfred.iss (depois de installer\montar.ps1).
+
+#ifndef AppVersion
+  #define AppVersion "0.0.0-dev"
+#endif
+
+[Setup]
+AppId={{6F1B0C2E-4A7D-4E8B-9C3F-2D5A7B9E1F40}
+AppName=Alfred
+AppVersion={#AppVersion}
+AppPublisher=JHerodek
+DefaultDirName={localappdata}\Programs\Alfred
+DefaultGroupName=Alfred
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputDir=..\dist
+OutputBaseFilename=Alfred-Setup-{#AppVersion}
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayName=Alfred
+
+[Languages]
+Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Files]
+Source: "..\stage\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+
+[Run]
+; Cria o .venv, compila a bridge e a interface, baixa o Chromium e cria os atalhos (install.ps1).
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\instalar-embutido.ps1"" -Pasta ""{app}"""; StatusMsg: "Instalando as dependências do Alfred (precisa de internet)..."; Flags: waituntilterminated
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\.venv"
+Type: filesandordirs; Name: "{app}\frontend\node_modules"
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Dados: String;
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    { Atalhos criados pelo install.ps1 (o Inno não conhece esses arquivos). }
+    DeleteFile(ExpandConstant('{userprograms}\Alfred.lnk'));
+    DeleteFile(ExpandConstant('{userdesktop}\Alfred.lnk'));
+    { Dados do usuário: só apaga com confirmação. }
+    Dados := ExpandConstant('{userappdata}\Alfred');
+    if DirExists(Dados) then
+      if MsgBox('Apagar também os dados do Alfred (banco, perfil do navegador e sessão do WhatsApp) em' + #13#10 + Dados + '?', mbConfirmation, MB_YESNO) = IDYES then
+        DelTree(Dados, True, True, True);
+  end;
+end;

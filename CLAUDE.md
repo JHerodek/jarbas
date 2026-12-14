@@ -28,7 +28,7 @@ Verificados no contêiner (linha de base da FV-T01), exceto o build desktop, que
 | Formatação | `uv run ruff format --check .` |
 | Tipos | `uv run mypy src/alfred` |
 | Build da interface | `npm --prefix frontend run build` |
-| Build desktop (Windows) | `npm --prefix frontend run tauri build` |
+| Instalador Windows (.exe) | `powershell -File installer\montar.ps1` e depois `iscc /DAppVersion=<versão> installer\alfred.iss` (o CI gera em tag `v*`; o Tauri não é usado) |
 
 ## Arquitetura
 

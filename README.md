@@ -43,3 +43,12 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 - `start.ps1` sobe o Alfred em `127.0.0.1` e abre o navegador. Antes, configure a chave do Gemini (variável `GEMINI_API_KEY` ou a tela de configurações).
 
 Se a política do computador bloquear os scripts, rode os comandos `uv` e `npm` que eles chamam, na ordem do `install.ps1`.
+
+### Instalador `.exe`
+
+Para quem não quer usar o terminal, há um instalador `Alfred-Setup-<versão>.exe` nas releases do GitHub. Ele instala por usuário, sem administrador, e já traz o `uv` e o Node.js portátil. Ao final, roda o mesmo passo do `install.ps1` e cria os atalhos "Alfred" (menu Iniciar e área de trabalho). A instalação precisa de internet para as dependências do Python e o Chromium.
+
+- **Aviso do SmartScreen:** o instalador não é assinado. O Windows vai mostrar "O Windows protegeu o seu computador". Clique em "Mais informações" e depois em "Executar assim mesmo". Confira que o arquivo veio da página de releases deste repositório.
+- **Pré-releases:** enquanto o instalador não for validado em um computador real, as releases saem marcadas como pré-release.
+- **Desinstalação:** pelo "Aplicativos" do Windows. O programa é removido; antes de apagar `%APPDATA%\Alfred` (banco, perfil do navegador e sessão do WhatsApp), o desinstalador pergunta.
+- **Componentes de terceiros:** as licenças do uv e do Node.js ficam em `licencas\` dentro da pasta instalada. Veja `NOTICE`.
