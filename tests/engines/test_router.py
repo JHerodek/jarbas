@@ -208,3 +208,36 @@ async def test_stream_refaz_no_foundry_quando_a_nuvem_falha_antes_do_primeiro_pe
 def test_lista_de_modelos_segue_o_motor_disponivel() -> None:
     roteador = _roteador(MotorFalso("nuvem"), MotorFalso("local"), Sonda(False), Relogio())
     assert roteador.list_models() == ["modelo-local"]
+
+
+def test_sem_motor_local_e_nuvem_fora_gera_erro_claro() -> None:
+    nuvem = MotorFalso("nuvem", erro=EngineConnectionError("sem rede"))
+    roteador = RoteadorMotores(
+        nuvem, None, modelo_local=MODELO_LOCAL, sonda=Sonda(True), relogio=Relogio()
+    )
+
+    with pytest.raises(ErroSemMotor, match="Não há motor disponível"):
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+
+def test_estado_informa_motor_que_respondeu_e_se_a_nuvem_esta_no_ar() -> None:
+    nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+    assert roteador.estado() == {"motor": None, "modelo_local": MODELO_LOCAL, "nuvem_online": False}
+
+    roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert roteador.estado() == {
+        "motor": NOME_NUVEM,
+        "modelo_local": MODELO_LOCAL,
+        "nuvem_online": True,
+    }
+
+
+def test_sem_motor_local_lista_modelos_e_saude_seguem_a_nuvem() -> None:
+    roteador = RoteadorMotores(
+        MotorFalso("nuvem"), None, modelo_local=MODELO_LOCAL, sonda=Sonda(False), relogio=Relogio()
+    )
+
+    assert roteador.list_models() == ["modelo-nuvem"]
+    assert roteador.health() is False

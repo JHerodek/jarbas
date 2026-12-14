@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router';
 import { Menu } from 'lucide-react';
 import { ApprovalBell } from './ApprovalBell';
+import { IndicadorMotor } from './IndicadorMotor';
 import { SystemPulse } from './SystemPulse';
 import { ColunaTelemetria } from '../layout/ColunaTelemetria';
 import { MenuLateral } from '../layout/MenuLateral';
@@ -48,6 +49,9 @@ export function Layout() {
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
         <span className="titulo-painel">{central.titulo}</span>
+        <span className="ml-2">
+          <IndicadorMotor />
+        </span>
         <span className="ml-auto text-xs text-[var(--color-text-tertiary)]" data-status>
           {apiReachable === false ? central.statusOffline : central.statusOnline}
         </span>
