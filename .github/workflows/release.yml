@@ -68,6 +68,8 @@ jobs:
           if (-not (Test-Path $exeApp)) { throw 'desktop\Alfred.exe não foi instalado.' }
           $atalho = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'Alfred.lnk'))
           if ($atalho.TargetPath -ne $exeApp) { throw "O atalho aponta para $($atalho.TargetPath), esperado $exeApp." }
+          $inicio = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Alfred' -ErrorAction Stop).Alfred
+          if ($inicio -ne "`"$exeApp`" --minimizado") { throw "Início com o Windows incorreto: $inicio" }
           Start-Process -FilePath $exeApp
           $ok = $false
           foreach ($i in 1..90) {
@@ -81,6 +83,7 @@ jobs:
           $desinstalador = Join-Path $app 'unins000.exe'
           Start-Process -Wait -FilePath $desinstalador -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
           if (Test-Path (Join-Path $app '.venv')) { throw 'A desinstalação deixou o .venv.' }
+          if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Alfred' -ErrorAction SilentlyContinue) { throw 'A desinstalação deixou o início com o Windows.' }
 
   release:
     name: Publicar release (pré-release)
