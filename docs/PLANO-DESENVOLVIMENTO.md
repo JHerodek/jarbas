@@ -340,7 +340,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6 e 
 
 Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17). Cada tarefa é um PR contra a `main`. Nada liga sozinho: integrações e briefing só funcionam depois de ligados na tela de configurações.
 
-- [ ] **F7-T01** Configuração salva vale ao iniciar; serviços montados no app · P0 · depende de: F6-T04, F7-T09
+- [x] **F7-T01** Configuração salva vale ao iniciar; serviços montados no app · P0 · depende de: F6-T04, F7-T09 · Feito: `Servicos` com recursos sob demanda e `integracao_ligada` lido na hora; `main()` lê o motor salvo (padrão Foundry, o motor escolhido vira o principal e o outro, reserva); link de Configurações do menu aponta para `/configuracoes-alfred`.
   - Link para Configurações no menu lateral (pendência da F6-T04). `main()` usa o motor, a pasta do OneDrive e as integrações salvos em `settings`. Novo `src/alfred/servicos.py` cria sob demanda conectores (perfil Playwright único), pasta, canal, portão, telemetria e fila, trocáveis por falsos nos testes; `integracao_ligada(nome)` lê o banco na hora.
   - Arquivos: `src/alfred/app.py`, `src/alfred/servicos.py`, `frontend/src/layout/MenuLateral.tsx`, `tests/test_app.py`, `tests/test_servicos.py`.
   - Aceite: CA-1 e CA-17 da spec.
@@ -525,6 +525,8 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | FC-r2-T01 | Como impedir que a prévia de `responder_email` divirja do destino do envio? | Abrir o e-mail pelo `id` na prévia e ignorar remetente e assunto do motor; recusar `id` inválido (Recomendado) |
 | 14/12/2026 | FC-r3-T01 | Como o Alfred deve iniciar sem `GEMINI_API_KEY`? | Subir mesmo sem chave, com a tela de configurações acessível e o Foundry como motor (Recomendado) |
 | 14/12/2026 | FC-r3-T02 | Qual regra para ` -- ` no meio da linha na limpeza de texto? | Cortar só se o resto tiver até 4 palavras sem pontuação final (Recomendado) |
+| 14/12/2026 | F7-T01 | Quando o motor salvo é Foundry, o chat usa só o Foundry, ou a nuvem continua sendo a primeira opção? | Foundry só como reserva (primeira resposta; substituída pela decisão abaixo) |
+| 14/12/2026 | F7-T01 | Pedido posterior do usuário: o Foundry deve ser o padrão e a escolha deve ser parametrizável na tela | Padrão Foundry. O motor escolhido na tela vira o principal e o outro vira reserva (roteador com `preferir_local`) |
 
 ## 12. Próximos passos
 

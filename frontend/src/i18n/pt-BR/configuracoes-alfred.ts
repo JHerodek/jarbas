@@ -14,6 +14,8 @@ export const configuracoesAlfred = {
   motor: {
     gemini: 'Gemini (nuvem, plano gratuito)',
     foundry: 'Foundry Local (offline)',
+    principal:
+      'Motor principal: o Alfred tenta primeiro este motor. Se ele falhar, usa o outro como reserva.',
     reinicio: 'Motor salvo. Vale na próxima vez que o Alfred abrir.',
     aviso:
       'O Gemini gratuito pode usar o que você envia para melhorar produtos. O Alfred mostra qual motor respondeu.',

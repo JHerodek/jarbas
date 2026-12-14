@@ -1,0 +1,162 @@
+"""Serviços do Alfred montados sob demanda para o app (F7-T01).
+
+`Servicos` guarda a pasta de dados e cria cada recurso (conectores, canal, portão, telemetria,
+fila e roteador) na primeira vez que alguém pede. Os recursos de navegador compartilham um único
+perfil Playwright. Nos testes, `fabricas` troca um recurso por um falso, pelo nome.
+
+`integracao_ligada` lê o banco a cada chamada: ligar ou desligar na tela vale sem reiniciar.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import threading
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any, TypeVar
+
+from alfred.browser.profile import PerfilNavegador
+from alfred.channels import CanalWhatsApp
+from alfred.configuracoes import INTEGRACOES_VALIDAS, PREFIXO_INTEGRACAO
+from alfred.connectors.onedrive_folder import PastaOneDrive
+from alfred.connectors.outlook_calendar_web import OutlookCalendarWebConnector
+from alfred.connectors.outlook_web import OutlookWebConnector
+from alfred.connectors.teams_transcripts import TeamsTranscriptsConnector
+from alfred.connectors.teams_web import TeamsWebConnector
+from alfred.engines.foundry import MODELO_PADRAO as MODELO_LOCAL
+from alfred.engines.foundry import ErroFoundry, FoundryEngine
+from alfred.engines.offline_queue import FilaOffline
+from alfred.engines.presets import criar_motor_nuvem
+from alfred.engines.router import RoteadorMotores
+from alfred.storage.db import abrir, caminho_banco, ler_settings
+from alfred.storage.migrate import migrar
+from alfred.telemetry import Telemetria
+from alfred.tools import PortaoConfirmacao
+
+_T = TypeVar("_T")
+
+
+def _motor_local_ou_none() -> FoundryEngine | None:
+    """Foundry Local se estiver instalado e no ar; caso contrário, None (modo só online)."""
+    try:
+        return FoundryEngine()
+    except ErroFoundry:
+        return None
+
+
+class Servicos:
+    """Recursos do app, criados na primeira vez que são pedidos e reaproveitados depois."""
+
+    def __init__(
+        self,
+        pasta: Path,
+        *,
+        fabricas: Mapping[str, Callable[[], Any]] | None = None,
+    ) -> None:
+        self._pasta = pasta
+        self._fabricas: dict[str, Callable[[], Any]] = dict(fabricas or {})
+        self._criados: dict[str, Any] = {}
+        # RLock: um recurso pode pedir outro durante a criação (ex.: conector pede o perfil).
+        self._trava = threading.RLock()
+
+    @property
+    def pasta(self) -> Path:
+        return self._pasta
+
+    def _obter(self, nome: str, construir: Callable[[], _T]) -> _T:
+        with self._trava:
+            if nome not in self._criados:
+                fabrica = self._fabricas.get(nome, construir)
+                self._criados[nome] = fabrica()
+            resultado: _T = self._criados[nome]
+            return resultado
+
+    # Banco e configurações -------------------------------------------------------------
+
+    def abrir_conexao(self) -> sqlite3.Connection:
+        """Conexão nova com o banco do Alfred, já migrado. Quem chama fecha."""
+        conexao = abrir(caminho_banco(self._pasta))
+        migrar(conexao)
+        return conexao
+
+    def configuracoes_guardadas(self) -> dict[str, str]:
+        """Tabela `settings` lida agora."""
+        conexao = self.abrir_conexao()
+        try:
+            return ler_settings(conexao)
+        finally:
+            conexao.close()
+
+    def integracao_ligada(self, nome: str) -> bool:
+        """Se a integração está ligada na tela de configurações, lido do banco nesta chamada."""
+        if nome not in INTEGRACOES_VALIDAS:
+            raise ValueError(f"Integração desconhecida: {nome}")
+        return self.configuracoes_guardadas().get(f"{PREFIXO_INTEGRACAO}{nome}") == "1"
+
+    # Navegador: um único perfil para todos os conectores --------------------------------
+
+    def perfil_navegador(self) -> PerfilNavegador:
+        return self._obter("perfil", lambda: PerfilNavegador(self._pasta / "browser-profile"))
+
+    def conector_outlook(self) -> OutlookWebConnector:
+        return self._obter("outlook", lambda: OutlookWebConnector(self.perfil_navegador()))
+
+    def agenda(self) -> OutlookCalendarWebConnector:
+        return self._obter("agenda", lambda: OutlookCalendarWebConnector(self.perfil_navegador()))
+
+    def teams(self) -> TeamsWebConnector:
+        return self._obter("teams", lambda: TeamsWebConnector(self.perfil_navegador()))
+
+    def transcricoes(self) -> TeamsTranscriptsConnector:
+        return self._obter(
+            "transcricoes",
+            lambda: TeamsTranscriptsConnector(
+                self.perfil_navegador(), pasta_destino=self._pasta / "transcricoes"
+            ),
+        )
+
+    # Arquivos, canal, portão, telemetria e fila -----------------------------------------
+
+    def pasta_onedrive(self) -> PastaOneDrive | None:
+        """Pasta do OneDrive guardada na configuração, ou None se não houver."""
+
+        def construir() -> PastaOneDrive | None:
+            caminho = self.configuracoes_guardadas().get("pasta_onedrive")
+            return PastaOneDrive(Path(caminho)) if caminho else None
+
+        return self._obter("onedrive", construir)
+
+    def canal_whatsapp(self) -> CanalWhatsApp:
+        return self._obter("whatsapp", lambda: CanalWhatsApp(self._pasta / "whatsapp-auth"))
+
+    def portao(self) -> PortaoConfirmacao:
+        return self._obter("portao", PortaoConfirmacao)
+
+    def telemetria(self) -> Telemetria:
+        return self._obter("telemetria", Telemetria)
+
+    def fila(self) -> FilaOffline:
+        """Fila offline sobre uma conexão compartilhada (o app roda rotas em várias threads)."""
+
+        def construir() -> FilaOffline:
+            conexao = abrir(caminho_banco(self._pasta), entre_threads=True)
+            migrar(conexao)
+            return FilaOffline(conexao)
+
+        return self._obter("fila", construir)
+
+    def roteador(self, *, preferir_local: bool) -> RoteadorMotores:
+        """Roteador de motores. Não fica em cache: é criado uma vez, depois de `preparar_ambiente`.
+
+        `preferir_local=True` põe o Foundry Local como principal (com a nuvem de reserva).
+        """
+        fabrica = self._fabricas.get("roteador")
+        if fabrica is not None:
+            roteador: RoteadorMotores = fabrica()
+            return roteador
+        return RoteadorMotores(
+            criar_motor_nuvem(),
+            _motor_local_ou_none(),
+            modelo_local=MODELO_LOCAL,
+            preferir_local=preferir_local,
+        )

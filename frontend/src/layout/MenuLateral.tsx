@@ -75,7 +75,7 @@ export function MenuLateral() {
 
       <div className="mt-auto border-t border-[var(--color-border)] pt-2">
         <NavLink
-          to="/settings"
+          to="/configuracoes-alfred"
           className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-[var(--color-text)]"
         >
           <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />

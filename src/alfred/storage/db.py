@@ -20,10 +20,14 @@ def caminho_banco(pasta: Path | None = None) -> Path:
     return base / NOME_BANCO
 
 
-def abrir(caminho: Path) -> sqlite3.Connection:
-    """Abre (e cria, se preciso) o banco em `caminho`, com a pasta-pai."""
+def abrir(caminho: Path, *, entre_threads: bool = False) -> sqlite3.Connection:
+    """Abre (e cria, se preciso) o banco em `caminho`, com a pasta-pai.
+
+    `entre_threads=True` libera o uso da conexão por outras threads (quem usa é responsável
+    por serializar o acesso); o padrão do SQLite recusa isso.
+    """
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    return sqlite3.connect(caminho, isolation_level=None)
+    return sqlite3.connect(caminho, isolation_level=None, check_same_thread=not entre_threads)
 
 
 def ler_settings(conexao: sqlite3.Connection) -> dict[str, str]:

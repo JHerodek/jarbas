@@ -24,7 +24,7 @@ describe('central de comando', () => {
   it('mostra os cinco itens do menu e as configurações', () => {
     const html = renderizar();
 
-    for (const destino of ['/', '/agents', '/memoria', '/ferramentas', '/dashboard', '/settings']) {
+    for (const destino of ['/', '/agents', '/memoria', '/ferramentas', '/dashboard', '/configuracoes-alfred']) {
       expect(contar(html, `href="${destino}"`)).toBeGreaterThanOrEqual(1);
     }
     expect(html).toContain('>Chat<');
