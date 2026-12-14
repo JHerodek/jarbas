@@ -23,3 +23,7 @@ uv run mypy src/alfred
 ## Licença
 
 Apache 2.0. Veja `LICENSE` e `NOTICE`.
+
+## Requisitos no Windows
+
+- **Node.js (LTS)**: necessário para o canal do WhatsApp (bridge Baileys). Instale sem permissão de administrador com `winget install OpenJS.NodeJS.LTS`. O aviso de risco de banimento aparece na tela de pareamento.
