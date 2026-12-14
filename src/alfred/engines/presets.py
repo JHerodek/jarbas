@@ -1,0 +1,95 @@
+"""Presets de motor: trocar de motor é só mudar a configuração.
+
+`gemini` é o motor padrão. `claude` fica desligado até o modelo ser liberado:
+sem modelo, `resolver` recusa com mensagem clara. Os dois usam o motor de nuvem
+do OpenJarvis, que escolhe o provedor pelo nome do modelo.
+
+Fora deste pacote nenhum código cita um motor específico.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from openjarvis.engine._stubs import InferenceEngine
+from openjarvis.engine.cloud import CloudEngine
+
+
+@dataclass(frozen=True)
+class Preset:
+    """Descrição de um motor: nome, modelo padrão (None = não liberado) e variável da chave."""
+
+    nome: str
+    modelo_padrao: str | None
+    variavel_chave: str
+
+
+PRESETS: dict[str, Preset] = {
+    "gemini": Preset("gemini", "gemini-2.5-flash", "GEMINI_API_KEY"),
+    # Desligado: o modelo [PREENCHER] entra quando for liberado.
+    "claude": Preset("claude", None, "ANTHROPIC_API_KEY"),
+}
+
+
+class ErroPreset(Exception):
+    """Motor desconhecido, sem modelo liberado ou sem chave. A mensagem é para o usuário."""
+
+
+@dataclass(frozen=True)
+class MotorResolvido:
+    """Motor pronto para uso: nome, modelo e chave (nunca exibida)."""
+
+    nome: str
+    modelo: str
+    variavel_chave: str
+    chave: str
+
+
+def _chave(
+    variavel: str,
+    ambiente: Mapping[str, str],
+    guardado: Mapping[str, str] | None,
+) -> str | None:
+    for valor in (ambiente.get(variavel), (guardado or {}).get(variavel)):
+        if valor and valor.strip():
+            return valor.strip()
+    return None
+
+
+def resolver(
+    nome: str,
+    *,
+    modelo: str | None = None,
+    ambiente: Mapping[str, str] | None = None,
+    guardado: Mapping[str, str] | None = None,
+) -> MotorResolvido:
+    """Resolve um preset. `modelo` explícito tem prioridade sobre o padrão do preset."""
+    preset = PRESETS.get(nome)
+    if preset is None:
+        raise ErroPreset(f"Motor desconhecido: {nome}.")
+
+    modelo_final = modelo or preset.modelo_padrao
+    if modelo_final is None:
+        raise ErroPreset(f"O modelo do motor {nome} ainda não foi liberado.")
+
+    fontes = os.environ if ambiente is None else ambiente
+    chave = _chave(preset.variavel_chave, fontes, guardado)
+    if chave is None:
+        raise ErroPreset(
+            f"Falta a chave {preset.variavel_chave}. Defina a variável de ambiente "
+            f"{preset.variavel_chave} ou informe a chave na tela de configurações "
+            "e rode `alfred` de novo."
+        )
+    return MotorResolvido(nome, modelo_final, preset.variavel_chave, chave)
+
+
+def preparar_ambiente(resolvido: MotorResolvido) -> None:
+    """Coloca a chave no ambiente, onde o motor de nuvem do OpenJarvis a lê ao iniciar."""
+    os.environ[resolvido.variavel_chave] = resolvido.chave
+
+
+def criar_motor_nuvem() -> InferenceEngine:
+    """Motor de nuvem do OpenJarvis. Deve ser criado depois de `preparar_ambiente`."""
+    return CloudEngine()
