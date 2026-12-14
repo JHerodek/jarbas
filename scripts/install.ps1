@@ -85,6 +85,16 @@ try {
     }
 
     Escrever-Passo 'Instalando as dependências do Python'
+    # O uv cria um "link" (junção) cpython-3.13-windows-x86_64-none para a pasta real do Python. Alguns Windows
+    # bloqueiam o acesso a esse link (erro 448, "ponto de montagem não confiável"). Por isso o uv recebe o caminho
+    # da pasta real, que não passa pelo link.
+    function Obter-PythonReal([string]$pasta) {
+        $real = Get-ChildItem -Path $pasta -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^cpython-3\.13\.\d+-' -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } |
+            Sort-Object Name -Descending | Select-Object -First 1
+        if (-not $real) { throw "Python 3.13 não encontrado em $pasta." }
+        return (Join-Path $real.FullName 'python.exe')
+    }
     $cacheUv = Join-Path $raiz 'cache-uv'
     $pythonEmbutido = Join-Path $raiz 'python'
     $syncFeito = $false
@@ -94,7 +104,7 @@ try {
             $env:UV_CACHE_DIR = $cacheUv
             $env:UV_PYTHON_INSTALL_DIR = $pythonEmbutido
             $env:UV_LINK_MODE = 'copy'
-            Executar 'uv' @('sync', '--no-dev', '--offline', '--python', '3.13', '--managed-python')
+            Executar 'uv' @('sync', '--no-dev', '--offline', '--python', (Obter-PythonReal $pythonEmbutido))
             $syncFeito = $true
         } catch {
             if ($exigirEmbutido) { throw }
@@ -104,7 +114,18 @@ try {
         }
     }
     if (-not $syncFeito) {
-        Executar 'uv' @('sync', '--no-dev')
+        try {
+            Executar 'uv' @('sync', '--no-dev')
+        } catch {
+            Write-Warning "O uv falhou com o Python dele ($($_.Exception.Message)). Vou tentar com o Python na pasta do Alfred."
+            $env:UV_PYTHON_INSTALL_DIR = $pythonEmbutido
+            try {
+                Executar 'uv' @('python', 'install', '3.13')
+                Executar 'uv' @('sync', '--no-dev', '--python', (Obter-PythonReal $pythonEmbutido))
+            } finally {
+                Remove-Item Env:\UV_PYTHON_INSTALL_DIR -ErrorAction SilentlyContinue
+            }
+        }
     }
 
     Escrever-Passo 'Instalando o Chromium do Playwright (Outlook Web e Teams Web)'

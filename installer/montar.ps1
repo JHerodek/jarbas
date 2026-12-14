@@ -108,7 +108,12 @@ try {
     try {
         & uv python install 3.13
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Python 3.13 do uv.' }
-        & uv sync --no-dev --python 3.13 --managed-python
+        # Sem os links (junções) do uv: o Windows do usuário pode bloqueá-los (erro 448). O install.ps1 usa a pasta real.
+        Get-ChildItem -Path $pythonEmbutido -Directory | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | ForEach-Object { $_.Delete() }
+        $pastaPython = Get-ChildItem -Path $pythonEmbutido -Directory | Where-Object { $_.Name -match '^cpython-3\.13\.\d+-' } | Select-Object -First 1
+        if (-not $pastaPython) { throw 'Python 3.13 do uv não encontrado no pacote.' }
+        Write-Host "python embutido: $($pastaPython.FullName)"
+        & uv sync --no-dev --python (Join-Path $pastaPython.FullName 'python.exe')
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar as dependências do Python.' }
         & uv run --no-dev playwright install chromium
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Chromium do Playwright.' }
