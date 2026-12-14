@@ -1,0 +1,16 @@
+Alfred
+Copyright 2026 JHerodek
+
+Este produto inclui software derivado de:
+
+OpenJarvis
+Autores: Open Jarvis Contributors
+Projeto: https://github.com/open-jarvis/OpenJarvis
+Licença: Apache License 2.0 (texto em LICENSE)
+Commit usado como dependência: 049fae8e3cdbf4951e3516c20063d66ea40f1d6b
+Observação: o commit acima não traz arquivo NOTICE próprio; os créditos
+seguem o campo "authors" do pyproject.toml e o arquivo LICENSE dele.
+
+O Alfred usa o OpenJarvis como dependência e não edita o código dele.
+Arquivos copiados do OpenJarvis (a partir da F1-T04, pasta frontend/)
+mantêm o cabeçalho de licença original e serão listados aqui.
