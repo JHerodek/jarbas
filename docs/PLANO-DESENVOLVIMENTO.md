@@ -260,8 +260,8 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 ### F6: Automações e uso diário
 
 - [x] **F6-T01** Automações agendadas · P0 · depende de: F2-T06, F1-T03 · Feito: backend (agendador próprio com relógio injetado, migração `0006_automations`, criar, ligar, rodar e falhar isolado). Pendente: tela de criar e editar em pt-BR (`frontend/`) e o agendador ainda não é chamado pelo app. Não usa o agendador do OpenJarvis (escolha do usuário).
-  - Usar o agendador do OpenJarvis (`openjarvis.scheduler`) para automações recorrentes do Alfred, guardadas no SQLite (migração `0005_automations`), criadas e editadas pela interface em pt-BR. Automação com ação `external` sempre pede confirmação na hora de agir.
-  - Arquivos: `src/alfred/automations/scheduler.py`, `src/alfred/storage/migrations/0005_automations.py`, `frontend/src/**`, `tests/automations/test_scheduler.py`.
+  - Agendador próprio do Alfred (não o `openjarvis.scheduler`, por escolha do usuário) para automações recorrentes, guardadas no SQLite (migração `0006_automations`), criadas e editadas pela interface em pt-BR. Automação com ação `external` sempre pede confirmação na hora de agir.
+  - Arquivos: `src/alfred/automations/scheduler.py`, `src/alfred/storage/migrations/0006_automations.py`, `frontend/src/**`, `tests/automations/test_scheduler.py`.
   - Aceite: `uv run pytest tests/automations/test_scheduler.py tests/storage` passa, com relógio falso.
 
 - [x] **F6-T02** Briefing diário · P0 · depende de: F6-T01, F3-T04, F4-T03, F4-T04, F5-T02 · Feito: montagem do briefing com fonte que falha (aviso sem conteúdo do erro) e automação padrão desligada. Pendente: ligar cada fonte aos conectores reais no app (depende da fiação de F6-T04 e do laço do agendador).
@@ -323,16 +323,17 @@ Executada por `/corrigir-e-revisar` (Sonnet), depois de F1 a F6 e antes da fase 
 Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6 e da FC-T01.
 
 - [ ] **FV-T01** Validação inicial (linha de base) · executor: sonnet · depende de: FC-T01
+- [x] **FV-T01** Validação inicial (linha de base) · executor: sonnet · depende de: todas as tarefas F1–F6
   - Aceite: `uv run pytest`, `npm --prefix frontend test`, ruff, mypy, `npm --prefix frontend run build` e `uv run pytest tests/smoke` rodados, com o resultado registrado no PR.
-- [ ] **FV-T02** Código morto · executor: sonnet · depende de: FV-T01
+- [x] **FV-T02** Código morto · executor: sonnet · depende de: FV-T01
   - Aceite: inventário no PR; validação igual à linha de base.
-- [ ] **FV-T03** Documentos obsoletos · executor: sonnet · depende de: FV-T01
+- [x] **FV-T03** Documentos obsoletos · executor: sonnet · depende de: FV-T01
   - Aceite: README, specs e este plano batem com o código; validação igual à linha de base.
-- [ ] **FV-T04** Dados de banco sem uso · executor: sonnet · depende de: FV-T01
+- [x] **FV-T04** Dados de banco sem uso · executor: sonnet · depende de: FV-T01 · Nada a remover: toda tabela e coluna das migrações 0001 a 0006 tem código que as usa; nenhuma migração nova.
   - Aceite: cada remoção é uma migração numerada com `up` e `down`, testada em `tests/storage`.
-- [ ] **FV-T05** Organização · executor: sonnet · depende de: FV-T02, FV-T03, FV-T04
+- [x] **FV-T05** Organização · executor: sonnet · depende de: FV-T02, FV-T03, FV-T04
   - Aceite: pastas e nomes seguem o mapa do `CLAUDE.md`; validação igual à linha de base.
-- [ ] **FV-T06** Validação final · executor: sonnet · depende de: FV-T05
+- [x] **FV-T06** Validação final · executor: sonnet · depende de: FV-T05
   - Aceite: tudo que passava na linha de base continua passando; PR aberto com base na `main`.
 
 ## 6. Sugestões fora do escopo
@@ -391,6 +392,8 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6 e 
 | 14/12/2026 | F6-T07 | Qual modelo do faster-whisper usar por padrão em CPU? | `base` (escolha do usuário, Recomendado); `small` só se o usuário pedir |
 | 14/12/2026 | F2-T04 | Como destravar a F2-T04 sem o campo `motor` do OpenJarvis? | Dividir: F2-T04 fica concluída com chip e endpoint; o rótulo por resposta vira F2-T04b, ainda bloqueada (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T08 | Declarar psutil no pyproject.toml, já que ele vem do OpenJarvis? | Declarar `psutil` (versão já travada no uv.lock) e `types-psutil` para o mypy (escolha do usuário, Recomendado) |
+| 14/12/2026 | FV-T02 | Remover o código morto do frontend herdado do OpenJarvis (24 arquivos, `components.json` e 5 dependências npm)? | Remover (escolha do usuário, Recomendado) |
+| 14/12/2026 | FV-T02 | O shell Tauri (`src-tauri`, scripts e plugins npm do Tauri) ainda serve, com a F6-T05 entregue em scripts .ps1? | Manter por ora (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
 
@@ -439,8 +442,6 @@ Uma tarefa está pronta quando:
 
 ## 12. Próximos passos
 
-1. F1-T01: criar o projeto Python com o OpenJarvis fixado.
-2. F1-T02: configuração e pasta de dados.
-3. F1-T04: copiar o frontend do OpenJarvis.
-4. F1-T03: SQLite com migrações.
-5. F1-T05: rebatizar para Alfred, pt-BR e tema; depois F1-T07 (layout) e F1-T08 (avatar).
+1. F2-T04b: continua bloqueada até o OpenJarvis expor o campo `motor` no chat ou o usuário escolher outra forma.
+2. Ligar ao `app.py` o que já tem backend e testes: resumos, agendador, briefing diário, telemetria, fala e escuta (ver as notas "Pendente" de F6-T01 a F6-T08).
+3. Validar à mão no Windows os passos manuais descritos nos PRs (Outlook, Teams, WhatsApp, Foundry, `scripts\install.ps1`).

@@ -31,3 +31,6 @@ CLAUDE.local.md
 
 # Arquivo de setup (não faz parte do projeto)
 CLAUDE-SETUP.md
+
+# Cache do compilador TypeScript (artefato de build)
+*.tsbuildinfo
