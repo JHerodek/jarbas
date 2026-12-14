@@ -129,7 +129,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `frontend/src/layout/**`, `frontend/src/components/**`.
   - Aceite: `npm --prefix frontend test` passa, com teste que renderiza o layout e encontra os cinco itens do menu e os quatro cartões de telemetria; `npm --prefix frontend run build` passa.
 
-- [ ] **F1-T08** Avatar em malha wireframe · P0 · depende de: F1-T07
+- [x] **F1-T08** Avatar em malha wireframe · P0 · depende de: F1-T07
   - Componente `NeuralAvatar`: cabeça humana low-poly desenhada com vértices e arestas (WebGL via three.js ou Canvas 2D; escolha a mais leve e registre no PR), ciano com vértices âmbar e anéis de HUD. Estados `repouso`, `ouvindo`, `pensando` e `falando`; propriedade `mouthOpen` (0 a 1) que abre e fecha a boca deslocando os vértices da região da boca. Sem GPU dedicada: até 30 FPS, pausar animação quando o painel estiver oculto e respeitar `prefers-reduced-motion`.
   - Arquivos: `frontend/src/avatar/**`, `frontend/package.json` (se usar three.js).
   - Aceite: `npm --prefix frontend test` passa, cobrindo a troca de estados e o fato de `mouthOpen` alterar a geometria da boca; `npm --prefix frontend run build` passa.
@@ -337,6 +337,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F1-T07 | Menu da central: o que acontece com as rotas que saem do menu (Fontes de dados, Registros, Primeiros passos)? | Continuam acessíveis pela URL, fora do menu (decidido sem pergunta, a pedido de continuar o plano) |
 | 14/12/2026 | F1-T07 | A lista de conversas da barra lateral antiga? | Fica dentro do item Chat, abaixo do botão Nova conversa |
 | 14/12/2026 | F1-T07 | Ferramentas, sem tela própria ainda? | Página de espera, até a F3 (decidido sem pergunta) |
+| 14/12/2026 | F1-T08 | Avatar em WebGL (three.js) ou Canvas 2D? | Canvas 2D: a tarefa pede a opção mais leve, e não exige dependência nova (escolha da tarefa) |
 
 ## 8. Estratégia de testes
 
