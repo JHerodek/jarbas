@@ -30,15 +30,29 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 [Files]
 Source: "..\stage\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
-[Run]
-; Cria o .venv, compila a bridge e a interface, baixa o Chromium e cria os atalhos (install.ps1).
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\instalar-embutido.ps1"" -Pasta ""{app}"""; StatusMsg: "Instalando as dependências do Alfred (precisa de internet)..."; Flags: waituntilterminated
-
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.venv"
 Type: filesandordirs; Name: "{app}\frontend\node_modules"
 
 [Code]
+// Roda o passo final (install.ps1) numa janela visível e avisa se ele falhar, com o caminho do log.
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  CodigoSaida: Integer;
+  Parametros: String;
+  CaminhoLog: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    Parametros := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}') + '\scripts\instalar-embutido.ps1" -Pasta "' + ExpandConstant('{app}') + '"';
+    CaminhoLog := ExpandConstant('{localappdata}\Alfred\instalacao.log');
+    if not Exec('powershell.exe', Parametros, '', SW_SHOW, ewWaitUntilTerminated, CodigoSaida) then
+      MsgBox('Não consegui iniciar a instalação das dependências do Alfred.', mbError, MB_OK)
+    else if CodigoSaida <> 0 then
+      MsgBox('A instalação das dependências do Alfred não terminou (código ' + IntToStr(CodigoSaida) + ').' + #13#10 + 'Veja o log em:' + #13#10 + CaminhoLog, mbError, MB_OK);
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Dados: String;

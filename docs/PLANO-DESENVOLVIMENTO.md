@@ -582,6 +582,7 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T12 | Como publicar a release no repositório público? | Pré-release, enquanto o instalador não for assinado e o SmartScreen avisar (Recomendado, escolhido pelo usuário) |
 | 14/12/2026 | F7-T06 | Quais leituras entram na fila offline? | As quatro que usam o navegador (e-mail, agenda, Teams, reunião); as que usam só o motor ou o disco não entram (Recomendado, decisão de código, sem pergunta: o que não precisa de rede não pode ser enfileirado) |
 | 14/12/2026 | F7-T08 | Como medir tok/s se a resposta do motor chega inteira, sem streaming? | Vazão da resposta inteira: tokens ÷ tempo do início da requisição até o fim; a latência é o tempo até a primeira resposta do motor (Recomendado, escolhido pelo usuário). Com streaming, a conta continua do primeiro token. |
+| 14/12/2026 | F7-T12 | O instalador falha em silêncio (usuário instalou e nada apareceu)? | Corrigir no próprio instalador: passo final visível, código de saída checado com aviso, e log em %LOCALAPPDATA%\Alfred\instalacao.log (Recomendado, correção direta pedida pelo usuário) |
 | 14/12/2026 | F7-T06 | Como guardar os avisos da fila? | Na memória do processo, entrega única por `GET /alfred/avisos`; o pedido pendente continua no SQLite e roda depois de um reinício (Recomendado, evita migração nova, que a tarefa não listava) |
 | 14/12/2026 | F7-T07 | Rota extra de disponibilidade? | `/alfred/voz/disponivel` diz se a fala e a escuta estão prontas, para a interface saber sem tentar (decidido sem pergunta) |
 
