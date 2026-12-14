@@ -3,7 +3,9 @@
 # só o modelo qwen3-4b do Foundry é baixado na hora.
 # Tudo fica num log em %LOCALAPPDATA%\Alfred\instalacao.log, e erro nunca fecha a janela sem aviso.
 param(
-    [Parameter(Mandatory = $true)][string]$Pasta
+    [Parameter(Mandatory = $true)][string]$Pasta,
+    # Instalação silenciosa (/VERYSILENT): ninguém aperta Enter, então não pausa no final.
+    [switch]$Silencioso
 )
 $ErrorActionPreference = 'Stop'
 $pastaLog = Join-Path $env:LOCALAPPDATA 'Alfred'
@@ -26,6 +28,6 @@ try {
     Write-Host "O log completo está em: $log" -ForegroundColor Yellow
     $codigo = 1
 }
-Read-Host 'Pressione Enter para fechar esta janela' | Out-Null
+if (-not $Silencioso) { Read-Host 'Pressione Enter para fechar esta janela' | Out-Null }
 try { Stop-Transcript | Out-Null } catch { }
 exit $codigo
