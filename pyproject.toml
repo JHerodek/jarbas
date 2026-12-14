@@ -13,6 +13,7 @@ dependencies = [
     "openjarvis[server]",
     "openpyxl>=3.1.5",
     "platformdirs>=4",
+    "psutil>=7.2.2",
     "playwright>=1.47",
     "python-pptx>=1.0.2",
     "qrcode>=8.2",
@@ -31,6 +32,7 @@ dev = [
     "mypy>=1.10",
     "types-qrcode>=8.2.0.20261205",
     "types-openpyxl>=3.1.5.20261204",
+    "types-psutil>=7.0.0",
 ]
 
 [tool.uv]
