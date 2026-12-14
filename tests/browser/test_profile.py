@@ -1,0 +1,133 @@
+"""Testes do perfil do navegador. Nenhuma chamada vai à rede: as páginas são interceptadas.
+
+O Chromium vem do Playwright; no contêiner ele fica em `/opt/pw-browsers`. Use
+`ALFRED_TEST_CHROMIUM` para apontar outro executável.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+from playwright.async_api import BrowserContext, Route
+
+from alfred.browser import ErroNavegador, LoginRequiredError, PerfilNavegador, url_de_login
+from alfred.browser.profile import PreparaContexto
+
+CHROMIUM_CONTEINER = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
+URL_CAIXA = "https://outlook.office.com/mail/"
+URL_LOGIN = "https://login.microsoftonline.com/common/oauth2/authorize"
+
+PAGINA_CAIXA = "<html><body><h1>Caixa de entrada</h1></body></html>"
+PAGINA_LOGIN = "<html><body><form><input type='password'></form></body></html>"
+
+
+def _executavel() -> str | None:
+    if os.environ.get("ALFRED_TEST_CHROMIUM"):
+        return os.environ["ALFRED_TEST_CHROMIUM"]
+    return CHROMIUM_CONTEINER if Path(CHROMIUM_CONTEINER).exists() else None
+
+
+def _argumentos() -> tuple[str, ...]:
+    # Contêiner Linux roda como root: o Chromium exige --no-sandbox.
+    return ("--no-sandbox",) if _executavel() == CHROMIUM_CONTEINER else ()
+
+
+def _perfil(pasta: Path, preparar: PreparaContexto | None = None) -> PerfilNavegador:
+    return PerfilNavegador(
+        pasta / "browser-profile",
+        executavel=_executavel(),
+        argumentos=_argumentos(),
+        preparar_contexto=preparar,
+    )
+
+
+async def _simular_outlook(contexto: BrowserContext, *, logado: bool) -> None:
+    async def responder(rota: Route) -> None:
+        if logado:
+            await rota.fulfill(status=200, content_type="text/html", body=PAGINA_CAIXA)
+        else:
+            await rota.fulfill(status=302, headers={"location": URL_LOGIN})
+
+    async def responder_login(rota: Route) -> None:
+        await rota.fulfill(status=200, content_type="text/html", body=PAGINA_LOGIN)
+
+    # Registrado primeiro: o Playwright testa as rotas da última para a primeira.
+    await contexto.route("**/*", lambda rota: rota.abort())
+    await contexto.route("https://outlook.office.com/**", responder)
+    await contexto.route("https://login.microsoftonline.com/**", responder_login)
+
+
+def test_url_de_login_reconhece_host_da_microsoft() -> None:
+    assert url_de_login(URL_LOGIN)
+    assert url_de_login("https://LOGIN.live.com/x")
+    assert not url_de_login(URL_CAIXA)
+    assert not url_de_login("https://login.microsoftonline.com.evil.test/")
+    assert url_de_login("http://localhost:8000/entrar", ("localhost",))
+
+
+@pytest.mark.asyncio
+async def test_pagina_logada_entrega_pagina_quando_a_sessao_vale(tmp_path: Path) -> None:
+    async def preparar(contexto: BrowserContext) -> None:
+        await _simular_outlook(contexto, logado=True)
+
+    perfil = _perfil(tmp_path, preparar)
+    async with perfil.pagina_logada(URL_CAIXA) as pagina:
+        assert await pagina.locator("h1").inner_text() == "Caixa de entrada"
+
+
+@pytest.mark.asyncio
+async def test_pagina_logada_pede_login_quando_a_sessao_expirou(tmp_path: Path) -> None:
+    async def preparar(contexto: BrowserContext) -> None:
+        await _simular_outlook(contexto, logado=False)
+
+    perfil = _perfil(tmp_path, preparar)
+    with pytest.raises(LoginRequiredError, match="Entre de novo"):
+        async with perfil.pagina_logada(URL_CAIXA):
+            pass
+
+
+@pytest.mark.asyncio
+async def test_perfil_persiste_entre_aberturas(tmp_path: Path) -> None:
+    async def preparar(contexto: BrowserContext) -> None:
+        await contexto.route("**/*", lambda rota: rota.abort())
+        await contexto.route(
+            "https://alfred.test/**",
+            lambda rota: rota.fulfill(status=200, content_type="text/html", body="<html></html>"),
+        )
+
+    perfil = _perfil(tmp_path, preparar)
+    async with perfil.abrir() as contexto:
+        pagina = await contexto.new_page()
+        await pagina.goto("https://alfred.test/")
+        await pagina.evaluate("localStorage.setItem('sessao', 'ok')")
+
+    async with perfil.abrir() as contexto:
+        pagina = await contexto.new_page()
+        await pagina.goto("https://alfred.test/")
+        assert await pagina.evaluate("localStorage.getItem('sessao')") == "ok"
+
+
+@pytest.mark.asyncio
+async def test_login_assistido_termina_quando_a_pagina_sai_do_login(tmp_path: Path) -> None:
+    # Primeira página: a tela de login. O "usuário" entra e a caixa abre.
+    async def preparar(contexto: BrowserContext) -> None:
+        await _simular_outlook(contexto, logado=True)
+
+    perfil = _perfil(tmp_path, preparar)
+    await perfil.login_assistido(URL_CAIXA, tempo_limite_ms=5_000, visivel=False)
+
+
+@pytest.mark.asyncio
+async def test_login_assistido_expira_sem_travar(tmp_path: Path) -> None:
+    async def preparar(contexto: BrowserContext) -> None:
+        await _simular_outlook(contexto, logado=False)
+
+    perfil = _perfil(tmp_path, preparar)
+    with pytest.raises(LoginRequiredError, match="tempo para entrar"):
+        await perfil.login_assistido(URL_CAIXA, tempo_limite_ms=1_000, visivel=False)
+
+
+def test_erro_do_navegador_e_base_comum() -> None:
+    assert issubclass(LoginRequiredError, ErroNavegador)

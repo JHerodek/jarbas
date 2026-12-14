@@ -1,0 +1,126 @@
+"""Perfil persistente do Chromium do Alfred e login assistido."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import asynccontextmanager
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.async_api import BrowserContext, Page, async_playwright
+from playwright.async_api import Error as PlaywrightError
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+
+from alfred.browser.errors import ErroNavegador, LoginRequiredError
+from alfred.browser.selectors.microsoft import HOSTS_LOGIN_MICROSOFT
+
+TEMPO_LIMITE_PADRAO_MS = 30_000
+TEMPO_LOGIN_PADRAO_MS = 300_000
+
+PreparaContexto = Callable[[BrowserContext], Awaitable[None]]
+
+
+def url_de_login(url: str, hosts_login: Sequence[str] = HOSTS_LOGIN_MICROSOFT) -> bool:
+    """Diz se a URL aponta para a tela de login de um dos hosts informados."""
+    host = urlsplit(url).hostname or ""
+    return host.lower() in {h.lower() for h in hosts_login}
+
+
+class PerfilNavegador:
+    """Contexto persistente do Chromium, guardado na pasta de dados do Alfred.
+
+    `executavel` e `argumentos` são opcionais: em uso normal o Playwright usa o
+    Chromium que ele instalou. `preparar_contexto` roda logo após abrir o contexto
+    (usado pelos testes para interceptar páginas; pode servir para bloquear recursos).
+    """
+
+    def __init__(
+        self,
+        pasta: Path,
+        *,
+        executavel: str | None = None,
+        argumentos: Sequence[str] = (),
+        preparar_contexto: PreparaContexto | None = None,
+    ) -> None:
+        self._pasta = pasta
+        self._executavel = executavel
+        self._argumentos = list(argumentos)
+        self._preparar = preparar_contexto
+
+    @property
+    def pasta(self) -> Path:
+        return self._pasta
+
+    @asynccontextmanager
+    async def abrir(self, *, visivel: bool = False) -> AsyncIterator[BrowserContext]:
+        """Abre o contexto persistente. `visivel=False` roda em segundo plano."""
+        self._pasta.mkdir(parents=True, exist_ok=True)
+        async with async_playwright() as playwright:
+            try:
+                contexto = await playwright.chromium.launch_persistent_context(
+                    user_data_dir=str(self._pasta),
+                    headless=not visivel,
+                    executable_path=self._executavel,
+                    args=self._argumentos,
+                )
+            except PlaywrightError as erro:
+                raise ErroNavegador(
+                    "Não foi possível abrir o navegador do Alfred. Verifique a instalação."
+                ) from erro
+            try:
+                if self._preparar is not None:
+                    await self._preparar(contexto)
+                yield contexto
+            finally:
+                await contexto.close()
+
+    async def login_assistido(
+        self,
+        url: str,
+        *,
+        hosts_login: Sequence[str] = HOSTS_LOGIN_MICROSOFT,
+        tempo_limite_ms: int = TEMPO_LOGIN_PADRAO_MS,
+        visivel: bool = True,
+    ) -> None:
+        """Abre o navegador visível em `url` e espera o usuário entrar.
+
+        Considera o login concluído quando a página sai dos hosts de login.
+        Não preenche usuário nem senha: quem digita é o usuário. `visivel=False`
+        existe só para os testes, que não têm tela.
+        """
+        async with self.abrir(visivel=visivel) as contexto:
+            pagina = await contexto.new_page()
+            try:
+                await pagina.goto(url, timeout=TEMPO_LIMITE_PADRAO_MS)
+                await pagina.wait_for_url(
+                    lambda atual: not url_de_login(atual, hosts_login),
+                    timeout=tempo_limite_ms,
+                )
+            except PlaywrightTimeoutError as erro:
+                raise LoginRequiredError(
+                    "O tempo para entrar na conta acabou. Tente o login de novo."
+                ) from erro
+            except PlaywrightError as erro:
+                raise ErroNavegador("A janela de login foi fechada antes de terminar.") from erro
+
+    @asynccontextmanager
+    async def pagina_logada(
+        self,
+        url: str,
+        *,
+        hosts_login: Sequence[str] = HOSTS_LOGIN_MICROSOFT,
+        tempo_limite_ms: int = TEMPO_LIMITE_PADRAO_MS,
+    ) -> AsyncIterator[Page]:
+        """Abre `url` em segundo plano e confirma que a sessão ainda vale.
+
+        Se o navegador acabar em uma tela de login, lança `LoginRequiredError`.
+        """
+        async with self.abrir(visivel=False) as contexto:
+            pagina = await contexto.new_page()
+            try:
+                await pagina.goto(url, timeout=tempo_limite_ms)
+            except PlaywrightTimeoutError as erro:
+                raise ErroNavegador("A página demorou demais para abrir.") from erro
+            if url_de_login(pagina.url, hosts_login):
+                raise LoginRequiredError()
+            yield pagina

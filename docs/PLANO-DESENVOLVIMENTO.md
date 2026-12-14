@@ -173,7 +173,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 
 ### F3: Outlook (e-mail e agenda)
 
-- [ ] **F3-T01** Perfil de navegador e login assistido · P0 · depende de: F1-T02
+- [x] **F3-T01** Perfil de navegador e login assistido · P0 · depende de: F1-T02
   - `alfred/browser/profile.py`: contexto persistente do Playwright na pasta `browser-profile/` dos dados do Alfred. Comando "Entrar no Microsoft 365" abre o navegador visível para o usuário logar uma vez; depois roda em segundo plano. Detecta sessão expirada (`LoginRequiredError`) e pede novo login em pt-BR. Centralizar seletores em `browser/selectors/`.
   - Arquivos: `src/alfred/browser/{__init__,profile,errors}.py`, `tests/browser/test_profile.py`.
   - Aceite: `uv run pytest tests/browser/test_profile.py` passa, com Chromium em modo headless e páginas locais simulando "logado" e "login necessário".
@@ -341,6 +341,9 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F1-T08 | Avatar em WebGL (three.js) ou Canvas 2D? | Canvas 2D: a tarefa pede a opção mais leve, e não exige dependência nova (escolha da tarefa) |
 | 14/12/2026 | F2-T01 | Modelo do preset Claude, ainda não liberado: como tratar? | Sem modelo padrão: resolver recusa com mensagem clara até o modelo ser informado (decidido sem pergunta, pela tarefa) |
 | 14/12/2026 | F2-T02 | Como o Foundry Local será instalado na máquina corporativa? | winget sem administrador (Recomendado) |
+| 14/12/2026 | F3-T01 | Como o login no Microsoft 365 deve acontecer? | Janela visível; o usuário entra uma vez, sem senha guardada (Recomendado) |
+| 14/12/2026 | F3-T01 | Como detectar sessão expirada? | Redirecionamento para tela de login (host da Microsoft); sem depender de texto da página (Recomendado) |
+| 14/12/2026 | F3-T01 | Onde fica o perfil do navegador? | `browser-profile/` em `%APPDATA%\Alfred`, fora do repositório (Recomendado) |
 
 ## 8. Estratégia de testes
 
