@@ -39,22 +39,29 @@ def test_descobre_a_migracao_0001_settings() -> None:
         (1, "settings"),
         (2, "offline_queue"),
         (3, "meeting_summaries"),
+        (4, "teams_summary_state"),
     ]
 
 
 def test_migrar_aplica_up_e_registra_a_versao(conexao: sqlite3.Connection) -> None:
     aplicadas = migrate.migrar(conexao)
 
-    assert aplicadas == [1, 2, 3]
-    assert {"settings", "fila_offline", "resumos_reuniao", "schema_version"} <= tabelas(conexao)
-    assert migrate.versao_atual(conexao) == 3
+    assert aplicadas == [1, 2, 3, 4]
+    assert {
+        "settings",
+        "fila_offline",
+        "resumos_reuniao",
+        "estado_resumo_teams",
+        "schema_version",
+    } <= tabelas(conexao)
+    assert migrate.versao_atual(conexao) == 4
 
 
 def test_migrar_e_idempotente(conexao: sqlite3.Connection) -> None:
     migrate.migrar(conexao)
 
     assert migrate.migrar(conexao) == []
-    assert migrate.versao_atual(conexao) == 3
+    assert migrate.versao_atual(conexao) == 4
 
 
 def test_reverter_aplica_down_e_zera_a_versao(conexao: sqlite3.Connection) -> None:
@@ -62,10 +69,11 @@ def test_reverter_aplica_down_e_zera_a_versao(conexao: sqlite3.Connection) -> No
 
     revertidas = migrate.reverter(conexao, alvo=0)
 
-    assert revertidas == [3, 2, 1]
+    assert revertidas == [4, 3, 2, 1]
     assert "settings" not in tabelas(conexao)
     assert "fila_offline" not in tabelas(conexao)
     assert "resumos_reuniao" not in tabelas(conexao)
+    assert "estado_resumo_teams" not in tabelas(conexao)
     assert migrate.versao_atual(conexao) == 0
 
 
@@ -78,7 +86,7 @@ def test_migrar_de_novo_depois_de_reverter(conexao: sqlite3.Connection) -> None:
     migrate.migrar(conexao)
     migrate.reverter(conexao)
 
-    assert migrate.migrar(conexao) == [1, 2, 3]
+    assert migrate.migrar(conexao) == [1, 2, 3, 4]
     assert "settings" in tabelas(conexao)
 
 

@@ -90,6 +90,7 @@ async def test_le_mensagens_recentes_de_um_chat(tmp_path: Path) -> None:
         ("Bruno Exemplo", "09:14"),
     ]
     assert mensagens[1].texto == "Consigo até as 11h."
+    assert [m.id for m in mensagens] == ["MSG1", "MSG2"]
 
 
 @pytest.mark.asyncio
