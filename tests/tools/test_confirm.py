@@ -110,7 +110,7 @@ def test_recusada_nunca_roda() -> None:
 
     portao.recusar(acao.id)
 
-    assert acao.estado is EstadoAcao.RECUSADA
+    assert portao.estado_de(acao.id) is EstadoAcao.RECUSADA
     assert CHAMADAS == []
     with pytest.raises(ErroPortao):
         portao.confirmar(acao.id)
@@ -172,3 +172,59 @@ def test_lista_padrao_do_alfred_comeca_vazia() -> None:
     from alfred.tools import FERRAMENTAS_ALFRED
 
     assert len(FERRAMENTAS_ALFRED) == 0
+
+
+def test_alterar_a_copia_recebida_nao_muda_a_pendencia() -> None:
+    portao = PortaoConfirmacao(FERRAMENTAS)
+    acao = portao.solicitar(
+        ChamadaFerramenta("enviar_mensagem", {"para": "Ana", "texto": "Oi"})
+    ).acao
+    assert acao is not None
+
+    acao.argumentos["para"] = "Bruno"  # type: ignore[index]
+    portao.confirmar(acao.id)
+
+    assert CHAMADAS == [("enviar_mensagem", {"para": "Ana", "texto": "Oi"})]
+
+
+def test_argumento_aninhado_alterado_depois_nao_muda_o_que_roda() -> None:
+    portao = PortaoConfirmacao(FERRAMENTAS)
+    argumentos: dict[str, Any] = {"para": "Ana", "texto": "Oi", "anexos": ["a.txt"]}
+    acao = portao.solicitar(ChamadaFerramenta("enviar_mensagem", argumentos)).acao
+    assert acao is not None
+
+    argumentos["anexos"].append("segredo.txt")
+    portao.confirmar(acao.id)
+
+    assert CHAMADAS == [("enviar_mensagem", {"para": "Ana", "texto": "Oi", "anexos": ["a.txt"]})]
+
+
+def test_falha_do_executor_fica_como_falhou_e_nao_roda_de_novo() -> None:
+    def quebrado(_args: Mapping[str, Any]) -> str:
+        raise RuntimeError("serviço caiu no meio do envio")
+
+    ferramenta = Ferramenta("enviar_quebrada", TipoFerramenta.EXTERNA, "x", quebrado, _descrever)
+    portao = PortaoConfirmacao({"enviar_quebrada": ferramenta})
+    acao = portao.solicitar(
+        ChamadaFerramenta("enviar_quebrada", {"para": "Ana", "texto": "Oi"})
+    ).acao
+    assert acao is not None
+
+    with pytest.raises(RuntimeError):
+        portao.confirmar(acao.id)
+
+    assert portao.estado_de(acao.id) is EstadoAcao.FALHOU
+    with pytest.raises(ErroPortao, match="já foi decidida"):
+        portao.confirmar(acao.id)
+
+
+def test_chave_diferente_do_nome_da_ferramenta_e_recusada_na_montagem() -> None:
+    with pytest.raises(ErroPortao, match="inconsistente"):
+        PortaoConfirmacao({"outro": LEITURA})
+
+
+def test_nome_nao_textual_gera_erro_do_portao() -> None:
+    portao = PortaoConfirmacao(FERRAMENTAS)
+
+    with pytest.raises(ErroPortao, match="deve ser texto"):
+        portao.solicitar(ChamadaFerramenta(["ler_caixa"], {}))  # type: ignore[arg-type]

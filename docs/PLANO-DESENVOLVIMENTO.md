@@ -166,7 +166,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/engines/offline_queue.py`, `src/alfred/storage/migrations/0002_offline_queue.py`, `tests/engines/test_offline_queue.py`.
   - Aceite: `uv run pytest tests/engines/test_offline_queue.py tests/storage` passa.
 
-- [ ] **F2-T06** Ferramentas do Alfred e portão de confirmação · P0 · depende de: F1-T06
+- [x] **F2-T06** Ferramentas do Alfred e portão de confirmação · P0 · depende de: F1-T06
   - `alfred/tools/registry.py`: lista fechada das ferramentas do Alfred, marcadas como `read` ou `external`. `alfred/tools/confirm.py`: toda ferramenta `external` pausa e pede confirmação na interface, com o texto exato do que será feito; vale para qualquer motor.
   - Arquivos: `src/alfred/tools/{__init__,registry,confirm}.py`, `tests/tools/test_confirm.py`.
   - Aceite: `uv run pytest tests/tools` passa, cobrindo ferramenta `external` bloqueada sem confirmação, liberada com confirmação, recusada, e o mesmo comportamento com dois motores falsos. Revisar com o `security-auditor`.

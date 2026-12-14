@@ -2,13 +2,22 @@
 
 O portão não conhece motores. Qualquer motor (Gemini, Foundry Local ou outro) envia
 a chamada pelo mesmo caminho, e o resultado é o mesmo.
+
+Garantias:
+- a ação guarda a própria ferramenta e uma cópia profunda dos argumentos, então o que
+  o usuário confirma é o que roda;
+- quem recebe uma ação recebe uma cópia: alterá-la não muda a pendência;
+- uma ação roda no máximo uma vez, e falha vira estado próprio, sem nova tentativa;
+- as decisões são atômicas (trava).
 """
 
 from __future__ import annotations
 
+import copy
+import threading
 import uuid
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Any
 
@@ -19,6 +28,7 @@ class EstadoAcao(StrEnum):
     AGUARDANDO = "aguardando"
     CONFIRMADA = "confirmada"
     RECUSADA = "recusada"
+    FALHOU = "falhou"
 
 
 class ErroPortao(Exception):
@@ -33,15 +43,19 @@ class ChamadaFerramenta:
     argumentos: Mapping[str, Any] = field(default_factory=dict)
 
 
-@dataclass
+@dataclass(frozen=True)
 class AcaoPendente:
-    """Ação externa esperando a decisão do usuário. `texto` é o que será feito, exatamente."""
+    """Ação externa com a decisão do usuário pendente. `texto` é o que será feito, exatamente.
+
+    Esta é uma cópia: alterá-la não muda a ação que o portão guarda.
+    """
 
     id: str
     ferramenta: str
-    argumentos: dict[str, Any]
+    argumentos: Mapping[str, Any]
     texto: str
     estado: EstadoAcao = EstadoAcao.AGUARDANDO
+    erro: str | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +67,15 @@ class ResultadoChamada:
     acao: AcaoPendente | None = None
 
 
+@dataclass
+class _Registro:
+    """Estado interno de uma ação: a ferramenta resolvida e a cópia dos argumentos."""
+
+    ferramenta: Ferramenta
+    argumentos: dict[str, Any]
+    acao: AcaoPendente
+
+
 class PortaoConfirmacao:
     """Decide, para cada chamada, se roda agora ou fica pendente de confirmação."""
 
@@ -60,9 +83,15 @@ class PortaoConfirmacao:
         self._ferramentas: Mapping[str, Ferramenta] = (
             FERRAMENTAS_ALFRED if ferramentas is None else ferramentas
         )
-        self._pendentes: dict[str, AcaoPendente] = {}
+        for chave, ferramenta in self._ferramentas.items():
+            if chave != ferramenta.nome:
+                raise ErroPortao(f"Nome de ferramenta inconsistente: {chave} != {ferramenta.nome}.")
+        self._pendentes: dict[str, _Registro] = {}
+        self._trava = threading.Lock()
 
-    def _ferramenta(self, nome: str) -> Ferramenta:
+    def _ferramenta(self, nome: object) -> Ferramenta:
+        if not isinstance(nome, str):
+            raise ErroPortao("O nome da ferramenta deve ser texto.")
         ferramenta = self._ferramentas.get(nome)
         if ferramenta is None:
             raise ErroPortao(f"Ferramenta fora da lista do Alfred: {nome}.")
@@ -71,40 +100,67 @@ class PortaoConfirmacao:
     def solicitar(self, chamada: ChamadaFerramenta) -> ResultadoChamada:
         """Roda leitura direto; para ação externa, cria uma pendência e não executa nada."""
         ferramenta = self._ferramenta(chamada.nome)
-        argumentos = dict(chamada.argumentos)
+        argumentos = copy.deepcopy(dict(chamada.argumentos))
         if ferramenta.tipo is TipoFerramenta.LEITURA:
             return ResultadoChamada(executada=True, saida=ferramenta.executor(argumentos))
 
-        acao = AcaoPendente(
-            id=uuid.uuid4().hex,
-            ferramenta=ferramenta.nome,
+        texto = ferramenta.descrever(argumentos)
+        acao_id = uuid.uuid4().hex
+        registro = _Registro(
+            ferramenta=ferramenta,
             argumentos=argumentos,
-            texto=ferramenta.descrever(argumentos),
+            acao=AcaoPendente(acao_id, ferramenta.nome, copy.deepcopy(argumentos), texto),
         )
-        self._pendentes[acao.id] = acao
-        return ResultadoChamada(executada=False, acao=acao)
+        with self._trava:
+            self._pendentes[acao_id] = registro
+        return ResultadoChamada(executada=False, acao=_copia(registro.acao))
 
     def pendentes(self) -> list[AcaoPendente]:
-        return [a for a in self._pendentes.values() if a.estado is EstadoAcao.AGUARDANDO]
+        with self._trava:
+            return [
+                _copia(r.acao)
+                for r in self._pendentes.values()
+                if r.acao.estado is EstadoAcao.AGUARDANDO
+            ]
 
     def confirmar(self, acao_id: str) -> str:
-        """Roda a ação pendente. Só roda uma vez e só se ainda estiver aguardando."""
-        acao = self._pendente(acao_id)
-        acao.estado = EstadoAcao.CONFIRMADA
-        return self._ferramenta(acao.ferramenta).executor(acao.argumentos)
+        """Roda a ação pendente. Só roda uma vez, e só se ainda estiver aguardando."""
+        with self._trava:
+            registro = self._aguardando(acao_id)
+            registro.acao = replace(registro.acao, estado=EstadoAcao.CONFIRMADA)
+        try:
+            return registro.ferramenta.executor(copy.deepcopy(registro.argumentos))
+        except Exception as exc:
+            with self._trava:
+                registro.acao = replace(
+                    registro.acao, estado=EstadoAcao.FALHOU, erro=str(exc)[:500]
+                )
+            raise
 
     def recusar(self, acao_id: str) -> None:
         """Recusa a ação: ela nunca roda."""
-        acao = self._pendente(acao_id)
-        acao.estado = EstadoAcao.RECUSADA
+        with self._trava:
+            registro = self._aguardando(acao_id)
+            registro.acao = replace(registro.acao, estado=EstadoAcao.RECUSADA)
 
-    def _pendente(self, acao_id: str) -> AcaoPendente:
-        acao = self._pendentes.get(acao_id)
-        if acao is None:
+    def estado_de(self, acao_id: str) -> EstadoAcao:
+        with self._trava:
+            registro = self._pendentes.get(acao_id)
+            if registro is None:
+                raise ErroPortao("Ação não encontrada.")
+            return registro.acao.estado
+
+    def _aguardando(self, acao_id: str) -> _Registro:
+        registro = self._pendentes.get(acao_id)
+        if registro is None:
             raise ErroPortao("Ação não encontrada.")
-        if acao.estado is not EstadoAcao.AGUARDANDO:
+        if registro.acao.estado is not EstadoAcao.AGUARDANDO:
             raise ErroPortao("Esta ação já foi decidida.")
-        return acao
+        return registro
+
+
+def _copia(acao: AcaoPendente) -> AcaoPendente:
+    return replace(acao, argumentos=copy.deepcopy(dict(acao.argumentos)))
 
 
 def despachar(portao: PortaoConfirmacao, chamada: ChamadaFerramenta) -> ResultadoChamada:
