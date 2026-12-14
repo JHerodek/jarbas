@@ -14,6 +14,8 @@ import { XRayFooter } from './XRayFooter';
 import { SpeakMessageButton } from './SpeakMessageButton';
 import type { ChatMessage } from '../../types';
 import { stripThinkTags } from '../../lib/message-text';
+import { chat } from '../../i18n/pt-BR/chat';
+import { comum } from '../../i18n/pt-BR/comum';
 
 interface Props {
   message: ChatMessage;
@@ -69,7 +71,7 @@ function CodeBlockPre({ children, ...props }: any) {
         className="flex items-center justify-between px-4 py-1.5 text-xs"
         style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-tertiary)' }}
       >
-        <span className="font-mono">{lang || 'code'}</span>
+        <span className="font-mono">{lang || chat.mensagem.linguagemPadrao}</span>
         <button
           onClick={handleCopy}
           className="flex items-center gap-1 px-2 py-0.5 rounded transition-colors cursor-pointer"
@@ -78,7 +80,7 @@ function CodeBlockPre({ children, ...props }: any) {
           onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? chat.mensagem.copiado : comum.copiar}
         </button>
       </div>
       <pre {...props} style={{ margin: 0, borderRadius: 0 }}>
@@ -102,7 +104,7 @@ function CopyMessageButton({ content }: { content: string }) {
       onClick={handleCopy}
       className="p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
       style={{ color: 'var(--color-text-tertiary)' }}
-      title="Copy message"
+      title={chat.mensagem.copiarMensagem}
     >
       {copied ? <Check size={14} /> : <Copy size={14} />}
     </button>

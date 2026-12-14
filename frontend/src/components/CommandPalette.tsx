@@ -10,21 +10,27 @@ import {
   getCloudKeyStatus,
   saveCloudKey,
 } from '../lib/api';
+import { navegacao } from '../i18n/pt-BR/navegacao';
+import { comum } from '../i18n/pt-BR/comum';
+
+const p = navegacao.paleta;
+const cat = navegacao.catalogo;
+const mn = navegacao.modelosNuvem;
 
 /** Popular models that users can download from the catalogue. */
 const CATALOGUE_MODELS = [
-  { id: 'qwen3.5:0.8b', size: '~1 GB', desc: 'Qwen 3.5 0.8B — fast, lightweight' },
-  { id: 'qwen3.5:2b', size: '~2.7 GB', desc: 'Qwen 3.5 2B' },
-  { id: 'qwen3.5:4b', size: '~3.4 GB', desc: 'Qwen 3.5 4B — recommended default' },
-  { id: 'qwen3.5:9b', size: '~6.6 GB', desc: 'Qwen 3.5 9B' },
-  { id: 'qwen3.5:27b', size: '~17 GB', desc: 'Qwen 3.5 27B' },
-  { id: 'qwen3.5:35b', size: '~24 GB', desc: 'Qwen 3.5 35B' },
-  { id: 'qwen3.5:122b', size: '~81 GB', desc: 'Qwen 3.5 122B — largest' },
-  { id: 'llama3.3:latest', size: '~4.9 GB', desc: 'Llama 3.3 8B' },
-  { id: 'mistral:latest', size: '~4.1 GB', desc: 'Mistral 7B' },
-  { id: 'gemma3:latest', size: '~3.3 GB', desc: 'Gemma 3 4B' },
-  { id: 'deepseek-r1:7b', size: '~4.7 GB', desc: 'DeepSeek R1 7B' },
-  { id: 'phi4:latest', size: '~9.1 GB', desc: 'Phi-4 14B' },
+  { id: 'qwen3.5:0.8b', size: '~1 GB', desc: cat.qwen08 },
+  { id: 'qwen3.5:2b', size: '~2.7 GB', desc: cat.qwen2 },
+  { id: 'qwen3.5:4b', size: '~3.4 GB', desc: cat.qwen4 },
+  { id: 'qwen3.5:9b', size: '~6.6 GB', desc: cat.qwen9 },
+  { id: 'qwen3.5:27b', size: '~17 GB', desc: cat.qwen27 },
+  { id: 'qwen3.5:35b', size: '~24 GB', desc: cat.qwen35 },
+  { id: 'qwen3.5:122b', size: '~81 GB', desc: cat.qwen122 },
+  { id: 'llama3.3:latest', size: '~4.9 GB', desc: cat.llama },
+  { id: 'mistral:latest', size: '~4.1 GB', desc: cat.mistral },
+  { id: 'gemma3:latest', size: '~3.3 GB', desc: cat.gemma },
+  { id: 'deepseek-r1:7b', size: '~4.7 GB', desc: cat.deepseek },
+  { id: 'phi4:latest', size: '~9.1 GB', desc: cat.phi4 },
 ];
 
 /** Cloud provider definitions */
@@ -39,45 +45,45 @@ const CLOUD_PROVIDERS: CloudProvider[] = [
     name: 'OpenAI',
     envKey: 'OPENAI_API_KEY',
     models: [
-      { id: 'gpt-4o', desc: 'GPT-4o — fast, multimodal' },
-      { id: 'gpt-4o-mini', desc: 'GPT-4o Mini — cheap, fast' },
-      { id: 'o3-mini', desc: 'o3-mini — reasoning' },
+      { id: 'gpt-4o', desc: mn.gpt4o },
+      { id: 'gpt-4o-mini', desc: mn.gpt4oMini },
+      { id: 'o3-mini', desc: mn.o3Mini },
     ],
   },
   {
     name: 'Anthropic',
     envKey: 'ANTHROPIC_API_KEY',
     models: [
-      { id: 'claude-sonnet-4-6', desc: 'Claude Sonnet 4.6 — balanced' },
-      { id: 'claude-opus-4-6', desc: 'Claude Opus 4.6 — most capable' },
-      { id: 'claude-haiku-4-5', desc: 'Claude Haiku 4.5 — fastest' },
+      { id: 'claude-sonnet-4-6', desc: mn.sonnet46 },
+      { id: 'claude-opus-4-6', desc: mn.opus46 },
+      { id: 'claude-haiku-4-5', desc: mn.haiku45 },
     ],
   },
   {
     name: 'Google',
     envKey: 'GEMINI_API_KEY',
     models: [
-      { id: 'gemini-3.8-flash', desc: 'Gemini 3.8 Flash — fast' },
-      { id: 'gemini-3.1-pro-preview', desc: 'Gemini 3.1 Pro Preview — reasoning' },
-      { id: 'gemini-3.1-flash-lite', desc: 'Gemini 3.1 Flash Lite — lightweight' },
+      { id: 'gemini-3.8-flash', desc: mn.gemini38Flash },
+      { id: 'gemini-3.1-pro-preview', desc: mn.gemini31Pro },
+      { id: 'gemini-3.1-flash-lite', desc: mn.gemini31FlashLite },
     ],
   },
   {
     name: 'OpenRouter',
     envKey: 'OPENROUTER_API_KEY',
     models: [
-      { id: 'openrouter/auto', desc: 'Auto — best model for the task' },
-      { id: 'openrouter/anthropic/claude-sonnet-4.5', desc: 'Claude Sonnet 4.5 via OpenRouter' },
-      { id: 'openrouter/deepseek/deepseek-r1-0528', desc: 'DeepSeek R1 via OpenRouter' },
+      { id: 'openrouter/auto', desc: mn.auto },
+      { id: 'openrouter/anthropic/claude-sonnet-4.5', desc: mn.sonnet45OpenRouter },
+      { id: 'openrouter/deepseek/deepseek-r1-0528', desc: mn.deepseekR1OpenRouter },
     ],
   },
   {
     name: 'Atlas Cloud',
     envKey: 'ATLASCLOUD_API_KEY',
     models: [
-      { id: 'atlascloud/openai/gpt-4.1-mini', desc: 'GPT-4.1 Mini via Atlas Cloud' },
-      { id: 'atlascloud/deepseek-ai/deepseek-v3.2', desc: 'DeepSeek V3.2 via Atlas Cloud' },
-      { id: 'atlascloud/Qwen/Qwen3-235B-A22B-Instruct-2507', desc: 'Qwen3 235B via Atlas Cloud' },
+      { id: 'atlascloud/openai/gpt-4.1-mini', desc: mn.gpt41MiniAtlas },
+      { id: 'atlascloud/deepseek-ai/deepseek-v3.2', desc: mn.deepseekV32Atlas },
+      { id: 'atlascloud/Qwen/Qwen3-235B-A22B-Instruct-2507', desc: mn.qwen3Atlas },
     ],
   },
 ];
@@ -118,7 +124,7 @@ export function CommandPalette() {
       setCloudKeyStatus(await getCloudKeyStatus());
       setCloudKeyError(null);
     } catch (e: any) {
-      setCloudKeyError(e?.message || 'Failed to read cloud key status');
+      setCloudKeyError(e?.message || p.nuvem.erroLerStatus);
     }
   }, [desktopKeyStorage]);
 
@@ -160,12 +166,12 @@ export function CommandPalette() {
     if (modelId !== previousModel) {
       const { setModelLoading, addLogEntry } = useAppStore.getState();
       setModelLoading(true);
-      addLogEntry({ timestamp: Date.now(), level: 'info', category: 'model', message: `Switching to ${modelId}...` });
+      addLogEntry({ timestamp: Date.now(), level: 'info', category: 'model', message: p.registro.trocando(modelId) });
       try {
         await preloadModel(modelId, owner);
-        addLogEntry({ timestamp: Date.now(), level: 'info', category: 'model', message: `${modelId} loaded` });
+        addLogEntry({ timestamp: Date.now(), level: 'info', category: 'model', message: p.registro.carregado(modelId) });
       } catch (e: any) {
-        addLogEntry({ timestamp: Date.now(), level: 'error', category: 'model', message: `Failed to load ${modelId}: ${e.message}` });
+        addLogEntry({ timestamp: Date.now(), level: 'error', category: 'model', message: p.registro.erroCarregar(modelId, e.message) });
       } finally {
         setModelLoading(false);
       }
@@ -187,15 +193,15 @@ export function CommandPalette() {
       setPullSuccess(modelId);
       useAppStore.getState().addLogEntry({
         timestamp: Date.now(), level: 'info', category: 'model',
-        message: `Downloaded ${modelId}`,
+        message: p.registro.baixado(modelId),
       });
       await refreshModels();
       setSelectedModel(modelId);
     } catch (e: any) {
-      setPullError(e.message || 'Download failed');
+      setPullError(e.message || p.erroDownload);
       useAppStore.getState().addLogEntry({
         timestamp: Date.now(), level: 'error', category: 'model',
-        message: `Download failed for ${modelId}: ${e.message}`,
+        message: p.registro.erroBaixar(modelId, e.message),
       });
     } finally {
       setPulling(null);
@@ -208,7 +214,7 @@ export function CommandPalette() {
       await deleteModel(modelId);
       useAppStore.getState().addLogEntry({
         timestamp: Date.now(), level: 'info', category: 'model',
-        message: `Deleted ${modelId}`,
+        message: p.registro.excluido(modelId),
       });
       await refreshModels();
       if (selectedModel === modelId) {
@@ -238,11 +244,11 @@ export function CommandPalette() {
       await refreshCloudKeyStatus();
       useAppStore.getState().addLogEntry({
         timestamp: Date.now(), level: 'info', category: 'model',
-        message: `${provider.name} API key ${keyValue ? 'saved' : 'removed'}. Refreshing model list...`,
+        message: keyValue ? p.nuvem.chaveSalva(provider.name) : p.nuvem.chaveRemovida(provider.name),
       });
       await refreshModels();
     } catch (e: any) {
-      setCloudKeyError(e?.message || `Failed to save ${provider.name} API key`);
+      setCloudKeyError(e?.message || p.nuvem.erroSalvarChave(provider.name));
     } finally {
       setSavingKey(null);
     }
@@ -270,9 +276,9 @@ export function CommandPalette() {
   };
 
   const TAB_LABELS: Record<Tab, string> = {
-    installed: `Installed Models (${models.length})`,
-    catalogue: 'Download',
-    cloud: 'Cloud Models',
+    installed: p.abaInstalados(models.length),
+    catalogue: p.abaBaixar,
+    cloud: p.abaNuvem,
   };
 
   return (
@@ -322,7 +328,7 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={tab === 'installed' ? 'Search installed models...' : 'Search models to download...'}
+              placeholder={tab === 'installed' ? p.buscarInstalados : p.buscarBaixar}
               className="flex-1 bg-transparent outline-none text-sm"
               style={{ color: 'var(--color-text)' }}
             />
@@ -344,7 +350,7 @@ export function CommandPalette() {
         )}
         {pullSuccess && (
           <div className="px-4 py-2 text-xs flex items-center gap-1.5" style={{ color: 'var(--color-success)', background: 'color-mix(in srgb, var(--color-success) 5%, transparent)' }}>
-            <Check size={12} /> Downloaded {pullSuccess} successfully
+            <Check size={12} /> {p.baixadoComSucesso(pullSuccess)}
           </div>
         )}
         {tab === 'cloud' && cloudKeyError && (
@@ -359,8 +365,8 @@ export function CommandPalette() {
             filtered.length === 0 ? (
               <div className="px-4 py-6 text-center text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
                 {models.length === 0
-                  ? 'No models available — switch to "Download" to get started'
-                  : 'No matching models'}
+                  ? p.semModelos
+                  : p.semResultados}
               </div>
             ) : (
               (filtered as typeof models).map((model, idx) => {
@@ -391,7 +397,7 @@ export function CommandPalette() {
                       </div>
                       {isActive && (
                         <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}>
-                          Active
+                          {p.ativo}
                         </span>
                       )}
                     </button>
@@ -401,7 +407,7 @@ export function CommandPalette() {
                         disabled={isDeleting}
                         className="p-1 rounded transition-colors cursor-pointer"
                         style={{ color: 'var(--color-text-tertiary)', opacity: 0 }}
-                        title="Delete model"
+                        title={p.excluirModelo}
                         onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--color-error)'; }}
                         onMouseLeave={(e) => { e.currentTarget.style.opacity = '0'; e.currentTarget.style.color = 'var(--color-text-tertiary)'; }}
                       >
@@ -434,21 +440,21 @@ export function CommandPalette() {
                         opacity: (isPulling || (pulling && !isPulling)) ? 0.5 : 1,
                       }}
                     >
-                      {isPulling ? <><Loader2 size={12} className="animate-spin" /> Downloading...</> :
-                       justInstalled ? <><Check size={12} /> Installed</> :
-                       <><Download size={12} /> Download</>}
+                      {isPulling ? <><Loader2 size={12} className="animate-spin" /> {p.baixando}</> :
+                       justInstalled ? <><Check size={12} /> {p.instalado}</> :
+                       <><Download size={12} /> {p.abaBaixar}</>}
                     </button>
                   </div>
                 );
               })}
               <div className="px-4 py-3 mt-1" style={{ borderTop: '1px solid var(--color-border)' }}>
-                <div className="text-[11px] mb-2" style={{ color: 'var(--color-text-tertiary)' }}>Or enter any Ollama model name:</div>
+                <div className="text-[11px] mb-2" style={{ color: 'var(--color-text-tertiary)' }}>{p.ouDigite}</div>
                 <div className="flex gap-2">
                   <input
                     type="text" value={customModel}
                     onChange={(e) => setCustomModel(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCustomPull(); } }}
-                    placeholder="e.g. codellama:7b"
+                    placeholder={p.exemploModelo}
                     className="flex-1 text-sm px-3 py-1.5 rounded-lg outline-none"
                     style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
                   />
@@ -457,7 +463,7 @@ export function CommandPalette() {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
                     style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)', opacity: (!customModel.trim() || pulling) ? 0.5 : 1 }}
                   >
-                    <Download size={12} /> Pull
+                    <Download size={12} /> {p.abaBaixar}
                   </button>
                 </div>
               </div>
@@ -467,8 +473,8 @@ export function CommandPalette() {
             <div className="px-4 py-2">
               <div className="text-[11px] mb-3" style={{ color: 'var(--color-text-tertiary)' }}>
                 {desktopKeyStorage
-                  ? 'Add your API keys to use cloud models. Keys are stored in secure desktop storage.'
-                  : 'Configure cloud provider keys in the server environment to use cloud models.'}
+                  ? p.nuvem.descricaoDesktop
+                  : p.nuvem.descricaoServidor}
               </div>
 
               {CLOUD_PROVIDERS.map((provider) => {
@@ -485,7 +491,7 @@ export function CommandPalette() {
                       <span className="text-xs font-medium" style={{ color: 'var(--color-text)' }}>{provider.name}</span>
                       {hasKey && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'color-mix(in srgb, var(--color-success) 10%, transparent)', color: 'var(--color-success)' }}>
-                          Connected
+                          {p.nuvem.conectado}
                         </span>
                       )}
                     </div>
@@ -499,7 +505,7 @@ export function CommandPalette() {
                           value={key}
                           onChange={(e) => setApiKeys((prev) => ({ ...prev, [provider.envKey]: e.target.value }))}
                           onBlur={() => handleKeyBlur(provider)}
-                          placeholder={hasSavedKey ? 'Saved in secure storage' : provider.envKey}
+                          placeholder={hasSavedKey ? p.nuvem.salvaNoArmazenamento : provider.envKey}
                           disabled={!desktopKeyStorage || isSaving}
                           className="flex-1 text-xs px-2 py-1.5 bg-transparent outline-none font-mono"
                           style={{ color: 'var(--color-text)' }}
@@ -518,7 +524,7 @@ export function CommandPalette() {
                           className="px-2 py-1 rounded-lg text-[10px] cursor-pointer"
                           style={{ color: 'var(--color-error)', border: '1px solid var(--color-error)', opacity: isSaving ? 0.5 : 1 }}
                         >
-                          {isSaving ? 'Saving' : 'Remove'}
+                          {isSaving ? p.nuvem.salvando : p.nuvem.remover}
                         </button>
                       )}
                     </div>
@@ -548,7 +554,7 @@ export function CommandPalette() {
                               </div>
                               {isActive && (
                                 <span className="text-[9px] px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}>
-                                  Active
+                                  {p.ativo}
                                 </span>
                               )}
                             </button>
@@ -570,14 +576,14 @@ export function CommandPalette() {
         >
           {tab === 'installed' ? (
             <>
-              <span><kbd className="font-mono">↑↓</kbd> Navigate</span>
-              <span><kbd className="font-mono">Enter</kbd> Select</span>
-              <span><kbd className="font-mono">Esc</kbd> Close</span>
+              <span><kbd className="font-mono">↑↓</kbd> {p.rodapeNavegar}</span>
+              <span><kbd className="font-mono">Enter</kbd> {p.rodapeSelecionar}</span>
+              <span><kbd className="font-mono">Esc</kbd> {comum.fechar}</span>
             </>
           ) : tab === 'catalogue' ? (
-            <span>Models are downloaded from the Ollama registry</span>
+            <span>{p.origemCatalogo}</span>
           ) : (
-            <span>API keys are stored locally and never sent to OpenJarvis servers</span>
+            <span>{p.chavesLocais}</span>
           )}
         </div>
       </div>

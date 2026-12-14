@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { synthesizeSpeech, fetchTtsHealth } from './api';
 import { toSpeakableText } from './message-text';
+import { voz } from '../i18n/pt-BR/voz';
 
 export type TtsState = 'idle' | 'loading' | 'speaking';
 
@@ -129,7 +130,7 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
       el.onerror = () => {
         if (mine !== token) return;
         teardown();
-        set({ state: 'idle', speakingId: null, error: 'Playback failed', errorId: id });
+        set({ state: 'idle', speakingId: null, error: voz.falhaReproducao, errorId: id });
       };
 
       await el.play();
@@ -141,7 +142,7 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
       set({
         state: 'idle',
         speakingId: null,
-        error: err instanceof Error ? err.message : 'Speech synthesis failed',
+        error: err instanceof Error ? err.message : voz.falhaSintese,
         errorId: id,
       });
     }

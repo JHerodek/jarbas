@@ -12,6 +12,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { SOURCE_CATALOG, type ConnectorMeta, type SourceCard } from '../../types/connectors';
+import { configuracaoInicial as t } from '../../i18n/pt-BR/configuracao-inicial';
 
 // ---------------------------------------------------------------------------
 // Icon map
@@ -110,9 +111,9 @@ function CategorySection({
 // ---------------------------------------------------------------------------
 
 const CATEGORIES: { key: 'communication' | 'documents' | 'pim'; label: string }[] = [
-  { key: 'communication', label: 'Communication' },
-  { key: 'documents', label: 'Documents' },
-  { key: 'pim', label: 'Personal Info' },
+  { key: 'communication', label: t.categoriaComunicacao },
+  { key: 'documents', label: t.categoriaDocumentos },
+  { key: 'pim', label: t.categoriaInformacoesPessoais },
 ];
 
 export function SourcePicker({ onContinue }: { onContinue: (selectedIds: string[]) => void }) {
@@ -135,10 +136,10 @@ export function SourcePicker({ onContinue }: { onContinue: (selectedIds: string[
       {/* Header */}
       <div className="mb-6">
         <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
-          Connect your sources
+          {t.conecteSuasFontes}
         </h2>
         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-          Choose which data sources to include in your personal knowledge base.
+          {t.escolhaFontes}
         </p>
       </div>
 
@@ -169,8 +170,8 @@ export function SourcePicker({ onContinue }: { onContinue: (selectedIds: string[
           }}
         >
           {selected.size === 0
-            ? 'Select sources to continue'
-            : `Connect ${selected.size} source${selected.size !== 1 ? 's' : ''}`}
+            ? t.selecioneFontes
+            : t.conectarFontes(selected.size)}
         </button>
       </div>
     </div>

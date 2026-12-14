@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
+import { navegacao } from '../../i18n/pt-BR/navegacao';
 
 export function Sidebar() {
   const navigate = useNavigate();
@@ -53,13 +54,13 @@ export function Sidebar() {
   };
 
   const navItems = [
-    { path: '/', icon: MessageSquare, label: 'Chat' },
-    { path: '/dashboard', icon: BarChart3, label: 'Dashboard' },
-    { path: '/data-sources', icon: Database, label: 'Data Sources' },
-    { path: '/agents', icon: Bot, label: 'Agents' },
-    { path: '/logs', icon: ScrollText, label: 'Logs' },
-    { path: '/settings', icon: Settings, label: 'Settings' },
-    { path: '/get-started', icon: Rocket, label: 'Get Started' },
+    { path: '/', icon: MessageSquare, label: navegacao.menu.chat },
+    { path: '/dashboard', icon: BarChart3, label: navegacao.menu.painel },
+    { path: '/data-sources', icon: Database, label: navegacao.menu.fontesDados },
+    { path: '/agents', icon: Bot, label: navegacao.menu.agentes },
+    { path: '/logs', icon: ScrollText, label: navegacao.menu.registros },
+    { path: '/settings', icon: Settings, label: navegacao.menu.configuracoes },
+    { path: '/get-started', icon: Rocket, label: navegacao.menu.primeirosPassos },
   ];
 
   return (
@@ -109,7 +110,7 @@ export function Sidebar() {
                 style={{ color: 'var(--color-text-secondary)' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                title={`Theme: ${settings.theme} (click for ${nextTheme})`}
+                title={navegacao.barraLateral.temaTitulo(settings.theme, nextTheme)}
               >
                 <ThemeIcon size={16} />
               </button>
@@ -119,7 +120,7 @@ export function Sidebar() {
                 style={{ color: 'var(--color-text-secondary)' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                title="New chat"
+                title={navegacao.barraLateral.novaConversa}
               >
                 <Plus size={18} />
               </button>
@@ -149,12 +150,12 @@ export function Sidebar() {
                 style={{ color: deepResearch ? 'var(--color-accent)' : 'var(--color-text)' }}
               >
                 {deepResearch
-                  ? 'Deep Research'
-                  : selectedModel || serverInfo?.model || 'Select model'}
+                  ? navegacao.barraLateral.pesquisaProfunda
+                  : selectedModel || serverInfo?.model || navegacao.barraLateral.selecioneModelo}
               </span>
               {modelLoading && (
                 <span className="text-[10px] block text-left" style={{ color: 'var(--color-accent)' }}>
-                  Loading model...
+                  {navegacao.barraLateral.carregandoModelo}
                 </span>
               )}
             </div>
@@ -177,7 +178,7 @@ export function Sidebar() {
               <Search size={14} style={{ color: 'var(--color-text-tertiary)' }} />
               <input
                 type="text"
-                placeholder="Search chats..."
+                placeholder={navegacao.barraLateral.buscarConversas}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="flex-1 bg-transparent outline-none text-sm"

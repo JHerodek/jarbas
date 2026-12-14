@@ -3,6 +3,7 @@ import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { getSyncStatus } from '../../lib/connectors-api';
 import { SOURCE_CATALOG } from '../../types/connectors';
 import type { SyncStatus } from '../../types/connectors';
+import { configuracaoInicial as t } from '../../i18n/pt-BR/configuracao-inicial';
 
 // ---------------------------------------------------------------------------
 // ProgressRow
@@ -51,12 +52,12 @@ function ProgressRow({
             {status?.state === 'syncing'
               ? `${status.items_synced} / ${status.items_total}`
               : isDone
-                ? `${status!.items_synced} items`
+                ? t.itens(status!.items_synced)
                 : status?.state === 'paused'
-                  ? 'Paused'
+                  ? t.pausado
                   : status?.state === 'error'
-                    ? 'Error'
-                    : 'Starting...'}
+                    ? t.erro
+                    : t.iniciando}
           </span>
         </div>
       </div>
@@ -132,12 +133,12 @@ export function IngestDashboard({
       {/* Header */}
       <div className="mb-6">
         <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
-          {allDone ? 'Sync complete' : 'Syncing your data...'}
+          {allDone ? t.sincronizacaoConcluida : t.sincronizandoDados}
         </h2>
         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
           {allDone
-            ? `Indexed ${totalSynced} items across ${connectedIds.length} source${connectedIds.length !== 1 ? 's' : ''}.`
-            : 'This may take a few minutes depending on your data volume.'}
+            ? t.indexados(totalSynced, connectedIds.length)
+            : t.sincronizacaoDemora}
         </p>
       </div>
 
@@ -166,11 +167,11 @@ export function IngestDashboard({
           }}
         >
           {!allDone && <Loader2 size={16} className="animate-spin" />}
-          Start Researching →
+          {t.comecarAUsar}
         </button>
         {!allDone && (
           <p className="text-center text-xs mt-2" style={{ color: 'var(--color-text-tertiary)' }}>
-            Sync will continue in the background
+            {t.sincronizacaoSegundoPlano}
           </p>
         )}
       </div>

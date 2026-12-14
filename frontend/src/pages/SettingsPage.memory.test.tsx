@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../lib/store', () => ({ useAppStore: vi.fn() }));
 
 import { MemoryStatusRow } from './SettingsPage';
+import { configuracoes } from '../i18n/pt-BR/configuracoes';
+import { comum } from '../i18n/pt-BR/comum';
 
 describe('Settings memory status', () => {
   it('shows the failure detail and a Retry action, then the recovered count', () => {
@@ -22,11 +24,11 @@ describe('Settings memory status', () => {
     );
 
     expect(failed).toContain('Missing Authorization header (HTTP 401)');
-    expect(failed).toContain('Retry');
-    expect(failed).toContain('Unavailable');
+    expect(failed).toContain(comum.tentarNovamente);
+    expect(failed).toContain(configuracoes.indisponivel);
     expect(failed).not.toContain('Unable to reach memory service');
-    expect(recovered).toContain('sqlite backend — 3 entries');
-    expect(recovered).not.toContain('Retry');
+    expect(recovered).toContain(configuracoes.backendEntradas('sqlite', 3));
+    expect(recovered).not.toContain(comum.tentarNovamente);
     expect(recovered).not.toContain('Missing Authorization header');
   });
 
@@ -38,8 +40,8 @@ describe('Settings memory status', () => {
       />,
     );
 
-    expect(html).toContain('Memory is not configured');
-    expect(html).toContain('Not configured');
-    expect(html).not.toContain('0 entries');
+    expect(html).toContain(configuracoes.memoriaDescNaoConfigurada);
+    expect(html).toContain(configuracoes.memoriaNaoConfigurada);
+    expect(html).not.toContain(configuracoes.entradas(0));
   });
 });

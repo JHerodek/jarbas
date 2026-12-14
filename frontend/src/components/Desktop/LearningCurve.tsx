@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type React from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { aprendizado as t } from '../../i18n/pt-BR/aprendizado';
 import {
   LineChart,
   Line,
@@ -221,7 +222,7 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
   if (loading && !stats) {
     return (
       <div style={styles.container}>
-        <div style={styles.loading}>Loading learning data...</div>
+        <div style={styles.loading}>{t.carregando}</div>
       </div>
     );
   }
@@ -229,7 +230,7 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
   if (error && !stats) {
     return (
       <div style={styles.container}>
-        <div style={styles.header}>Learning Curve</div>
+        <div style={styles.header}>{t.titulo}</div>
         <div style={styles.error}>{error}</div>
       </div>
     );
@@ -248,53 +249,53 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>Learning Curve</div>
+      <div style={styles.header}>{t.titulo}</div>
 
-      {error && <div style={styles.error}>{error}</div>}
+      {error &&<div style={styles.error}>{error}</div>}
 
       {/* Policy config + counters */}
       <div style={styles.grid}>
         <div style={styles.card}>
-          <div style={styles.cardTitle}>Policy Config</div>
+          <div style={styles.cardTitle}>{t.politica.titulo}</div>
           <div style={styles.row}>
-            <span style={styles.label}>Policy</span>
-            <span style={styles.value}>{policyConfig?.name ?? 'unknown'}</span>
+            <span style={styles.label}>{t.politica.nome}</span>
+            <span style={styles.value}>{policyConfig?.name ?? t.politica.desconhecida}</span>
           </div>
           <div style={styles.row}>
-            <span style={styles.label}>Status</span>
+            <span style={styles.label}>{t.politica.status}</span>
             <span
               style={{
                 ...styles.badge,
                 ...(policyConfig?.enabled ? styles.badgeEnabled : styles.badgeDisabled),
               }}
             >
-              {policyConfig?.enabled ? 'Enabled' : 'Disabled'}
+              {policyConfig?.enabled ? t.politica.ativada : t.politica.desativada}
             </span>
           </div>
           <div style={styles.row}>
-            <span style={styles.label}>Update interval</span>
+            <span style={styles.label}>{t.politica.intervaloAtualizacao}</span>
             <span style={styles.value}>{policyConfig?.update_interval ?? 0}s</span>
           </div>
         </div>
 
         <div style={styles.card}>
-          <div style={styles.cardTitle}>Counters</div>
+          <div style={styles.cardTitle}>{t.contadores.titulo}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <div style={styles.statNumber}>{stats?.total_traces ?? 0}</div>
-              <div style={styles.statLabel}>Total traces</div>
+              <div style={styles.statLabel}>{t.contadores.rastros}</div>
             </div>
             <div>
               <div style={styles.statNumber}>{stats?.total_updates ?? 0}</div>
-              <div style={styles.statLabel}>Policy updates</div>
+              <div style={styles.statLabel}>{t.contadores.atualizacoes}</div>
             </div>
             <div>
               <div style={styles.statNumber}>{stats?.icl_example_count ?? 0}</div>
-              <div style={styles.statLabel}>ICL examples</div>
+              <div style={styles.statLabel}>{t.contadores.exemplosIcl}</div>
             </div>
             <div>
               <div style={styles.statNumber}>{stats?.discovered_skills_count ?? 0}</div>
-              <div style={styles.statLabel}>Discovered skills</div>
+              <div style={styles.statLabel}>{t.contadores.habilidades}</div>
             </div>
           </div>
         </div>
@@ -303,7 +304,7 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
       {/* Accuracy / latency chart */}
       {chartData.length > 0 && (
         <div style={styles.chartContainer}>
-          <div style={styles.cardTitle}>Routing Accuracy Over Time</div>
+          <div style={styles.cardTitle}>{t.grafico.titulo}</div>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#45475a" />
@@ -317,7 +318,7 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
                 tick={{ fill: '#a6adc8', fontSize: 11 }}
                 stroke="#45475a"
                 label={{
-                  value: 'Accuracy %',
+                  value: t.grafico.acuracia,
                   angle: -90,
                   position: 'insideLeft',
                   style: { fill: '#a6adc8', fontSize: 11 },
@@ -329,7 +330,7 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
                 tick={{ fill: '#a6adc8', fontSize: 11 }}
                 stroke="#45475a"
                 label={{
-                  value: 'Latency (ms)',
+                  value: t.grafico.latencia,
                   angle: 90,
                   position: 'insideRight',
                   style: { fill: '#a6adc8', fontSize: 11 },
@@ -349,7 +350,7 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
                 yAxisId="left"
                 type="monotone"
                 dataKey="accuracy"
-                name="Accuracy %"
+                name={t.grafico.acuracia}
                 stroke="#89b4fa"
                 strokeWidth={2}
                 dot={false}
@@ -359,7 +360,7 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
                 yAxisId="right"
                 type="monotone"
                 dataKey="latency"
-                name="Latency (ms)"
+                name={t.grafico.latencia}
                 stroke="#f9e2af"
                 strokeWidth={2}
                 dot={false}
@@ -373,13 +374,13 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
       {/* GRPO routing weights */}
       {isGrpo && (policy?.routing_weights ?? []).length > 0 && (
         <div style={styles.card}>
-          <div style={styles.cardTitle}>GRPO Routing Weights</div>
+          <div style={styles.cardTitle}>{t.pesosGrpo.titulo}</div>
           <table style={styles.table}>
             <thead>
               <tr>
-                <th style={styles.th}>Query Class</th>
-                <th style={styles.th}>Model</th>
-                <th style={styles.th}>Weight</th>
+                <th style={styles.th}>{t.pesosGrpo.classeConsulta}</th>
+                <th style={styles.th}>{t.pesosGrpo.modelo}</th>
+                <th style={styles.th}>{t.pesosGrpo.peso}</th>
               </tr>
             </thead>
             <tbody>
@@ -408,13 +409,13 @@ export function LearningCurve({ apiUrl }: { apiUrl: string }) {
       {/* Bandit arm stats */}
       {isBandit && (policy?.bandit_arms ?? []).length > 0 && (
         <div style={{ ...styles.card, marginTop: 16 }}>
-          <div style={styles.cardTitle}>Bandit Arm Statistics</div>
+          <div style={styles.cardTitle}>{t.bracos.titulo}</div>
           <table style={styles.table}>
             <thead>
               <tr>
-                <th style={styles.th}>Model</th>
-                <th style={styles.th}>Pulls</th>
-                <th style={styles.th}>Mean Reward</th>
+                <th style={styles.th}>{t.bracos.modelo}</th>
+                <th style={styles.th}>{t.bracos.acionamentos}</th>
+                <th style={styles.th}>{t.bracos.recompensaMedia}</th>
                 <th style={styles.th}>UCB</th>
               </tr>
             </thead>

@@ -1,6 +1,8 @@
 import { Component } from 'react';
 import type { ReactNode, ErrorInfo } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { errosTela } from '../i18n/pt-BR/erros-tela';
+import { comum } from '../i18n/pt-BR/comum';
 
 interface Props {
   children: ReactNode;
@@ -37,10 +39,10 @@ export class ErrorBoundary extends Component<Props, State> {
               <AlertTriangle size={24} />
             </div>
             <h2 className="text-lg font-semibold mb-2" style={{ color: 'var(--color-text)' }}>
-              Something went wrong
+              {errosTela.titulo}
             </h2>
             <p className="text-sm mb-4" style={{ color: 'var(--color-text-secondary)' }}>
-              {this.state.error?.message || 'An unexpected error occurred.'}
+              {this.state.error?.message || errosTela.mensagemPadrao}
             </p>
             <button
               onClick={() => this.setState({ hasError: false, error: null })}
@@ -48,7 +50,7 @@ export class ErrorBoundary extends Component<Props, State> {
               style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
             >
               <RotateCcw size={14} />
-              Try again
+              {comum.tentarNovamente}
             </button>
           </div>
         </div>
