@@ -205,7 +205,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/connectors/teams_web.py`, `src/alfred/browser/selectors/teams.py`, `tests/connectors/test_teams_web.py`, `tests/fixtures/pages/teams_chats.html`, `tests/fixtures/pages/teams_chat_thread.html`.
   - Aceite: `uv run pytest tests/connectors/test_teams_web.py` passa.
 
-- [ ] **F4-T02** Transcrições de reunião do Teams · P0 · depende de: F4-T01, F3-T03
+- [x] **F4-T02** Transcrições de reunião do Teams · P0 · depende de: F4-T01, F3-T03
   - Para reuniões já encerradas da agenda, abrir o resumo da reunião (recap) no Teams Web e baixar a transcrição (.vtt ou .docx) para a pasta de dados. Sem transcrição, marcar "sem transcrição" e seguir sem erro.
   - Arquivos: `src/alfred/connectors/teams_transcripts.py`, `src/alfred/text/vtt.py`, `tests/connectors/test_teams_transcripts.py`, `tests/fixtures/transcripts/sample.vtt`.
   - Aceite: `uv run pytest tests/connectors/test_teams_transcripts.py` passa, cobrindo o parser de VTT, o caso "sem transcrição" e o download simulado.
@@ -348,6 +348,8 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F3-T03 | Como ler os próximos 7 dias da agenda? | Semana atual + próxima semana (clique em "Próxima semana"), filtrando hoje + 7 dias (Recomendado) |
 | 14/12/2026 | F3-T04 | Qual período o resumo de e-mails deve cobrir quando o usuário pede só "resuma meus e-mails"? | Todos os não lidos da Caixa de Entrada (escolha do usuário; a recomendação era últimas 24 h) |
 | 14/12/2026 | F3-T05 | O envio real de resposta deve ficar ligado sem a tela de confirmação? | Envio desligado por padrão até a confirmação na tela existir; rascunho e portão de confirmação implementados (Recomendado) |
+| 14/12/2026 | F4-T02 | Como achar o resumo (recap) de uma reunião encerrada? | Pelo título e data na lista de reuniões do Teams Web, não pelo link da agenda (Recomendado) |
+| 14/12/2026 | F4-T02 | Qual formato de transcrição baixar quando o Teams oferecer os dois? | .vtt (Recomendado) |
 
 ## 8. Estratégia de testes
 
