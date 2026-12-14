@@ -98,22 +98,6 @@ export const chat = {
     conectarFontes: 'Conectar fontes de dados',
     configurarCanais: 'Configurar canais de mensagens',
     bannerFontes: 'Conecte suas fontes de dados (Gmail, iMessage, Slack etc.) para receber respostas personalizadas.',
-    alternarPainel: (aberto: boolean, tecla: string) =>
-      `${aberto ? 'Ocultar' : 'Mostrar'} painel do sistema (${tecla}+I)`,
-  },
-  sistema: {
-    titulo: 'Sistema',
-    fecharPainel: 'Fechar painel',
-    sessao: 'Sessão',
-    solicitacoes: 'Solicitações',
-    tokensSaida: 'Tokens de saída',
-    dispositivo: 'Dispositivo',
-    tempCpu: 'Temp. da CPU',
-    tempGpu: 'Temp. da GPU',
-    potencia: 'Potência',
-    energia: 'Energia',
-    comparativoCusto: 'Comparativo de custo',
-    local: 'Local',
   },
   audio: {
     resumoManha: 'Resumo da manhã',
