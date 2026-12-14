@@ -1,5 +1,6 @@
 """Testes de fumaça: o app sobe com motor falso e responde no chat, sem Gemini real."""
 
+import os
 import socket
 import threading
 import time
@@ -18,6 +19,7 @@ import alfred.app as alfred_app
 from alfred.app import HOST, construir_app, main
 from alfred.extensions import registrar_extensoes
 
+_CHAVE_ORIGINAL = os.environ.get("GEMINI_API_KEY")
 MODELO = "gemini-2.5-flash"
 RESPOSTA = "Olá, sou o Alfred."
 
@@ -146,7 +148,54 @@ def test_main_sobe_sem_chave_e_avisa_em_portugues(
     saida = capsys.readouterr().out
     assert "GEMINI_API_KEY" in saida
     assert "Foundry Local" in saida
-    assert "GEMINI_API_KEY" not in alfred_app.os.environ
+    assert "GEMINI_API_KEY" not in os.environ
+
+
+def test_main_sem_chave_tambem_nao_deixa_a_variavel_no_ambiente(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
+    monkeypatch.setattr(alfred_app.threading, "Timer", _TimerFalso)
+    monkeypatch.setattr(alfred_app.uvicorn.Server, "run", lambda self: None)
+
+    main()
+
+    assert "GEMINI_API_KEY" not in os.environ
+
+
+def test_tela_nao_trata_a_chave_guardada_como_variavel_do_usuario(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alfred.storage.db import abrir, caminho_banco, gravar_setting
+    from alfred.storage.migrate import migrar
+
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
+    conexao = abrir(caminho_banco(tmp_path))
+    migrar(conexao)
+    gravar_setting(conexao, "GEMINI_API_KEY", "chave-guardada")
+    conexao.close()
+    monkeypatch.setattr(alfred_app.threading, "Timer", _TimerFalso)
+    monkeypatch.setattr(alfred_app.uvicorn.Server, "run", lambda self: None)
+    recebidos: dict[str, Any] = {}
+    original = alfred_app.construir_app
+
+    def espiao(**kwargs: Any) -> Any:
+        recebidos.update(kwargs)
+        return original(**kwargs)
+
+    monkeypatch.setattr(alfred_app, "construir_app", espiao)
+
+    main()
+
+    assert "GEMINI_API_KEY" not in recebidos["ambiente"]
+    with TestClient(original(**{**recebidos})) as cliente:
+        chave = cliente.get("/alfred/configuracoes").json()["chave_gemini"]
+    assert chave["vem_do_ambiente"] is False
+    assert chave["guardada"] is True
 
 
 def test_main_com_motor_desconhecido_continua_saindo_com_erro(
@@ -170,7 +219,9 @@ def test_main_usa_chave_guardada_e_sobe_servidor(
     from alfred.storage.db import abrir, caminho_banco, gravar_setting
     from alfred.storage.migrate import migrar
 
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    # `main` grava a chave em os.environ: o setenv antes do delenv faz o monkeypatch restaurar.
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.delenv("GEMINI_API_KEY")
     monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
     conexao = abrir(caminho_banco(tmp_path))
     migrar(conexao)
@@ -184,7 +235,7 @@ def test_main_usa_chave_guardada_e_sobe_servidor(
     main()
 
     assert iniciados == {"ok": True}
-    assert alfred_app.os.environ["GEMINI_API_KEY"] == "chave-de-teste"
+    assert os.environ["GEMINI_API_KEY"] == "chave-de-teste"
 
 
 class _TimerFalso:
@@ -212,3 +263,8 @@ def test_endpoint_de_estado_sem_roteador_devolve_o_nome_do_motor() -> None:
     app = construir_app(motor=MotorFalso(), modelo=MODELO, nome_motor="nuvem")
 
     assert TestClient(app).get("/alfred/motor").json()["motor"] == "nuvem"
+
+
+def test_chave_do_ambiente_nao_vaza_entre_testes() -> None:
+    """Roda por último no arquivo: os testes de `main` devem restaurar o ambiente."""
+    assert os.environ.get("GEMINI_API_KEY") == _CHAVE_ORIGINAL

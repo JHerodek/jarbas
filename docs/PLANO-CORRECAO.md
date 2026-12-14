@@ -43,6 +43,11 @@ Itens analisados e recusados. Os agentes recebem esta tabela para não repetir; 
 | 3 | FC-r3-T01 | F-1 (r3) | `alfred` sobe sem chave do Gemini (`ErroChaveAusente`), com a tela de configurações e o Foundry |
 | 3 | FC-r3-T02 | L-1 (r3) | ` -- ` no meio da linha só corta resto de até 4 palavras sem pontuação final |
 | 3 | FC-r3-T03 | L-2 (r3) | Primeiro parágrafo selecionado não conta a quebra de linha |
+| 4 | FC-r4-T01 | L-1 (r4) | Testes de `main` restauram `GEMINI_API_KEY` (setenv antes do delenv) |
+| 5 | FC-r5-T01 | F-1 (r5) | `executor` de `responder_email` reabre o e-mail e recusa se falhar |
+| 5 | FC-r5-T02 | F-2 (r5) | Tela lê só o ambiente original do usuário |
+| 5 | FC-r5-T03 | L-1 (r5) | `_achar_recap` segue para a próxima reunião de mesmo título e dia |
+| 6 | FC-r6-T01 | L-1 (r6) | `ler_mensagens` guarda as `limite` mais recentes |
 
 ## Rodadas
 
@@ -142,3 +147,57 @@ Commit 8e313b1 (já na `main`). Achados: L-1 e L-2 (`cacador-logica`) e F-1 (`ca
 - [x] **FC-r3-T03** Parágrafo do tamanho do orçamento não vira trecho vazio · baixa · origem: L-2
   - Arquivos: `src/alfred/automations/document_summary.py`; `tests/automations/test_document_summary.py`.
   - Aceite: `test_paragrafo_do_tamanho_do_orcamento_e_escolhido` falha antes e passa depois.
+
+
+## Rodada 4
+
+Commit 86960f0 (já na `main`). `cacador-fluxos`: SEM ACHADOS. `cacador-logica`: 1 achado, confirmado (reproduzido: sem a correção, `test_chave_do_ambiente_nao_vaza_entre_testes` falha).
+
+| ID | Gravidade | Ação |
+|---|---|---|
+| L-1 | baixa | confirmado: `test_main_usa_chave_guardada_e_sobe_servidor` deixa `GEMINI_API_KEY` em `os.environ` quando a variável não existia |
+
+- [x] **FC-r4-T01** Testes de `main` restauram `GEMINI_API_KEY` · baixa · origem: L-1
+  - Defeito: `monkeypatch.delenv(raising=False)` não registra nada quando a variável não existe; o `main()` grava a chave em `os.environ` e ela vaza para os testes seguintes.
+  - Arquivos: `tests/smoke/test_app_starts.py`.
+  - Aceite: `tests/smoke/test_app_starts.py::test_chave_do_ambiente_nao_vaza_entre_testes` falha antes e passa depois.
+
+
+## Rodada 5
+
+Commit 8aaf626 (PR JHerodek/jarbas#154 ainda aberto, então estas correções entram na mesma branch). `cacador-fluxos`: 2 achados (F-1, F-2); `cacador-logica`: 1 achado (L-1). Todos confirmados no código.
+
+| ID | Gravidade | Ação |
+|---|---|---|
+| F-1 | média | confirmado: com a prévia de `responder_email` falhando, a pendência ainda nasce e o `executor` enviaria a um destinatário que o usuário não viu (efeito da correção FC-r2-T01) |
+| F-2 | baixa | confirmado: `preparar_ambiente` copia a chave guardada para `os.environ` e a tela a lê como variável do usuário |
+| L-1 | baixa | confirmado: `_achar_recap` devolve `None` na primeira reunião de mesmo título e dia sem recap e nunca olha a seguinte |
+
+- [x] **FC-r5-T01** `executor` de `responder_email` reabre o e-mail e recusa se falhar · média · origem: F-1
+  - Arquivos: `src/alfred/tools/email_reply.py`; `tests/tools/test_email_reply.py`.
+  - Aceite: `test_confirmar_nao_envia_se_o_email_nao_abre_na_hora_do_envio` falha antes e passa depois.
+- [x] **FC-r5-T02** A tela só trata como variável do usuário o ambiente original · baixa · origem: F-2
+  - Arquivos: `src/alfred/app.py` (`ambiente` em `construir_app`, cópia de `os.environ` antes de `preparar_ambiente`); `tests/smoke/test_app_starts.py`.
+  - Aceite: `test_tela_nao_trata_a_chave_guardada_como_variavel_do_usuario` falha antes e passa depois.
+- [x] **FC-r5-T03** Recap procurado em todas as reuniões de mesmo título e dia · baixa · origem: L-1
+  - Arquivos: `src/alfred/connectors/teams_transcripts.py`; `tests/connectors/test_teams_transcripts.py`.
+  - Aceite: `test_segunda_reuniao_de_mesmo_titulo_e_dia_com_recap_e_baixada` falha antes e passa depois.
+
+## Rodada 6
+
+Commit 502d12f (PR JHerodek/jarbas#154 ainda aberto; correção na mesma branch). `cacador-fluxos`: SEM ACHADOS. `cacador-logica`: 1 achado, confirmado pelo contrato do código (lista cronológica; `mensagens_novas` procura o último id e pega o que vem depois). A ordem real do DOM do Teams só se confirma no Windows.
+
+| ID | Gravidade | Ação |
+|---|---|---|
+| L-1 | média | confirmado: `_ler_mensagens` lê as 30 mensagens mais antigas e descarta as mais novas |
+
+- [x] **FC-r6-T01** `ler_mensagens` guarda as mais recentes quando passa do limite · média · origem: L-1
+  - Arquivos: `src/alfred/connectors/teams_web.py`; `tests/connectors/test_teams_web.py`.
+  - Aceite: `test_limite_de_mensagens_guarda_as_mais_recentes` falha antes e passa depois.
+
+## Rodada 7
+
+Commit c6c81aa. **Rodada 7: limpa, ambos sem achados.** Fase FC concluída.
+
+Ressalva de cobertura: nesta rodada os agentes leram menos que nas anteriores (`cacador-fluxos`: 3 arquivos; `cacador-logica`: 16 arquivos de `src/alfred`, com cerca de 50 dos 80 arquivos Python de fora). Um primeiro par de agentes da rodada 7 caiu no limite de uso sem entregar nada e foi refeito. A rodada cumpre a regra da fase (os dois responderam `SEM ACHADOS`), mas com leitura mais rasa que as rodadas 3 a 6.
+

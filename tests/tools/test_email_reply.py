@@ -227,3 +227,24 @@ def test_email_que_nao_abre_vira_aviso_sem_envio() -> None:
     ).acao
 
     assert acao is not None and acao.texto.startswith("Não será enviado")
+
+
+def test_confirmar_nao_envia_se_o_email_nao_abre_na_hora_do_envio() -> None:
+    enviador = EnviadorFalso()
+    abertura = {"falha": False}
+
+    def abrir(id_mensagem: str) -> EmailCompleto:
+        if abertura["falha"]:
+            raise RuntimeError("tempo esgotado")
+        return _email()
+
+    ferramenta = criar_ferramenta_responder(enviador, abrir)
+    portao = PortaoConfirmacao({ferramenta.nome: ferramenta})
+    abertura["falha"] = True
+    acao = portao.solicitar(ChamadaFerramenta("responder_email", _argumentos())).acao
+    assert acao is not None and acao.texto.startswith("Não será enviado")
+
+    with pytest.raises(ErroResposta):
+        portao.confirmar(acao.id)
+
+    assert enviador.enviados == []

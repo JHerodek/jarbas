@@ -151,7 +151,9 @@ class TeamsWebConnector(BaseConnector):  # type: ignore[misc]
 
     async def _ler_mensagens(self, itens: Locator) -> list[MensagemTeams]:
         mensagens: list[MensagemTeams] = []
-        for i in range(min(await itens.count(), self._limite_mensagens)):
+        total = await itens.count()
+        # A página lista da mais antiga para a mais nova: o limite guarda as mais recentes.
+        for i in range(max(0, total - self._limite_mensagens), total):
             item = itens.nth(i)
             mensagens.append(
                 MensagemTeams(

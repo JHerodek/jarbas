@@ -105,7 +105,13 @@ def criar_ferramenta_responder(
         return descrever_envio(email, argumentos.get("texto", ""))
 
     def executor(argumentos: Mapping[str, Any]) -> str:
-        enviador.enviar(validar_id(argumentos), str(argumentos["texto"]))
+        id_mensagem = validar_id(argumentos)
+        # Sem prévia válida o usuário não viu o destinatário: reabre o e-mail e recusa se falhar.
+        try:
+            abrir_email(id_mensagem)
+        except Exception as erro:
+            raise ErroResposta(EMAIL_NAO_ABERTO) from erro
+        enviador.enviar(id_mensagem, str(argumentos["texto"]))
         return "Resposta enviada."
 
     return Ferramenta(

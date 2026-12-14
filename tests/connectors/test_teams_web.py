@@ -134,3 +134,22 @@ def test_is_connected_e_sync_status(tmp_path: Path) -> None:
     (perfil.pasta / "Preferences").write_text("{}", encoding="utf-8")
     assert conector.is_connected() is True
     assert conector.sync_status().state == "idle"
+
+
+@pytest.mark.asyncio
+async def test_limite_de_mensagens_guarda_as_mais_recentes(tmp_path: Path) -> None:
+    thread = _ler("teams_chat_thread.html").replace(
+        '<div role="listitem" data-mensagem-id="MSG1">',
+        '<div role="listitem" data-mensagem-id="MSG0">'
+        '<span aria-label="Autor">Carla Exemplo</span>'
+        '<span aria-label="Hora">09:00</span>'
+        '<div aria-label="Texto da mensagem">Bom dia</div></div>\n'
+        '      <div role="listitem" data-mensagem-id="MSG1">',
+        1,
+    )
+    rotas = {**_rotas(), "/v2/conversa/CH001": thread}
+    conector = TeamsWebConnector(_perfil(tmp_path, rotas), limite_mensagens=2)
+
+    mensagens = await conector.ler_mensagens("CH001")
+
+    assert [m.id for m in mensagens] == ["MSG1", "MSG2"]
