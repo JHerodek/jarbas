@@ -47,8 +47,8 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       const config = configuracaoDoEstado(estadoRef.current);
       fase += dt;
       anelFase += config.anel * dt;
-      // Balanço suave de lado a lado: o rosto nunca vira de costas.
-      const angulo = reduzirMovimento ? 0 : Math.sin(fase * config.rotacao * 1.5) * 0.28;
+      // O rosto sempre olha de frente: sem giro nem balanço.
+      const angulo = 0;
 
       const largura = canvas.clientWidth;
       const altura = canvas.clientHeight;

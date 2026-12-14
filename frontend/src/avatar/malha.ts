@@ -67,9 +67,6 @@ const LADO: [string, number, number, Opcoes?][] = [
   ['te3', 232, 338, { ambar: true }],
   ['te4', 240, 402, { ambar: true }],
   ['te5', 337, 302],
-  ['te6', 390, 118],
-  ['te7', 162, 385],
-  ['te8', 130, 295],
   // Sobrancelha
   ['sb1', 188, 465],
   ['sb2', 250, 438],
@@ -103,16 +100,11 @@ const LADO: [string, number, number, Opcoes?][] = [
   ['bo5', 250, 915, { ambar: true, peso: 0.2 }],
   ['bo6', 285, 993, { peso: 0.5 }],
   ['bo7', 380, 997, { peso: 0.6 }],
-  ['bo9', 162, 567],
-  ['bo10', 380, 612],
-  ['bo11', 332, 760],
   // Boca
   ['bc1', 298, 885, { peso: 0.12 }],
   ['bc2', 410, 862],
   ['bc3', 405, 892, { peso: 0.45 }],
   ['bc4', 410, 928, { peso: 0.95 }],
-  ['bc5', 330, 858],
-  ['bc6', 335, 905, { peso: 0.5 }],
   ['qx', 403, 938, { ambar: true, peso: 0.9 }],
   // Orelha
   ['or1', 68, 520, { ambar: true }],
@@ -120,20 +112,15 @@ const LADO: [string, number, number, Opcoes?][] = [
   ['or3', 58, 650, { ambar: true }],
   ['or4', 100, 745, { ambar: true }],
   ['or5', 150, 772, { ambar: true }],
-  ['or6', 98, 598],
-  ['or7', 95, 700],
 ];
 
 // Pontos no eixo do rosto: [nome, y, opções].
 const CENTRO: [string, number, Opcoes?][] = [
   ['ctopo', 40],
   ['ct1', 145],
-  ['ct2', 190],
   ['ct3', 345],
   ['cglab', 470],
-  ['cnariz', 520],
   ['cponta', 790],
-  ['cfiltro', 830],
   ['clsup', 872],
   ['cllinha', 896, { peso: 0.5 }],
   ['clinf', 940, { peso: 1 }],
@@ -145,16 +132,15 @@ const CENTRO: [string, number, Opcoes?][] = [
 const doOriginal = (ox: number, oy: number): [number, number] => [(ox - 200) * 2, (oy - 220) * 2];
 
 const BUSTO_LADO: [string, number, number, Opcoes?][] = [
-  ['pe1', 305, 775],
-  ['pe2', 312, 830],
-  ['pe3', 372, 850],
-  ['om1', 247, 818],
-  ['om2', 137, 858, { ambar: true }],
-  ['om3', 225, 858],
+  ['pe0', 307, 722], // topo do pescoço, escondido atrás da mandíbula
+  ['pe1', 302, 805], // base do pescoço
+  ['om1', 222, 832], // inclinação do ombro
+  ['om2', 137, 858, { ambar: true }], // ponta do ombro
   ['om4', 178, 915],
-  ['om5', 268, 915],
   ['tr1', 326, 965],
-  ['tr2', 365, 912],
+  ['pe3', 368, 850],
+  ['om5', 262, 885],
+  ['tr2', 372, 925],
 ];
 const BUSTO_CENTRO: [string, number][] = [
   ['bp1', 838],
@@ -167,7 +153,7 @@ const LINHAS_L: string[][] = [
   ['ol1', 'ol2', 'ol3', 'ol4', 'ol5', 'ol6', 'ol7', 'ol8', 'ol1'],
   ['na1', 'na2', 'na3'],
   ['na4', 'na5', 'na6', 'cponta'],
-  ['cr7', 'or1', 'or2', 'or3', 'or4', 'or5', 'cr9'],
+  ['or1', 'or2', 'or3', 'or4', 'or5'],
   ['bc1', 'bc2', 'clsup'],
   ['bc1', 'bc3', 'cllinha'],
   ['bc1', 'bc4', 'clinf'],
@@ -312,10 +298,10 @@ export function gerarMalhaCabeca(): Malha {
     i('cqueixo'),
     ...poligonoLado(['cr13', 'cr12', 'cr11', 'cr10', 'cr9', 'cr8', 'cr7', 'cr6', 'cr5', 'cr4', 'cr3', 'cr2', 'cr1'], 'R'),
   ];
-  const orelha = (lado: 'L' | 'R') => poligonoLado(['cr7', 'or1', 'or2', 'or3', 'or4', 'or5', 'cr9'], lado);
+  const orelha = (lado: 'L' | 'R') => poligonoLado(['or1', 'or2', 'or3', 'or4', 'or5'], lado);
   const busto = [
-    ...poligonoLado(['cr12', 'pe1', 'om2', 'om4', 'tr1', 'bp3'], 'L'),
-    ...poligonoLado(['tr1', 'om4', 'om2', 'pe1', 'cr12'], 'R'),
+    ...poligonoLado(['pe0', 'pe1', 'om1', 'om2', 'om4', 'tr1', 'bp3'], 'L'),
+    ...poligonoLado(['tr1', 'om4', 'om2', 'om1', 'pe1', 'pe0'], 'R'),
   ];
   const poligonos = [cabeca, orelha('L'), orelha('R'), busto].map((ids) =>
     ids.map((id) => [vertices[id].x, vertices[id].y] as [number, number]),
@@ -361,8 +347,8 @@ export function gerarMalhaCabeca(): Malha {
     }
   }
   cadeia([
-    i('cr12L'), i('pe1L'), i('om2L'), i('om4L'), i('tr1L'), i('bp3'),
-    i('tr1R'), i('om4R'), i('om2R'), i('pe1R'), i('cr12R'),
+    i('pe0L'), i('pe1L'), i('om1L'), i('om2L'), i('om4L'), i('tr1L'), i('bp3'),
+    i('tr1R'), i('om4R'), i('om2R'), i('om1R'), i('pe1R'), i('pe0R'),
   ]);
 
   const cavidadeBoca = [
