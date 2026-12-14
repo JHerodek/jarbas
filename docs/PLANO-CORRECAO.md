@@ -86,7 +86,7 @@ Commit 4369772. Achados: L-1 a L-6 (`cacador-logica`) e F-1 a F-4 (`cacador-flux
   - Arquivos: `src/alfred/tools/documents.py`; `tests/tools/test_documents.py`.
   - Aceite: `test_campos_em_lista_viram_pendencia_recusada` falha antes e passa depois.
 - [x] **FC-r1-T06** Login M365 com erro inesperado vira estado `erro` · baixa · origem: L-5 / F-4
-  - Arquivos: `src/alfred/configuracoes.py`; `tests/test_configuracoes.py`.
+  - Arquivos: `src/alfred/configuracoes.py`; `tests/test_settings_routes.py`.
   - Aceite: `test_login_com_excecao_inesperada_vira_erro` falha antes e passa depois.
 - [x] **FC-r1-T07** `validar_horario` recusa quebra de linha final · baixa · origem: L-6
   - Arquivos: `src/alfred/automations/scheduler.py`; `tests/automations/test_scheduler.py`.

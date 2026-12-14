@@ -35,4 +35,5 @@ O Alfred usa o OpenJarvis como dependência e não edita o código dele.
   OpenJarvis foram removidos na F1-T05. Na FV-T02 foram removidos os arquivos
   sem uso: painéis em components/Desktop (exceto UpdateChecker), a barra
   lateral antiga, o assistente de configuração inicial (components/setup),
-  o kit components/ui, lib/utils e components.json.
+  o kit components/ui, lib/utils e components.json. Numa segunda passada
+  foi removido também lib/deep-link.ts (tratador de links openjarvis://).
