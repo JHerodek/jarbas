@@ -43,7 +43,7 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
   - `getBase` passa a usar só o mesmo servidor (ignora `apiUrl` salvo e `VITE_API_URL`); remover "Alterar URL"; limpar o `apiUrl` antigo do `localStorage` ao abrir; remover o PWA e o service worker do build (a tela não pode abrir sem servidor). Quando o servidor não responde, mostrar "O Alfred não está rodando" com "Tentar de novo".
   - Arquivos: `frontend/src/lib/api.ts`, `frontend/vite.config.ts`, componente do banner, textos em pt-BR.
   - Aceite: `npm --prefix frontend test` com casos (apiUrl salvo ignorado; banner e botão) e FU-T01 passando.
-- [ ] **FU-T03** Primeira execução guiada: chave do Gemini · P0 · depende de: FU-T02
+- [x] **FU-T03** Primeira execução guiada: chave do Gemini · P0 · depende de: FU-T02
   - Sem chave e com o Gemini como motor, o chat mostra um cartão "Falta a chave do Gemini" com o botão "Colocar a chave", que abre Configurações no campo da chave, e a explicação de onde gerar a chave gratuita. A tela de Configurações carrega mesmo sem rede.
   - Arquivos: `frontend/src/components/Chat/*`, `frontend/src/components/configuracoes/*`, `src/alfred/configuracoes.py` se faltar rota.
   - Aceite: vitest do cartão e FU-T01 (fluxo sem chave).
@@ -113,3 +113,6 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
 ## Critério de pronto da fase
 
 O usuário instala o `.exe`, abre o Alfred numa **janela própria**, vê o ícone na bandeja, reinicia o Windows e o Alfred volta sozinho. A tela conecta, a chave do Gemini é pedida e guardada, não há painel de economia, o avatar tem rosto e mexe a boca, e a voz fala e escuta em pt-BR.
+
+- [ ] **FU-T17** Integração com o ChatGPT · P1 · depende de: FU-T03
+  - Pedido do usuário: entrar com a conta do ChatGPT. Pendente: confirmar nas fontes oficiais da OpenAI se existe login de terceiros com a assinatura; se não existir, oferecer o motor "OpenAI" por chave de API (mesma lista de ferramentas e portão de confirmação, chave guardada como a do Gemini). Exige spec (`/nova-spec`) antes do código.

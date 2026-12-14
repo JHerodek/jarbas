@@ -14,6 +14,12 @@ export interface ConfiguracoesAlfred {
   integracoes: Record<string, boolean>;
 }
 
+/** O motor principal é o Gemini e não há chave (nem guardada, nem no ambiente). */
+export function precisaDeChaveGemini(dados: ConfiguracoesAlfred): boolean {
+  const chave = dados.chave_gemini;
+  return dados.motor_ativo === 'gemini' && !chave.guardada && !chave.vem_do_ambiente && !chave.mascarada;
+}
+
 export interface EstadoM365 {
   estado: 'nao_iniciado' | 'aguardando' | 'conectado' | 'erro';
   mensagem: string;

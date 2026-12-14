@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { configuracoesAlfred as t } from '../../i18n/pt-BR/configuracoes-alfred';
 import {
   entrarMicrosoft365,
@@ -36,6 +36,14 @@ export function ConfiguracoesAlfredPage() {
   const [chave, setChave] = useState('');
   const [pasta, setPasta] = useState('');
   const [m365, setM365] = useState<EstadoM365 | null>(null);
+  const campoChave = useRef<HTMLInputElement>(null);
+
+  // Vindo do cartão "Falta a chave do Gemini": leva o foco ao campo da chave.
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.location.hash !== '#chave' || !dados) return;
+    campoChave.current?.scrollIntoView?.({ block: 'center' });
+    campoChave.current?.focus();
+  }, [dados]);
 
   const carregar = async (sincronizarPasta = false) => {
     try {
@@ -122,6 +130,7 @@ export function ConfiguracoesAlfredPage() {
         <label className="flex flex-col gap-1 text-sm">
           {t.chave.campo}
           <input
+            ref={campoChave}
             type="password"
             autoComplete="off"
             value={chave}
