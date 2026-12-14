@@ -27,11 +27,14 @@ def _com() -> Iterator[Any]:
     import comtypes  # só existe no Windows
     import comtypes.client
 
-    comtypes.CoInitialize()
+    # Atribuído a Any: o stub do comtypes não é tipado e o mypy acusaria a chamada.
+    co_initialize: Any = comtypes.CoInitialize
+    co_uninitialize: Any = comtypes.CoUninitialize
+    co_initialize()
     try:
         yield comtypes.client
     finally:
-        comtypes.CoUninitialize()
+        co_uninitialize()
 
 
 def _vozes_pt_br(spvoice: Any) -> list[Any]:

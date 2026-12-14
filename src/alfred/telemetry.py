@@ -30,7 +30,9 @@ class Recursos:
 def temperatura_c() -> float | None:
     """Maior temperatura lida pelos sensores, ou `None` quando o sistema não expõe nenhuma."""
     try:
-        sensores = psutil.sensors_temperatures()
+        # Any: no Windows o psutil não tem sensors_temperatures (cai no AttributeError abaixo).
+        modulo_psutil: Any = psutil
+        sensores = modulo_psutil.sensors_temperatures()
     except (AttributeError, NotImplementedError, OSError):
         return None
     leituras = [t.current for lista in sensores.values() for t in lista if t.current]
