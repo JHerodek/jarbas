@@ -12,5 +12,16 @@ Observação: o commit acima não traz arquivo NOTICE próprio; os créditos
 seguem o campo "authors" do pyproject.toml e o arquivo LICENSE dele.
 
 O Alfred usa o OpenJarvis como dependência e não edita o código dele.
-Arquivos copiados do OpenJarvis (a partir da F1-T04, pasta frontend/)
-mantêm o cabeçalho de licença original e serão listados aqui.
+
+## Frontend copiado do OpenJarvis (pasta frontend/)
+
+- Origem: https://github.com/open-jarvis/OpenJarvis, pasta frontend/
+- Commit: 049fae8e3cdbf4951e3516c20063d66ea40f1d6b
+- Licença: Apache License 2.0 (texto em LICENSE). Os arquivos-fonte do
+  OpenJarvis não trazem cabeçalho de licença próprio.
+- Componente com licença própria: frontend/src/styles/shadcn.css, sob MIT
+  (Copyright (c) 2023 shadcn), cabeçalho mantido no arquivo.
+- Alterações nesta etapa (F1-T04): apenas frontend/vite.config.ts, com
+  build.outDir trocado de '../src/openjarvis/server/static' para 'dist',
+  para que a saída do build não escreva dentro deste repositório.
+  Marca e textos ainda são os do OpenJarvis; serão trocados na F1-T05.
