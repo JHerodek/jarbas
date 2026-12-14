@@ -1,0 +1,176 @@
+"""Testes de fumaça: o app sobe com motor falso e responde no chat, sem Gemini real."""
+
+import socket
+import threading
+import time
+from collections.abc import AsyncIterator, Sequence
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+import uvicorn
+from fastapi.testclient import TestClient
+from openjarvis.core.types import Message
+from openjarvis.engine._stubs import InferenceEngine
+
+import alfred.app as alfred_app
+from alfred.app import HOST, MENSAGEM_CHAVE_AUSENTE, construir_app, main
+from alfred.extensions import registrar_extensoes
+
+MODELO = "gemini-2.5-flash"
+RESPOSTA = "Olá, sou o Alfred."
+
+
+class MotorFalso(InferenceEngine):
+    """Motor de teste: devolve sempre a mesma resposta, sem rede."""
+
+    engine_id = "falso"
+
+    def generate(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        return {
+            "content": RESPOSTA,
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+            "model": model,
+            "finish_reason": "stop",
+        }
+
+    async def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        yield RESPOSTA
+
+    def list_models(self) -> list[str]:
+        return [MODELO]
+
+    def health(self) -> bool:
+        return True
+
+
+def _porta_livre() -> int:
+    with socket.socket() as sock:
+        sock.bind((HOST, 0))
+        return int(sock.getsockname()[1])
+
+
+def test_chat_responde_com_motor_falso() -> None:
+    app = construir_app(motor=MotorFalso(), modelo=MODELO)
+    cliente = TestClient(app)
+
+    resposta = cliente.post(
+        "/v1/chat/completions",
+        json={"model": MODELO, "messages": [{"role": "user", "content": "Oi"}]},
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["choices"][0]["message"]["content"] == RESPOSTA
+
+
+def test_servidor_sobe_em_loopback() -> None:
+    porta = _porta_livre()
+    servidor = uvicorn.Server(
+        uvicorn.Config(
+            construir_app(motor=MotorFalso(), modelo=MODELO),
+            host=HOST,
+            port=porta,
+            log_level="warning",
+        )
+    )
+    thread = threading.Thread(target=servidor.run, daemon=True)
+    thread.start()
+    try:
+        for _ in range(100):
+            if servidor.started:
+                break
+            time.sleep(0.05)
+        assert servidor.started
+
+        resposta = httpx.post(
+            f"http://{HOST}:{porta}/v1/chat/completions",
+            json={"model": MODELO, "messages": [{"role": "user", "content": "Oi"}]},
+        )
+        assert resposta.status_code == 200
+    finally:
+        servidor.should_exit = True
+        thread.join(timeout=10)
+
+
+def test_interface_estatica_e_servida(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("<html><body>Alfred</body></html>", encoding="utf-8")
+    app = construir_app(motor=MotorFalso(), modelo=MODELO, pasta_interface=tmp_path)
+
+    resposta = TestClient(app).get("/")
+
+    assert resposta.status_code == 200
+    assert "Alfred" in resposta.text
+
+
+def test_sem_pasta_de_interface_nao_monta_nada() -> None:
+    app = construir_app(motor=MotorFalso(), modelo=MODELO, pasta_interface=None)
+    assert TestClient(app).get("/").status_code == 404
+
+
+def test_registrar_extensoes_e_idempotente() -> None:
+    assert registrar_extensoes() == ()
+    assert registrar_extensoes() == ()
+
+
+def test_main_sem_chave_para_com_mensagem_em_portugues(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
+
+    with pytest.raises(SystemExit) as erro:
+        main()
+
+    assert erro.value.code == 1
+    assert capsys.readouterr().out.strip() == MENSAGEM_CHAVE_AUSENTE
+
+
+def test_main_usa_chave_guardada_e_sobe_servidor(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from alfred.storage.db import abrir, caminho_banco, gravar_setting
+    from alfred.storage.migrate import migrar
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
+    conexao = abrir(caminho_banco(tmp_path))
+    migrar(conexao)
+    gravar_setting(conexao, "GEMINI_API_KEY", "chave-de-teste")
+    conexao.close()
+
+    iniciados: dict[str, Any] = {}
+    monkeypatch.setattr(alfred_app.threading, "Timer", _TimerFalso)
+    monkeypatch.setattr(alfred_app.uvicorn.Server, "run", lambda self: iniciados.update(ok=True))
+
+    main()
+
+    assert iniciados == {"ok": True}
+    assert alfred_app.os.environ["GEMINI_API_KEY"] == "chave-de-teste"
+
+
+class _TimerFalso:
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
+        pass
+
+    def start(self) -> None:
+        pass
