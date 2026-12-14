@@ -1,0 +1,209 @@
+import { useEffect, useState } from 'react';
+import { configuracoesAlfred as t } from '../../i18n/pt-BR/configuracoes-alfred';
+import {
+  entrarMicrosoft365,
+  lerConfiguracoesAlfred,
+  lerEstadoM365,
+  mensagemDeErro,
+  salvarChaveGemini,
+  salvarIntegracao,
+  salvarMotor,
+  salvarPastaOneDrive,
+  type ConfiguracoesAlfred,
+  type EstadoM365,
+} from '../../lib/configuracoes-alfred';
+
+const INTEGRACOES_EXIBIDAS = ['outlook_web', 'teams_web', 'whatsapp_baileys', 'onedrive_folder'];
+
+/** Texto de status do login no Microsoft 365, sem jargão. */
+export function textoEstadoM365(estado: EstadoM365 | null): string {
+  if (!estado || estado.estado === 'nao_iniciado') return '';
+  if (estado.estado === 'aguardando') return t.microsoft365.aguardando;
+  if (estado.estado === 'conectado') return t.microsoft365.conectado;
+  return estado.mensagem || t.microsoft365.erro;
+}
+
+/** Tela de configurações: motor, chave mascarada, pasta, integrações e login no Microsoft 365. */
+export function ConfiguracoesAlfredPage() {
+  const [dados, setDados] = useState<ConfiguracoesAlfred | null>(null);
+  const [erroCarregar, setErroCarregar] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [chave, setChave] = useState('');
+  const [pasta, setPasta] = useState('');
+  const [m365, setM365] = useState<EstadoM365 | null>(null);
+
+  const carregar = async () => {
+    try {
+      const atual = await lerConfiguracoesAlfred();
+      setDados(atual);
+      setPasta(atual.pasta_onedrive ?? '');
+      setErroCarregar(false);
+    } catch {
+      setErroCarregar(true);
+    }
+  };
+
+  useEffect(() => {
+    void carregar();
+    void lerEstadoM365().then(setM365).catch(() => setM365(null));
+  }, []);
+
+  // Enquanto a janela do Microsoft 365 está aberta, confere o estado a cada 2 s.
+  useEffect(() => {
+    if (m365?.estado !== 'aguardando') return undefined;
+    const intervalo = setInterval(() => {
+      void lerEstadoM365().then(setM365).catch(() => undefined);
+    }, 2000);
+    return () => clearInterval(intervalo);
+  }, [m365?.estado]);
+
+  const aoSalvar = async (
+    operacao: Promise<Response>,
+    generica: string,
+    sucesso: string,
+  ) => {
+    setAviso(null);
+    try {
+      const res = await operacao;
+      if (!res.ok) {
+        setAviso(await mensagemDeErro(res, generica));
+        return false;
+      }
+      setAviso(sucesso);
+      await carregar();
+      return true;
+    } catch {
+      setAviso(t.falhaSalvar);
+      return false;
+    }
+  };
+
+  if (erroCarregar) return <p role="alert">{t.erroCarregar}</p>;
+  if (!dados) return <p>{t.carregando}</p>;
+
+  const ambiente = dados.chave_gemini.vem_do_ambiente;
+
+  return (
+    <main className="mx-auto flex max-w-2xl flex-col gap-8 p-6">
+      <h1 className="text-xl font-semibold">{t.titulo}</h1>
+      {aviso && <p role="status" className="text-sm">{aviso}</p>}
+
+      <section aria-labelledby="sec-motor" className="flex flex-col gap-2">
+        <h2 id="sec-motor" className="font-medium">{t.secoes.motor}</h2>
+        <label className="flex flex-col gap-1 text-sm">
+          {t.secoes.motor}
+          <select
+            value={dados.motor_ativo}
+            onChange={(e) => void aoSalvar(salvarMotor(e.target.value), t.falhaSalvar, t.motor.reinicio)}
+            className="rounded-md border border-[var(--color-border)] bg-transparent p-2"
+          >
+            <option value="gemini">{t.motor.gemini}</option>
+            <option value="foundry">{t.motor.foundry}</option>
+          </select>
+        </label>
+        <p className="text-xs text-[var(--color-text-tertiary)]">{t.motor.aviso}</p>
+      </section>
+
+      <section aria-labelledby="sec-chave" className="flex flex-col gap-2">
+        <h2 id="sec-chave" className="font-medium">{t.secoes.chave}</h2>
+        <p className="text-sm">
+          {dados.chave_gemini.mascarada
+            ? `${t.chave.guardada} ${dados.chave_gemini.mascarada}`
+            : t.chave.semChave}
+        </p>
+        {ambiente && <p className="text-xs text-[var(--color-text-tertiary)]">{t.chave.doAmbiente}</p>}
+        <label className="flex flex-col gap-1 text-sm">
+          {t.chave.campo}
+          <input
+            type="password"
+            autoComplete="off"
+            value={chave}
+            onChange={(e) => setChave(e.target.value)}
+            className="rounded-md border border-[var(--color-border)] bg-transparent p-2"
+          />
+        </label>
+        <p className="text-xs text-[var(--color-text-tertiary)]">{t.chave.ajuda}</p>
+        <button
+          type="button"
+          disabled={!chave.trim()}
+          onClick={async () => {
+            const ok = await aoSalvar(salvarChaveGemini(chave), t.falhaSalvar, t.chave.reiniciar);
+            if (ok) setChave('');
+          }}
+          className="self-start rounded-md border border-[var(--color-border)] px-3 py-1 text-sm"
+        >
+          {t.chave.salvar}
+        </button>
+      </section>
+
+      <section aria-labelledby="sec-onedrive" className="flex flex-col gap-2">
+        <h2 id="sec-onedrive" className="font-medium">{t.secoes.onedrive}</h2>
+        {!dados.pasta_onedrive && <p className="text-sm">{t.onedrive.semPasta}</p>}
+        <label className="flex flex-col gap-1 text-sm">
+          {t.onedrive.campo}
+          <input
+            value={pasta}
+            onChange={(e) => setPasta(e.target.value)}
+            className="rounded-md border border-[var(--color-border)] bg-transparent p-2"
+          />
+        </label>
+        <p className="text-xs text-[var(--color-text-tertiary)]">{t.onedrive.ajuda}</p>
+        <button
+          type="button"
+          onClick={() => void aoSalvar(salvarPastaOneDrive(pasta), t.falhaSalvar, t.salvo)}
+          className="self-start rounded-md border border-[var(--color-border)] px-3 py-1 text-sm"
+        >
+          {t.onedrive.salvar}
+        </button>
+      </section>
+
+      <section aria-labelledby="sec-integracoes" className="flex flex-col gap-2">
+        <h2 id="sec-integracoes" className="font-medium">{t.secoes.integracoes}</h2>
+        {INTEGRACOES_EXIBIDAS.map((nome) => {
+          const ligada = dados.integracoes[nome] === true;
+          return (
+            <label key={nome} className="flex items-center justify-between gap-4 text-sm">
+              <span>{t.integracoes[nome as keyof typeof t.integracoes]}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-checked={ligada}
+                checked={ligada}
+                onChange={(e) =>
+                  void aoSalvar(salvarIntegracao(nome, e.target.checked), t.falhaSalvar, t.salvo)
+                }
+              />
+              <span className="sr-only">{ligada ? t.integracoes.ligada : t.integracoes.desligada}</span>
+            </label>
+          );
+        })}
+      </section>
+
+      <section aria-labelledby="sec-m365" className="flex flex-col gap-2">
+        <h2 id="sec-m365" className="font-medium">{t.secoes.microsoft365}</h2>
+        <p className="text-sm">{textoEstadoM365(m365)}</p>
+        <button
+          type="button"
+          disabled={m365?.estado === 'aguardando'}
+          onClick={async () => {
+            try {
+              const res = await entrarMicrosoft365();
+              if (res.ok) setM365(await res.json());
+              else setAviso(await mensagemDeErro(res, t.microsoft365.erro));
+            } catch {
+              setAviso(t.microsoft365.erro);
+            }
+          }}
+          className="self-start rounded-md border border-[var(--color-border)] px-3 py-1 text-sm"
+        >
+          {t.microsoft365.entrar}
+        </button>
+      </section>
+
+      <section aria-labelledby="sec-whatsapp" className="flex flex-col gap-2">
+        <h2 id="sec-whatsapp" className="font-medium">{t.secoes.whatsapp}</h2>
+        <p className="text-sm">{t.whatsapp.texto}</p>
+      </section>
+    </main>
+  );
+}

@@ -8,6 +8,7 @@ serve a interface e abre o navegador.
 from __future__ import annotations
 
 import os
+import sqlite3
 import threading
 import webbrowser
 from collections.abc import Callable
@@ -20,8 +21,10 @@ from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.server.app import create_app
 
+from alfred.browser.profile import PerfilNavegador
 from alfred.channels import CanalWhatsApp, estado_do_pareamento
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
+from alfred.configuracoes import LoginM365, registrar_rotas
 from alfred.engines import ErroPreset, criar_motor_nuvem, preparar_ambiente, resolver
 from alfred.engines.foundry import MODELO_PADRAO as MODELO_LOCAL
 from alfred.engines.foundry import ErroFoundry, FoundryEngine
@@ -43,6 +46,8 @@ def construir_app(
     pasta_interface: Path | None = None,
     estado_motor: Callable[[], dict[str, Any]] | None = None,
     canal_whatsapp: CanalWhatsApp | None = None,
+    abrir_banco: Callable[[], sqlite3.Connection] | None = None,
+    login_m365: LoginM365 | None = None,
 ) -> FastAPI:
     """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
@@ -58,6 +63,9 @@ def construir_app(
     def estado_do_pareamento_whatsapp() -> dict[str, Any]:
         return estado_do_pareamento(canal_whatsapp)
 
+    if abrir_banco is not None and login_m365 is not None:
+        registrar_rotas(app, abrir_banco=abrir_banco, login_m365=login_m365, ambiente=os.environ)
+
     if pasta_interface is not None and (pasta_interface / "index.html").is_file():
         app.mount("/", StaticFiles(directory=pasta_interface, html=True), name="interface")
     return app
@@ -71,6 +79,13 @@ def _ler_chave_guardada(pasta: Path) -> dict[str, str]:
         return ler_settings(conexao)
     finally:
         conexao.close()
+
+
+def _abrir_banco_migrado(pasta: Path) -> sqlite3.Connection:
+    """Conexão nova com o banco do Alfred, com as migrações aplicadas."""
+    conexao = abrir(caminho_banco(pasta))
+    migrar(conexao)
+    return conexao
 
 
 def _motor_local_ou_none() -> FoundryEngine | None:
@@ -105,6 +120,8 @@ def main() -> None:
         nome_motor=resolvido.nome,
         pasta_interface=PASTA_INTERFACE,
         estado_motor=roteador.estado,
+        abrir_banco=lambda: _abrir_banco_migrado(pasta),
+        login_m365=LoginM365(PerfilNavegador(pasta / "browser-profile")),
     )
 
     threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()

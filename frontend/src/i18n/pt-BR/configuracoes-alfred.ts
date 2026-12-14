@@ -1,0 +1,57 @@
+/** Textos da tela de configurações do Alfred (F6-T04). Todos em pt-BR. */
+export const configuracoesAlfred = {
+  titulo: 'Configurações do Alfred',
+  carregando: 'Carregando configurações…',
+  erroCarregar: 'Não consegui carregar as configurações. Tente de novo.',
+  secoes: {
+    motor: 'Motor',
+    chave: 'Chave do Gemini',
+    onedrive: 'Pasta do OneDrive',
+    integracoes: 'Integrações',
+    microsoft365: 'Microsoft 365',
+    whatsapp: 'WhatsApp',
+  },
+  motor: {
+    gemini: 'Gemini (nuvem, plano gratuito)',
+    foundry: 'Foundry Local (offline)',
+    reinicio: 'Motor salvo. Vale na próxima vez que o Alfred abrir.',
+    aviso:
+      'O Gemini gratuito pode usar o que você envia para melhorar produtos. O Alfred mostra qual motor respondeu.',
+  },
+  chave: {
+    campo: 'Chave do Gemini',
+    ajuda: 'Guardada só neste computador. Nunca é mostrada inteira.',
+    salvar: 'Salvar chave',
+    guardada: 'Chave guardada:',
+    semChave: 'Nenhuma chave guardada.',
+    doAmbiente:
+      'A variável GEMINI_API_KEY deste computador tem prioridade sobre a chave guardada aqui.',
+    reiniciar: 'Reinicie o Alfred para usar a nova chave.',
+  },
+  onedrive: {
+    campo: 'Caminho da pasta do OneDrive',
+    ajuda: 'Use o caminho completo, por exemplo C:\\Users\\voce\\OneDrive\\Documentos.',
+    salvar: 'Salvar pasta',
+    semPasta: 'Nenhuma pasta escolhida.',
+  },
+  integracoes: {
+    outlook_web: 'Outlook Web (e-mails e agenda)',
+    teams_web: 'Teams Web (conversas)',
+    whatsapp_baileys: 'WhatsApp',
+    onedrive_folder: 'Pasta do OneDrive (documentos)',
+    ligada: 'Ligada',
+    desligada: 'Desligada',
+  },
+  microsoft365: {
+    entrar: 'Entrar no Microsoft 365',
+    aguardando:
+      'Digite sua senha só na janela da Microsoft. O Alfred não guarda a senha; só a sessão de login fica salva neste computador.',
+    conectado: 'Conta do Microsoft 365 conectada.',
+    erro: 'Não consegui conectar ao Microsoft 365. Tente entrar de novo.',
+  },
+  whatsapp: {
+    texto: 'O pareamento do WhatsApp fica na aba WhatsApp.',
+  },
+  salvo: 'Salvo.',
+  falhaSalvar: 'Não consegui salvar. Tente de novo.',
+} as const;

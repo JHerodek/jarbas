@@ -11,6 +11,7 @@ import { LogsPage } from './pages/LogsPage';
 import { MemoriaPage } from './pages/MemoriaPage';
 import { WhatsAppPage } from './pages/WhatsAppPage';
 import { FerramentasPage } from './pages/FerramentasPage';
+import { ConfiguracoesAlfredPage } from './components/configuracoes/ConfiguracoesAlfred';
 import { CommandPalette } from './components/CommandPalette';
 import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
@@ -121,6 +122,7 @@ export default function App() {
           <Route path="memoria" element={<MemoriaPage />} />
           <Route path="ferramentas" element={<FerramentasPage />} />
           <Route path="whatsapp" element={<WhatsAppPage />} />
+          <Route path="configuracoes-alfred" element={<ConfiguracoesAlfredPage />} />
         </Route>
       </Routes>
       <Toaster position="bottom-right" />
