@@ -9,7 +9,7 @@ streaming. No máximo `MAX_RODADAS` rodadas de ferramentas por pedido.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -20,6 +20,8 @@ from pydantic import BaseModel, Field
 
 from alfred.browser.errors import ErroNavegador
 from alfred.connectors.onedrive_folder import ErroArquivo
+from alfred.engines.offline_queue import Avisos, FilaOffline
+from alfred.engines.router import sonda_padrao
 from alfred.text import preparar_para_motor
 from alfred.tools.catalogo import esquemas_para_motor
 from alfred.tools.comum import ErroIntegracaoDesligada
@@ -34,7 +36,13 @@ from alfred.tools.confirm import (
 from alfred.tools.documents import ErroDocumento
 from alfred.tools.email_reply import ErroEnvioDesligado, ErroResposta
 from alfred.tools.open_claude import NOME_FERRAMENTA as NOME_ABRIR_CLAUDE
-from alfred.tools.resumos import ErroLeitura
+from alfred.tools.resumos import (
+    NOME_AGENDA,
+    NOME_EMAILS,
+    NOME_REUNIAO,
+    NOME_TEAMS,
+    ErroLeitura,
+)
 from alfred.tools.whatsapp import ErroWhatsapp
 
 MAX_RODADAS = 5
@@ -60,6 +68,9 @@ MENSAGEM_ERRO_INESPERADO = "erro inesperado, tente de novo"
 MENSAGEM_FEITO = "Feito."
 MENSAGEM_RECUSADA = "Recusado. Nada foi feito."
 MENSAGEM_ORIGEM = "Pedido de outra origem recusado."
+MENSAGEM_FILA = "Sem conexão agora. Guardei o pedido e ele roda quando a rede voltar."
+# Leituras que dependem do navegador (Outlook e Teams na web): sem rede, viram pedido na fila.
+NOMES_DE_REDE = frozenset({NOME_EMAILS, NOME_AGENDA, NOME_TEAMS, NOME_REUNIAO})
 
 # Erros cuja mensagem já é pronta para o usuário (pt-BR, sem detalhe interno).
 ERROS_DE_USUARIO = (
@@ -97,6 +108,8 @@ def _executar_chamada(
     chamada: Mapping[str, Any],
     portao: PortaoConfirmacao,
     criadas: list[AcaoPendente],
+    fila: FilaOffline | None,
+    rede: Callable[[], bool],
 ) -> str:
     """Resultado de uma chamada, em texto para o motor. Nunca levanta exceção."""
     nome = str(chamada.get("name") or "")
@@ -113,6 +126,10 @@ def _executar_chamada(
             return MENSAGEM_FERRAMENTA_INEXISTENTE.format(nome=nome)
         return str(erro)
     except Exception as erro:
+        if fila is not None and nome in NOMES_DE_REDE and isinstance(erro, ErroNavegador):
+            if not rede():
+                fila.enfileirar(nome, argumentos)
+                return MENSAGEM_FILA
         if isinstance(erro, ERROS_DE_USUARIO):
             return str(erro)
         return MENSAGEM_ERRO_FERRAMENTA
@@ -128,6 +145,8 @@ def conversar(
     motor: InferenceEngine,
     modelo: str,
     portao: PortaoConfirmacao,
+    fila: FilaOffline | None = None,
+    rede: Callable[[], bool] = sonda_padrao,
 ) -> RespostaChat:
     """Laço de ferramentas: pede ao motor, roda as chamadas e repete até a resposta final."""
     mensagens: list[Message] = [Message(role=Role.SYSTEM, content=PROMPT_SISTEMA)]
@@ -163,7 +182,7 @@ def conversar(
         )
         for indice, chamada in enumerate(chamadas):
             resultado = (
-                _executar_chamada(chamada, portao, criadas)
+                _executar_chamada(chamada, portao, criadas, fila, rede)
                 if indice < MAX_CHAMADAS_POR_RODADA
                 else MENSAGEM_LIMITE_CHAMADAS
             )
@@ -210,14 +229,16 @@ def registrar_rotas_chat(
     modelo: str,
     portao: PortaoConfirmacao,
     origens: frozenset[str],
+    fila: FilaOffline | None = None,
+    avisos: Avisos | None = None,
 ) -> None:
-    """Monta `/alfred/chat` e as rotas de ações pendentes."""
+    """Monta `/alfred/chat`, as rotas de ações pendentes e os avisos da fila offline."""
 
     @app.post("/alfred/chat")
     def chat(entrada: EntradaChat, request: Request) -> dict[str, Any]:
         conferir_origem(request, origens)
         historico = [TurnoChat(t.papel, t.texto) for t in entrada.mensagens]
-        resposta = conversar(historico, motor=motor, modelo=modelo, portao=portao)
+        resposta = conversar(historico, motor=motor, modelo=modelo, portao=portao, fila=fila)
         return {
             "texto": resposta.texto,
             "motor": resposta.motor,
@@ -233,6 +254,12 @@ def registrar_rotas_chat(
         except ErroPortao as erro:
             raise HTTPException(status_code=409, detail=str(erro)) from erro
         return {"mensagem": resultado.saida or MENSAGEM_FEITO}
+
+    @app.get("/alfred/avisos")
+    def listar_avisos(request: Request) -> dict[str, Any]:
+        """Avisos da fila offline. Cada aviso é entregue uma vez."""
+        conferir_origem(request, origens)
+        return {"avisos": avisos.drenar() if avisos is not None else []}
 
     @app.get("/alfred/acoes")
     def acoes(request: Request) -> dict[str, Any]:

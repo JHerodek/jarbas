@@ -7,6 +7,7 @@ serve a interface e abre o navegador.
 
 from __future__ import annotations
 
+import logging
 import os
 import sqlite3
 import threading
@@ -29,7 +30,7 @@ from alfred.automations.app_scheduler import (
 )
 from alfred.automations.rotas import registrar_rotas_automacoes
 from alfred.channels import CanalWhatsApp, estado_do_pareamento
-from alfred.chat import conferir_origem, registrar_rotas_chat
+from alfred.chat import NOMES_DE_REDE, conferir_origem, registrar_rotas_chat
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
 from alfred.configuracoes import LoginM365, registrar_rotas
 from alfred.engines import (
@@ -38,8 +39,11 @@ from alfred.engines import (
     preparar_ambiente,
     resolver,
 )
+from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
+from alfred.engines.router import sonda_padrao
 from alfred.extensions import registrar_extensoes
 from alfred.servicos import Servicos
+from alfred.tools.confirm import ChamadaFerramenta, PortaoConfirmacao
 from alfred.voice.rotas import registrar_rotas_voz
 from alfred.voice.sapi_windows import SapiWindows
 from alfred.voice.stt import criar_backend_local
@@ -49,6 +53,62 @@ PORTA = 8765
 # Origens aceitas nas rotas que confirmam ações: só a própria interface local.
 ORIGENS_PERMITIDAS = frozenset({f"http://{HOST}:{PORTA}", f"http://localhost:{PORTA}"})
 PASTA_INTERFACE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+# A fila tenta de novo a cada minuto (spec ligar-tudo, F7-T06).
+INTERVALO_FILA_SEGUNDOS = 60
+MENSAGEM_PEDIDO_PRONTO = "Pedido feito offline, agora com a conexão:\n{saida}"
+log = logging.getLogger(__name__)
+
+
+def criar_executor_da_fila(portao: PortaoConfirmacao) -> Executor:
+    """Roda um pedido guardado pela leitura de rede, sempre pelo portão."""
+
+    def executar(tipo: str, carga: dict[str, Any]) -> str | None:
+        if tipo not in NOMES_DE_REDE:
+            raise ValueError(f"Pedido fora da lista da fila: {tipo}")
+        resultado = portao.solicitar(ChamadaFerramenta(tipo, carga))
+        if not resultado.executada:
+            raise ValueError(f"{tipo} não roda direto: a fila só faz leitura.")
+        return MENSAGEM_PEDIDO_PRONTO.format(saida=resultado.saida or "")
+
+    return executar
+
+
+def ciclo_da_fila(
+    fila: FilaOffline,
+    executor: Executor,
+    avisos: Avisos,
+    *,
+    rede: Callable[[], bool] = sonda_padrao,
+) -> ResumoProcessamento | None:
+    """Uma rodada: se há pedidos e a rede voltou, roda e publica os resultados como avisos."""
+    if not fila.pendentes():
+        return None
+    resumo = fila.processar(executor, rede_disponivel=rede())
+    avisos.adicionar(resumo.resultados)
+    return resumo
+
+
+def iniciar_fila(
+    fila: FilaOffline,
+    executor: Executor,
+    avisos: Avisos,
+    *,
+    rede: Callable[[], bool] = sonda_padrao,
+    intervalo_segundos: float = INTERVALO_FILA_SEGUNDOS,
+) -> threading.Thread:
+    """Thread de fundo que roda a fila offline a cada `intervalo_segundos`."""
+    parar = threading.Event()
+
+    def laco() -> None:
+        while not parar.wait(intervalo_segundos):
+            try:
+                ciclo_da_fila(fila, executor, avisos, rede=rede)
+            except Exception:
+                log.exception("Falha ao rodar a fila offline; tenta de novo no próximo ciclo.")
+
+    thread = threading.Thread(target=laco, name="fila-offline", daemon=True)
+    thread.start()
+    return thread
 
 
 def construir_app(
@@ -63,6 +123,7 @@ def construir_app(
     login_m365: LoginM365 | None = None,
     ambiente: Mapping[str, str] | None = None,
     servicos: Servicos | None = None,
+    avisos: Avisos | None = None,
 ) -> FastAPI:
     """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
@@ -112,6 +173,8 @@ def construir_app(
             modelo=modelo,
             portao=servicos.portao(),
             origens=ORIGENS_PERMITIDAS,
+            fila=servicos.fila(),
+            avisos=avisos,
         )
         registrar_rotas_voz(
             app,
@@ -161,6 +224,8 @@ def main() -> None:
         modelo = resolvido.modelo
 
     roteador = servicos.roteador(preferir_local=motor_principal == "foundry")
+    avisos = Avisos()
+    iniciar_fila(servicos.fila(), criar_executor_da_fila(servicos.portao()), avisos)
     app = construir_app(
         motor=roteador,
         modelo=modelo,
@@ -171,6 +236,7 @@ def main() -> None:
         login_m365=LoginM365(servicos.perfil_navegador()),
         ambiente=ambiente_do_usuario,
         servicos=servicos,
+        avisos=avisos,
     )
 
     threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
