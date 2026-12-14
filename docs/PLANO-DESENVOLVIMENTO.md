@@ -193,7 +193,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/automations/email_summary.py`, `src/alfred/automations/agenda.py`, `src/alfred/text/cleanup.py`, `tests/automations/test_email_summary.py`, `tests/automations/test_agenda.py`.
   - Aceite: `uv run pytest tests/automations` passa, conferindo com motor falso o prompt montado (sem assinaturas nem endereços completos). Revisar com o `privacy-auditor`.
 
-- [ ] **F3-T05** Rascunho e envio de resposta com confirmação · P2 · depende de: F3-T02, F2-T06
+- [x] **F3-T05** Rascunho e envio de resposta com confirmação · P2 · depende de: F3-T02, F2-T06
   - Ferramenta `external` "responder e-mail": o motor redige, o usuário vê o texto e o destinatário e confirma; só então o Playwright envia pelo Outlook Web. Sem confirmação, nada é enviado.
   - Arquivos: `src/alfred/connectors/outlook_web.py`, `src/alfred/tools/email_reply.py`, `tests/tools/test_email_reply.py`.
   - Aceite: `uv run pytest tests/tools/test_email_reply.py` passa, cobrindo "sem confirmação não envia". Revisar com o `security-auditor`.
@@ -347,6 +347,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F3-T02 | Quais pastas do Outlook ler além da Caixa de Entrada? | Todas as pastas do painel lateral, somente leitura (escolha do usuário) |
 | 14/12/2026 | F3-T03 | Como ler os próximos 7 dias da agenda? | Semana atual + próxima semana (clique em "Próxima semana"), filtrando hoje + 7 dias (Recomendado) |
 | 14/12/2026 | F3-T04 | Qual período o resumo de e-mails deve cobrir quando o usuário pede só "resuma meus e-mails"? | Todos os não lidos da Caixa de Entrada (escolha do usuário; a recomendação era últimas 24 h) |
+| 14/12/2026 | F3-T05 | O envio real de resposta deve ficar ligado sem a tela de confirmação? | Envio desligado por padrão até a confirmação na tela existir; rascunho e portão de confirmação implementados (Recomendado) |
 
 ## 8. Estratégia de testes
 
