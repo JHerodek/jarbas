@@ -1,0 +1,188 @@
+"""Roteador online/offline: tenta a nuvem e, se ela falhar, refaz o pedido no Foundry Local.
+
+Falhas recuperáveis: rede fora, tempo esgotado e cota estourada (HTTP 429).
+Quando o Foundry troca o pedido, troca também o nome do modelo. A conectividade
+da nuvem é verificada com cache curto, para não esperar o tempo limite a cada pedido.
+"""
+
+from __future__ import annotations
+
+import socket
+import time
+from collections.abc import AsyncIterator, Callable, Sequence
+from typing import Any
+
+from openjarvis.core.types import Message
+from openjarvis.engine._base import EngineConnectionError
+from openjarvis.engine._stubs import InferenceEngine
+
+NOME_NUVEM = "nuvem"
+NOME_LOCAL = "foundry"
+VALIDADE_CACHE_SEGUNDOS = 30.0
+HOST_SONDA = "generativelanguage.googleapis.com"
+PORTA_SONDA = 443
+TIMEOUT_SONDA_SEGUNDOS = 2.0
+
+MENSAGEM_SEM_MOTOR = (
+    "Não há motor disponível agora: a nuvem está fora do ar e o Foundry Local não respondeu. "
+    "Verifique a conexão ou inicie o Foundry Local e tente de novo."
+)
+
+
+class ErroSemMotor(Exception):
+    """Nem a nuvem nem o Foundry Local responderam. Mensagem para o usuário."""
+
+
+def sonda_padrao() -> bool:
+    """Testa se a nuvem é alcançável, com conexão TCP curta. Não envia dados."""
+    try:
+        with socket.create_connection((HOST_SONDA, PORTA_SONDA), timeout=TIMEOUT_SONDA_SEGUNDOS):
+            return True
+    except OSError:
+        return False
+
+
+def _codigo_http(exc: BaseException) -> int | None:
+    for atributo in ("status_code", "code"):
+        valor = getattr(exc, atributo, None)
+        if isinstance(valor, int):
+            return valor
+    resposta = getattr(exc, "response", None)
+    valor = getattr(resposta, "status_code", None)
+    return valor if isinstance(valor, int) else None
+
+
+def e_falha_recuperavel(exc: BaseException) -> bool:
+    """Rede fora, tempo esgotado ou cota (429): o pedido vai para o Foundry Local."""
+    if isinstance(exc, (EngineConnectionError, TimeoutError, ConnectionError, OSError)):
+        return True
+    return _codigo_http(exc) == 429
+
+
+# O OpenJarvis não tem tipos para InferenceEngine; o mypy a vê como Any.
+class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
+    """Motor que escolhe nuvem ou Foundry Local conforme a conectividade e as falhas."""
+
+    engine_id = "roteador"
+
+    def __init__(
+        self,
+        nuvem: InferenceEngine,
+        local: InferenceEngine,
+        *,
+        modelo_local: str,
+        sonda: Callable[[], bool] = sonda_padrao,
+        relogio: Callable[[], float] = time.monotonic,
+        validade_cache: float = VALIDADE_CACHE_SEGUNDOS,
+    ) -> None:
+        self._nuvem = nuvem
+        self._local = local
+        self._modelo_local = modelo_local
+        self._sonda = sonda
+        self._relogio = relogio
+        self._validade = validade_cache
+        self._nuvem_online: bool | None = None
+        self._verificado_em = 0.0
+        self.ultimo_motor: str | None = None
+
+    def _nuvem_disponivel(self) -> bool:
+        agora = self._relogio()
+        if self._nuvem_online is None or agora - self._verificado_em >= self._validade:
+            self._nuvem_online = self._sonda()
+            self._verificado_em = agora
+        return self._nuvem_online
+
+    def _marcar_nuvem_fora(self) -> None:
+        self._nuvem_online = False
+        self._verificado_em = self._relogio()
+
+    def generate(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        if self._nuvem_disponivel():
+            try:
+                resposta = self._nuvem.generate(
+                    messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
+                )
+                self.ultimo_motor = NOME_NUVEM
+                return {**resposta, "motor": NOME_NUVEM}
+            except Exception as exc:
+                if not e_falha_recuperavel(exc):
+                    raise
+                self._marcar_nuvem_fora()
+        return self._gerar_local(messages, temperature=temperature, max_tokens=max_tokens, **kwargs)
+
+    def _gerar_local(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float,
+        max_tokens: int,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        try:
+            resposta = self._local.generate(
+                messages,
+                model=self._modelo_local,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                **kwargs,
+            )
+        except Exception as exc:
+            if not e_falha_recuperavel(exc):
+                raise
+            raise ErroSemMotor(MENSAGEM_SEM_MOTOR) from exc
+        self.ultimo_motor = NOME_LOCAL
+        return {**resposta, "motor": NOME_LOCAL}
+
+    async def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        if self._nuvem_disponivel():
+            try:
+                primeiro = True
+                async for pedaco in self._nuvem.stream(
+                    messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
+                ):
+                    primeiro = False
+                    yield pedaco
+                self.ultimo_motor = NOME_NUVEM
+                return
+            except Exception as exc:
+                if not e_falha_recuperavel(exc) or not primeiro:
+                    raise
+                self._marcar_nuvem_fora()
+        try:
+            async for pedaco in self._local.stream(
+                messages,
+                model=self._modelo_local,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                **kwargs,
+            ):
+                yield pedaco
+        except Exception as exc:
+            if not e_falha_recuperavel(exc):
+                raise
+            raise ErroSemMotor(MENSAGEM_SEM_MOTOR) from exc
+        self.ultimo_motor = NOME_LOCAL
+
+    def list_models(self) -> list[str]:
+        motor = self._nuvem if self._nuvem_disponivel() else self._local
+        modelos: list[str] = motor.list_models()
+        return modelos
+
+    def health(self) -> bool:
+        return self._nuvem_disponivel() or self._local.health()

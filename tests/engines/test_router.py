@@ -1,0 +1,210 @@
+"""Roteador online/offline: nuvem, queda de rede, 429, ambos fora e volta da rede.
+
+Motores, sonda e relógio são falsos: nenhum teste usa rede.
+"""
+
+from collections.abc import AsyncIterator, Sequence
+from typing import Any
+
+import pytest
+from openjarvis.core.types import Message, Role
+from openjarvis.engine._base import EngineConnectionError
+from openjarvis.engine._stubs import InferenceEngine
+
+from alfred.engines.router import (
+    MENSAGEM_SEM_MOTOR,
+    NOME_LOCAL,
+    NOME_NUVEM,
+    ErroSemMotor,
+    RoteadorMotores,
+)
+
+MODELO_NUVEM = "gemini-2.5-flash"
+MODELO_LOCAL = "qwen3-4b"
+MENSAGENS = [Message(role=Role.USER, content="Oi")]
+
+
+class RespostaHttp429(Exception):
+    status_code = 429
+
+
+class MotorFalso(InferenceEngine):
+    engine_id = "falso"
+
+    def __init__(self, nome: str, erro: Exception | None = None, texto: str = "ok") -> None:
+        self.nome = nome
+        self.erro = erro
+        self.texto = texto
+        self.modelos_usados: list[str] = []
+
+    def generate(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        self.modelos_usados.append(model)
+        if self.erro is not None:
+            raise self.erro
+        return {"content": f"{self.texto} ({self.nome})", "usage": {}}
+
+    async def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        self.modelos_usados.append(model)
+        if self.erro is not None:
+            raise self.erro
+        yield self.texto
+
+    def list_models(self) -> list[str]:
+        return [f"modelo-{self.nome}"]
+
+    def health(self) -> bool:
+        return self.erro is None
+
+
+class Relogio:
+    def __init__(self) -> None:
+        self.agora = 0.0
+
+    def __call__(self) -> float:
+        return self.agora
+
+
+class Sonda:
+    """Devolve o próximo valor de uma lista e conta as chamadas."""
+
+    def __init__(self, *valores: bool) -> None:
+        self.valores = list(valores)
+        self.chamadas = 0
+
+    def __call__(self) -> bool:
+        self.chamadas += 1
+        return self.valores.pop(0) if len(self.valores) > 1 else self.valores[0]
+
+
+def _roteador(
+    nuvem: MotorFalso,
+    local: MotorFalso,
+    sonda: Sonda,
+    relogio: Relogio,
+) -> RoteadorMotores:
+    return RoteadorMotores(
+        nuvem,
+        local,
+        modelo_local=MODELO_LOCAL,
+        sonda=sonda,
+        relogio=relogio,
+        validade_cache=30.0,
+    )
+
+
+def test_nuvem_ok_responde_pela_nuvem() -> None:
+    nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+
+    resposta = roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_NUVEM
+    assert roteador.ultimo_motor == NOME_NUVEM
+    assert local.modelos_usados == []
+
+
+def test_queda_de_rede_refaz_no_foundry_com_o_modelo_local() -> None:
+    nuvem = MotorFalso("nuvem", erro=EngineConnectionError("sem rede"))
+    local = MotorFalso("local")
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+
+    resposta = roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_LOCAL
+    assert local.modelos_usados == [MODELO_LOCAL]
+
+
+def test_cota_429_refaz_no_foundry() -> None:
+    nuvem = MotorFalso("nuvem", erro=RespostaHttp429("cota estourada"))
+    local = MotorFalso("local")
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["motor"] == NOME_LOCAL
+
+
+def test_erro_nao_recuperavel_nao_e_mascarado() -> None:
+    nuvem = MotorFalso("nuvem", erro=ValueError("pedido inválido"))
+    roteador = _roteador(nuvem, MotorFalso("local"), Sonda(True), Relogio())
+
+    with pytest.raises(ValueError, match="pedido inválido"):
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+
+def test_nuvem_e_foundry_fora_geram_erro_em_portugues() -> None:
+    nuvem = MotorFalso("nuvem", erro=EngineConnectionError("sem rede"))
+    local = MotorFalso("local", erro=EngineConnectionError("serviço parado"))
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+
+    with pytest.raises(ErroSemMotor, match="Não há motor disponível") as erro:
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert str(erro.value) == MENSAGEM_SEM_MOTOR
+
+
+def test_sonda_fora_pula_a_nuvem_sem_esperar() -> None:
+    nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
+    sonda = Sonda(False)
+    roteador = _roteador(nuvem, local, sonda, Relogio())
+
+    roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+    roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert nuvem.modelos_usados == []
+    assert local.modelos_usados == [MODELO_LOCAL, MODELO_LOCAL]
+    assert sonda.chamadas == 1, "o resultado da sonda deve ficar em cache"
+
+
+def test_volta_da_rede_restaura_a_nuvem_depois_da_validade() -> None:
+    nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
+    relogio = Relogio()
+    roteador = _roteador(nuvem, local, Sonda(False, True), relogio)
+
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["motor"] == NOME_LOCAL
+
+    relogio.agora = 31.0
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["motor"] == NOME_NUVEM
+
+
+def test_queda_marcada_pela_falha_evita_nova_tentativa_na_nuvem() -> None:
+    nuvem = MotorFalso("nuvem", erro=EngineConnectionError("sem rede"))
+    local = MotorFalso("local")
+    sonda = Sonda(True)
+    roteador = _roteador(nuvem, local, sonda, Relogio())
+
+    roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+    roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert len(nuvem.modelos_usados) == 1
+
+
+@pytest.mark.asyncio
+async def test_stream_refaz_no_foundry_quando_a_nuvem_falha_antes_do_primeiro_pedaco() -> None:
+    nuvem = MotorFalso("nuvem", erro=EngineConnectionError("sem rede"))
+    local = MotorFalso("local", texto="pedaço local")
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+
+    pedacos = [p async for p in roteador.stream(MENSAGENS, model=MODELO_NUVEM)]
+
+    assert pedacos == ["pedaço local"]
+    assert roteador.ultimo_motor == NOME_LOCAL
+
+
+def test_lista_de_modelos_segue_o_motor_disponivel() -> None:
+    roteador = _roteador(MotorFalso("nuvem"), MotorFalso("local"), Sonda(False), Relogio())
+    assert roteador.list_models() == ["modelo-local"]
