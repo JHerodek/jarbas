@@ -119,7 +119,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `frontend/src/**`, `frontend/public/**`, `frontend/src-tauri/tauri.conf.json`, `frontend/src/i18n/pt-BR.*`.
   - Aceite: `npm --prefix frontend test` e `npm --prefix frontend run build` passam; `grep -rniE "openjarvis|jarvis" frontend/src frontend/public` não acha texto visível ao usuário (créditos em "Sobre" são exceção e ficam listados no PR). Revisar com o `ptbr-reviewer`.
 
-- [ ] **F1-T06** Entrada `alfred` de ponta a ponta com o Gemini · P0 · depende de: F1-T02, F1-T05
+- [x] **F1-T06** Entrada `alfred` de ponta a ponta com o Gemini · P0 · depende de: F1-T02, F1-T05
   - `alfred/app.py`: carrega a configuração, registra as extensões do Alfred num ponto único, sobe o servidor do OpenJarvis em `127.0.0.1` com o motor de nuvem e um modelo Gemini (padrão `gemini-2.5-flash`), serve a interface do Alfred e abre o navegador. Mensagem clara em pt-BR se faltar a `GEMINI_API_KEY`.
   - Arquivos: `src/alfred/app.py`, `src/alfred/extensions.py`, `tests/smoke/test_app_starts.py`.
   - Aceite: `uv run pytest tests/smoke` passa, com motor falso, servidor subindo em `127.0.0.1` e rota de chat respondendo. Passo manual no Windows, descrito no PR: `uv run alfred` com a chave e uma pergunta em pt-BR.
