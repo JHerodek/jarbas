@@ -39,6 +39,9 @@ from alfred.tools.resumos import (
     NOME_TEAMS,
     criar_ferramentas_de_leitura,
 )
+from alfred.tools.whatsapp import NOME_ENVIAR as NOME_ENVIAR_WHATSAPP
+from alfred.tools.whatsapp import NOME_RESUMIR as NOME_RESUMIR_WHATSAPP
+from alfred.tools.whatsapp import criar_ferramentas_whatsapp
 
 if TYPE_CHECKING:
     from alfred.servicos import Servicos
@@ -70,6 +73,24 @@ ESQUEMAS: dict[str, dict[str, Any]] = {
         ["modelo", "destino"],
     ),
     NOME_ABRIR: esquema_funcao(NOME_ABRIR, "Abre o Claude (claude.ai) no navegador.", {}, []),
+    NOME_RESUMIR_WHATSAPP: esquema_funcao(
+        NOME_RESUMIR_WHATSAPP,
+        "Resume as conversas do WhatsApp com mensagens novas.",
+        {},
+        [],
+    ),
+    NOME_ENVIAR_WHATSAPP: esquema_funcao(
+        NOME_ENVIAR_WHATSAPP,
+        "Envia uma mensagem de WhatsApp para uma conversa guardada. O usuário confirma antes.",
+        {
+            "contato": {
+                "type": "string",
+                "description": "Rótulo do contato, como 'Contato 1'.",
+            },
+            "texto": {"type": "string", "description": "Texto exato da mensagem, em português."},
+        },
+        ["contato", "texto"],
+    ),
     NOME_EMAILS: esquema_funcao(
         NOME_EMAILS, "Resume os e-mails não lidos da caixa de entrada.", {}, []
     ),
@@ -189,4 +210,5 @@ def criar_catalogo(
         NOME_RELATORIO: _relatorio(servicos),
         NOME_ABRIR: criar_ferramenta_abrir_claude(abrir_url),
         **criar_ferramentas_de_leitura(servicos),
+        **criar_ferramentas_whatsapp(servicos),
     }

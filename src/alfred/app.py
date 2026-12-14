@@ -16,13 +16,13 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.server.app import create_app
 
 from alfred.channels import CanalWhatsApp, estado_do_pareamento
-from alfred.chat import registrar_rotas_chat
+from alfred.chat import conferir_origem, registrar_rotas_chat
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
 from alfred.configuracoes import LoginM365, registrar_rotas
 from alfred.engines import (
@@ -67,8 +67,16 @@ def construir_app(
         return {"motor": nome_motor, "modelo_local": None, "nuvem_online": None}
 
     @app.get("/alfred/whatsapp/pareamento")
-    def estado_do_pareamento_whatsapp() -> dict[str, Any]:
-        return estado_do_pareamento(canal_whatsapp)
+    def estado_do_pareamento_whatsapp(request: Request) -> dict[str, Any]:
+        # Leitura só: o QR é credencial de pareamento, então só a própria interface pode ler.
+        conferir_origem(request, ORIGENS_PERMITIDAS)
+        if servicos is None:
+            return estado_do_pareamento(canal_whatsapp)
+        estado = estado_do_pareamento(servicos.canal_whatsapp_em_uso())
+        erro = servicos.erro_whatsapp()
+        if erro is not None:
+            estado["erro"] = erro
+        return estado
 
     if abrir_banco is not None and login_m365 is not None:
         registrar_rotas(
@@ -76,6 +84,9 @@ def construir_app(
             abrir_banco=abrir_banco,
             login_m365=login_m365,
             ambiente=os.environ if ambiente is None else ambiente,
+            ao_mudar_integracao=(
+                (lambda _nome: servicos.sincronizar_whatsapp()) if servicos is not None else None
+            ),
         )
 
     if servicos is not None:
@@ -97,6 +108,7 @@ def main() -> None:
     pasta = pasta_dados()
     criar_pastas(pasta)
     servicos = Servicos(pasta)
+    servicos.sincronizar_whatsapp()
     # A tela mostra só a variável do usuário; `preparar_ambiente` copia a chave guardada para
     # `os.environ` e isso não pode passar por variável do usuário.
     ambiente_do_usuario = dict(os.environ)

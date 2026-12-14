@@ -23,6 +23,7 @@ from alfred.connectors.outlook_calendar_web import OutlookCalendarWebConnector
 from alfred.connectors.outlook_web import OutlookWebConnector
 from alfred.connectors.teams_transcripts import TeamsTranscriptsConnector
 from alfred.connectors.teams_web import TeamsWebConnector
+from alfred.connectors.whatsapp_store import ligar_ao_canal
 from alfred.engines.foundry import MODELO_PADRAO as MODELO_LOCAL
 from alfred.engines.foundry import ErroFoundry, FoundryEngine
 from alfred.engines.offline_queue import FilaOffline
@@ -33,6 +34,7 @@ from alfred.storage.migrate import migrar
 from alfred.telemetry import Telemetria
 from alfred.tools import PortaoConfirmacao
 from alfred.tools.catalogo import criar_catalogo
+from alfred.tools.comum import INTEGRACAO_WHATSAPP
 
 _T = TypeVar("_T")
 
@@ -43,6 +45,11 @@ def _motor_local_ou_none() -> FoundryEngine | None:
         return FoundryEngine()
     except ErroFoundry:
         return None
+
+
+MENSAGEM_WHATSAPP_NAO_SUBIU = (
+    "Não foi possível conectar ao WhatsApp. Confira a instalação da bridge e pareie de novo."
+)
 
 
 class Servicos:
@@ -57,6 +64,9 @@ class Servicos:
         self._pasta = pasta
         self._fabricas: dict[str, Callable[[], Any]] = dict(fabricas or {})
         self._criados: dict[str, Any] = {}
+        self._whatsapp_ligado = False
+        self._handler_whatsapp = False
+        self._erro_whatsapp: str | None = None
         # RLock: um recurso pode pedir outro durante a criação (ex.: conector pede o perfil).
         self._trava = threading.RLock()
 
@@ -132,6 +142,70 @@ class Servicos:
 
     def canal_whatsapp(self) -> CanalWhatsApp:
         return self._obter("whatsapp", lambda: CanalWhatsApp(self._pasta / "whatsapp-auth"))
+
+    def sincronizar_whatsapp(self) -> None:
+        """Sobe o canal quando a integração WhatsApp está ligada e desce quando é desligada.
+
+        Chamado na subida do app e quando uma integração muda. Tenta subir uma vez por
+        ligação; a falha fica em `erro_whatsapp` (mensagem em pt-BR).
+        """
+        with self._trava:
+            ligado = self.integracao_ligada(INTEGRACAO_WHATSAPP)
+            if ligado and not self._whatsapp_ligado:
+                self._whatsapp_ligado = True
+                self._erro_whatsapp = None
+                acao = "subir"
+            elif not ligado and self._whatsapp_ligado:
+                self._whatsapp_ligado = False
+                self._erro_whatsapp = None
+                acao = "descer"
+            else:
+                return
+            canal = self.canal_whatsapp()
+            registrar = acao == "subir" and not self._handler_whatsapp
+            if acao == "subir":
+                self._handler_whatsapp = True
+        # Fora da trava: subir o canal pode levar segundos e não deve prender os outros recursos.
+        if registrar:
+            ligar_ao_canal(
+                canal,
+                self.abrir_conexao_entre_threads(),
+                permitido=lambda: self.integracao_ligada(INTEGRACAO_WHATSAPP),
+            )
+        if acao == "descer":
+            # Se a desconexão falhar, o canal já não está em uso: nada a mostrar.
+            try:
+                canal.disconnect()
+            except Exception:
+                pass
+            return
+        try:
+            canal.connect()
+        except Exception:
+            with self._trava:
+                self._erro_whatsapp = MENSAGEM_WHATSAPP_NAO_SUBIU
+
+    def canal_whatsapp_em_uso(self) -> CanalWhatsApp | None:
+        """O canal, se ele já está no ar; não sobe nem desce nada (para a tela de pareamento)."""
+        if not self._whatsapp_ligado or self._erro_whatsapp is not None:
+            return None
+        return self.canal_whatsapp()
+
+    def canal_whatsapp_ativo(self) -> CanalWhatsApp | None:
+        """O canal, se a integração está ligada e o canal subiu; senão None."""
+        self.sincronizar_whatsapp()
+        if not self._whatsapp_ligado or self._erro_whatsapp is not None:
+            return None
+        return self.canal_whatsapp()
+
+    def erro_whatsapp(self) -> str | None:
+        return self._erro_whatsapp
+
+    def abrir_conexao_entre_threads(self) -> sqlite3.Connection:
+        """Conexão usada pelo canal, que recebe mensagens em outra thread. Quem chama fecha."""
+        conexao = abrir(caminho_banco(self._pasta), entre_threads=True)
+        migrar(conexao)
+        return conexao
 
     def portao(self) -> PortaoConfirmacao:
         """Portão com a lista fechada do Alfred, ligada a estes serviços."""
