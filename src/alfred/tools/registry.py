@@ -1,0 +1,38 @@
+"""Lista fechada das ferramentas do Alfred.
+
+Toda ferramenta é `leitura` (roda direto) ou `externa` (muda algo fora do Alfred e
+só roda com confirmação na tela). Nenhum motor registra ferramenta nova: a lista
+é fechada e vive aqui.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from types import MappingProxyType
+from typing import Any
+
+
+class TipoFerramenta(StrEnum):
+    LEITURA = "read"
+    EXTERNA = "external"
+
+
+Executor = Callable[[Mapping[str, Any]], str]
+Descritor = Callable[[Mapping[str, Any]], str]
+
+
+@dataclass(frozen=True)
+class Ferramenta:
+    """Uma ferramenta: nome, tipo, o que ela faz e como descrever a ação antes de rodar."""
+
+    nome: str
+    tipo: TipoFerramenta
+    descricao: str
+    executor: Executor
+    descrever: Descritor
+
+
+# Lista fechada. As ferramentas reais chegam nas tarefas F3 a F5.
+FERRAMENTAS_ALFRED: Mapping[str, Ferramenta] = MappingProxyType({})
