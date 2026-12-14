@@ -237,7 +237,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/connectors/onedrive_folder.py`, `tests/connectors/test_onedrive_folder.py`, `tests/fixtures/docs/` (arquivos sintéticos).
   - Aceite: `uv run pytest tests/connectors/test_onedrive_folder.py` passa, cobrindo a leitura de cada formato e a recusa fora da pasta.
 
-- [ ] **F5-T04** Leitura e resumo de documentos · P0 · depende de: F5-T03, F2-T03
+- [x] **F5-T04** Leitura e resumo de documentos · P0 · depende de: F5-T03, F2-T03
   - Ferramenta `read` "resumir documento" e "perguntar ao documento"; documentos longos são divididos por código.
   - Arquivos: `src/alfred/automations/document_summary.py`, `tests/automations/test_document_summary.py`.
   - Aceite: `uv run pytest tests/automations/test_document_summary.py` passa.
@@ -359,6 +359,8 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F5-T02 | Auditoria: guardar o nome de exibição do WhatsApp para o resumo dizer quem falou? | Escolha do usuário: nome, enviando só o primeiro nome. Não é possível: o bridge Baileys do OpenJarvis fixado não envia nome (só `sender` e texto). Substituída pelo rótulo "Contato N" (escolha do usuário, Recomendado) |
 | 14/12/2026 | F5-T02 | Mensagens que não cabem nas 30 do resumo? | Manter com aviso no texto (escolha do usuário, Recomendado) |
 | 14/12/2026 | F5-T03 | Ler .xlsx e .pptx, que não têm biblioteca no projeto? | Adicionar openpyxl e python-pptx (escolha do usuário). Stubs de tipo `types-openpyxl` em dev (Recomendado para o mypy) |
+| 14/12/2026 | F5-T04 | Documentos com CPF, CNPJ ou número de processo podem ir ao Gemini gratuito? | Reduzir CPF e CNPJ para marcadores e enviar ao Gemini (escolha do usuário, Recomendado). Números de processo ficam |
+| 14/12/2026 | F5-T04 | Pergunta sem nenhuma palavra em comum com o documento? | Não chamar o motor; devolver pedido de reformulação (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
 
