@@ -329,3 +329,33 @@ def test_conteudo_de_terceiros_com_nuvem_principal_segue_a_escolha() -> None:
     resposta = roteador.gerar_sem_nuvem_de_reserva(MENSAGENS, model=MODELO_NUVEM)
 
     assert resposta["motor"] == NOME_NUVEM
+
+
+class _NuvemSemChave(MotorFalso):
+    def list_models(self) -> list[str]:
+        return []
+
+
+def test_list_models_anuncia_o_modelo_configurado_quando_a_nuvem_nao_lista() -> None:
+    roteador = RoteadorMotores(
+        _NuvemSemChave("nuvem"),
+        MotorFalso("local"),
+        modelo_local="modelo-local",
+        modelo_nuvem="gemini-2.5-flash",
+    )
+    assert roteador.list_models() == ["gemini-2.5-flash", "modelo-local"]
+
+
+def test_list_models_nao_duplica_e_tolera_erro_da_nuvem() -> None:
+    class Quebrada(MotorFalso):
+        def list_models(self) -> list[str]:
+            raise EngineConnectionError("sem rede")
+
+    roteador = RoteadorMotores(
+        Quebrada("nuvem"), None, modelo_local="m", modelo_nuvem="gemini-2.5-flash"
+    )
+    assert roteador.list_models() == ["gemini-2.5-flash"]
+    duplicado = RoteadorMotores(
+        MotorFalso("nuvem"), None, modelo_local="m", modelo_nuvem="modelo-nuvem"
+    )
+    assert duplicado.list_models() == ["modelo-nuvem"]

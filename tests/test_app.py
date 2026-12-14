@@ -83,3 +83,33 @@ def test_motor_gemini_salvo_vira_o_principal(
 
     assert recebidos["nome_motor"] == "gemini"
     assert recebidos["modelo"] == "gemini-2.5-flash"
+
+
+def test_sem_motor_vira_503_com_mensagem_em_ptbr() -> None:
+    from fastapi.testclient import TestClient
+
+    from alfred.engines.router import MENSAGEM_SEM_MOTOR, ErroSemMotor
+
+    class _Quebrado:
+        def stream(self, *args: Any, **kwargs: Any) -> Any:
+            raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
+
+        def generate(self, *args: Any, **kwargs: Any) -> Any:
+            raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
+
+        def list_models(self) -> list[str]:
+            return ["m"]
+
+        def health(self) -> bool:
+            return False
+
+    app = alfred_app.construir_app(motor=_Quebrado(), modelo="m")  # type: ignore[arg-type]
+
+    @app.get("/_sem_motor")
+    def _rota() -> None:  # rota de teste que dispara o erro como o chat dispara
+        raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
+
+    resposta = TestClient(app, raise_server_exceptions=False).get("/_sem_motor")
+
+    assert resposta.status_code == 503
+    assert resposta.json() == {"detail": MENSAGEM_SEM_MOTOR}

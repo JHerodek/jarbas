@@ -1,6 +1,7 @@
 import type { ResearchEvent, SSEEvent } from '../types';
 import { getBase, authHeaders } from './api';
 import { timeZoneHeaders } from './timezone';
+import { mensagensApi } from '../i18n/pt-BR/mensagens-api';
 
 export interface ChatRequest {
   model: string;
@@ -8,6 +9,17 @@ export interface ChatRequest {
   stream: true;
   temperature?: number;
   max_tokens?: number;
+}
+
+/** Texto do `detail` que o servidor devolve em pt-BR; sem ele, uma mensagem genérica com o código. */
+async function mensagemDoServidor(response: Response): Promise<string> {
+  try {
+    const corpo = (await response.json()) as { detail?: unknown };
+    if (typeof corpo.detail === 'string' && corpo.detail) return corpo.detail;
+  } catch {
+    // corpo que não é JSON
+  }
+  return mensagensApi.falhaChat(response.status);
 }
 
 export async function* streamChat(
@@ -23,7 +35,7 @@ export async function* streamChat(
   });
 
   if (!response.ok) {
-    throw new Error(`Chat request failed: ${response.status}`);
+    throw new Error(await mensagemDoServidor(response));
   }
 
   const reader = response.body!.getReader();

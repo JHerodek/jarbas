@@ -24,8 +24,8 @@ PORTA_SONDA = 443
 TIMEOUT_SONDA_SEGUNDOS = 2.0
 
 MENSAGEM_SEM_MOTOR = (
-    "Não há motor disponível agora: a nuvem está fora do ar e o Foundry Local não respondeu. "
-    "Verifique a conexão ou inicie o Foundry Local e tente de novo."
+    "Não há motor disponível agora: o Gemini não respondeu (confira a chave em Configurações "
+    "e a conexão) e o Foundry Local também não. Corrija um dos dois e tente de novo."
 )
 
 
@@ -75,8 +75,10 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         relogio: Callable[[], float] = time.monotonic,
         validade_cache: float = VALIDADE_CACHE_SEGUNDOS,
         preferir_local: bool = False,
+        modelo_nuvem: str | None = None,
     ) -> None:
         self._nuvem = nuvem
+        self._modelo_nuvem = modelo_nuvem
         # Motor principal escolhido na tela: Foundry primeiro (com nuvem de reserva) ou
         # nuvem primeiro (com Foundry de reserva, comportamento padrão deste roteador).
         self._preferir_local = preferir_local
@@ -293,7 +295,14 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         O servidor do OpenJarvis só passa pelo roteador se o modelo pedido for anunciado aqui;
         senão ele chama a nuvem direto e o fallback para o Foundry não acontece.
         """
-        modelos: list[str] = list(self._nuvem.list_models())
+        try:
+            modelos: list[str] = list(self._nuvem.list_models())
+        except Exception:
+            modelos = []
+        # Sem chave ou sem rede a nuvem não lista nada; o modelo configurado continua anunciado,
+        # senão a tela fica sem modelo para escolher e o chat não deixa nem enviar.
+        if self._modelo_nuvem and self._modelo_nuvem not in modelos:
+            modelos.insert(0, self._modelo_nuvem)
         if self._local is not None:
             try:
                 locais = list(self._local.list_models())

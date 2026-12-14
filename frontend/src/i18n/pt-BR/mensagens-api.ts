@@ -26,6 +26,7 @@ export const mensagensApi = {
   // Economia, servidor e telemetria
   falhaBuscarEconomia: (status: number) => `Falha ao buscar a economia: ${status}`,
   falhaBuscarInfoServidor: (status: number) => `Falha ao buscar as informações do servidor: ${status}`,
+  falhaChat: (status: number) => `Não consegui enviar a mensagem (erro ${status}). Tente de novo.`,
 
   // Voz
   falhaTranscrever: 'Falha na transcrição.',
