@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (testes e lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: npm 11.19 ou novo
+        run: npm install -g npm@11
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src/alfred
+      - run: uv run pytest --cov=src/alfred --cov-fail-under=80
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend test
+      - run: npm --prefix frontend run build
+      - run: uv run pytest tests/smoke
+
+  windows:
+    name: Windows (instalação e testes)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: npm 11.19 ou novo
+        run: npm install -g npm@11
+      - name: Instalação (scripts\install.ps1, sem Foundry)
+        run: powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+      - name: Bridge do WhatsApp compilada e atalhos criados
+        shell: pwsh
+        run: |
+          $pasta = (uv run python -c "from openjarvis.channels.whatsapp_baileys import _DEFAULT_RUNTIME_DIR as d; print(d)").Trim()
+          if (-not (Test-Path (Join-Path $pasta 'dist\bridge.js'))) { throw "bridge não compilada em $pasta" }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'Alfred.lnk'))) { throw 'atalho do menu Iniciar não criado' }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Alfred.lnk'))) { throw 'atalho da área de trabalho não criado' }
+      - run: uv run pytest
+      - run: npm --prefix frontend test
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src/alfred
+      - run: npm --prefix frontend run build
+      - run: uv run pytest tests/smoke
