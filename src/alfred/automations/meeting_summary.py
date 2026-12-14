@@ -15,7 +15,7 @@ from typing import Any, Protocol
 
 from openjarvis.core.types import Message, Role
 
-from alfred.text import encurtar_contatos
+from alfred.text import encurtar_contatos, neutralizar
 from alfred.text.vtt import Segmento
 
 LIMITE_CARACTERES_PARTE = 4_000
@@ -66,12 +66,14 @@ def dividir_em_partes(
 def _mensagens_parte(parte: str) -> list[Message]:
     return [
         Message(role=Role.SYSTEM, content=INSTRUCOES_PARTE),
-        Message(role=Role.USER, content=f"Trecho da reunião:\n<dados>\n{parte}\n</dados>"),
+        Message(
+            role=Role.USER, content=f"Trecho da reunião:\n<dados>\n{neutralizar(parte)}\n</dados>"
+        ),
     ]
 
 
 def _mensagens_juncao(resumos: Sequence[str]) -> list[Message]:
-    juntados = "\n---\n".join(resumos)
+    juntados = neutralizar("\n---\n".join(resumos))
     return [
         Message(role=Role.SYSTEM, content=INSTRUCOES_JUNCAO),
         Message(role=Role.USER, content=f"Resumos parciais:\n<dados>\n{juntados}\n</dados>"),
