@@ -43,6 +43,7 @@ Itens analisados e recusados. Os agentes recebem esta tabela para não repetir; 
 | 3 | FC-r3-T01 | F-1 (r3) | `alfred` sobe sem chave do Gemini (`ErroChaveAusente`), com a tela de configurações e o Foundry |
 | 3 | FC-r3-T02 | L-1 (r3) | ` -- ` no meio da linha só corta resto de até 4 palavras sem pontuação final |
 | 3 | FC-r3-T03 | L-2 (r3) | Primeiro parágrafo selecionado não conta a quebra de linha |
+| 4 | FC-r4-T01 | L-1 (r4) | Testes de `main` restauram `GEMINI_API_KEY` (setenv antes do delenv) |
 
 ## Rodadas
 
@@ -142,3 +143,17 @@ Commit 8e313b1 (já na `main`). Achados: L-1 e L-2 (`cacador-logica`) e F-1 (`ca
 - [x] **FC-r3-T03** Parágrafo do tamanho do orçamento não vira trecho vazio · baixa · origem: L-2
   - Arquivos: `src/alfred/automations/document_summary.py`; `tests/automations/test_document_summary.py`.
   - Aceite: `test_paragrafo_do_tamanho_do_orcamento_e_escolhido` falha antes e passa depois.
+
+
+## Rodada 4
+
+Commit 86960f0 (já na `main`). `cacador-fluxos`: SEM ACHADOS. `cacador-logica`: 1 achado, confirmado (reproduzido: sem a correção, `test_chave_do_ambiente_nao_vaza_entre_testes` falha).
+
+| ID | Gravidade | Ação |
+|---|---|---|
+| L-1 | baixa | confirmado: `test_main_usa_chave_guardada_e_sobe_servidor` deixa `GEMINI_API_KEY` em `os.environ` quando a variável não existia |
+
+- [x] **FC-r4-T01** Testes de `main` restauram `GEMINI_API_KEY` · baixa · origem: L-1
+  - Defeito: `monkeypatch.delenv(raising=False)` não registra nada quando a variável não existe; o `main()` grava a chave em `os.environ` e ela vaza para os testes seguintes.
+  - Arquivos: `tests/smoke/test_app_starts.py`.
+  - Aceite: `tests/smoke/test_app_starts.py::test_chave_do_ambiente_nao_vaza_entre_testes` falha antes e passa depois.
