@@ -79,6 +79,11 @@ try {
     New-Item -ItemType Directory -Force -Path $pastaBridge | Out-Null
     Copy-Item -Force -Path (Join-Path $fonteBridge 'package.json'), (Join-Path $fonteBridge 'package-lock.json'), (Join-Path $fonteBridge 'tsconfig.json') -Destination $pastaBridge
     Copy-Item -Recurse -Force -Path (Join-Path $fonteBridge 'src') -Destination $pastaBridge
+    # A versão travada do Baileys (7.0.0-rc.9) não tem DisconnectReason.unknown, e a bridge do OpenJarvis usa esse valor.
+    # Trocado por 0 na cópia: 0 não é loggedOut (401), então o fallback continua caindo na reconexão, como antes.
+    $arquivoBridge = Join-Path (Join-Path $pastaBridge 'src') 'bridge.ts'
+    $codigoBridge = [IO.File]::ReadAllText($arquivoBridge).Replace('DisconnectReason.unknown', '0')
+    [IO.File]::WriteAllText($arquivoBridge, $codigoBridge, (New-Object Text.UTF8Encoding($false)))
     Push-Location $pastaBridge
     try {
         Executar 'npm' @('ci')
