@@ -592,4 +592,4 @@ Uma tarefa está pronta quando:
 
 1. Executar a F7 com `/executar-plano`, começando pela F7-T09 (dependências: hoje o Gemini não funciona na instalação real) e pela F7-T11 (CI no Windows).
 2. F2-T04b: desbloqueada, depende da F7-T02.
-3. Validar à mão no Windows os passos manuais descritos nos PRs (Outlook, Teams, WhatsApp, Foundry, `scripts\install.ps1`).
+3. Validar à mão no Windows os passos manuais descritos nos PRs (Outlook, Teams, WhatsApp, Foundry, `scripts\install.ps1`).| 14/12/2026 | FU-T02 | Manter a opção de apontar para outro servidor? | Não: a tela fala só com o servidor que a serviu; PWA removido (decisão do plano, pedido do usuário por um aplicativo, não uma aba) |

@@ -46,17 +46,17 @@ describe('getMemoryStats', () => {
     await expect(getMemoryStats()).rejects.toThrow(mensagensApi.comStatusHttp(mensagensApi.falhaStatusMemoria, 500));
   });
 
-  it('retries successfully against the updated API URL after a connection failure', async () => {
-    localStorage.setItem('openjarvis-settings', JSON.stringify({ apiUrl: 'http://localhost:8000' }));
+  it('retries successfully against the updated server base after a connection failure', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     fetchMock.mockResolvedValueOnce(new Response(
       JSON.stringify({ backend: 'sqlite', entries: 3 }),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     ));
-    const { getMemoryStats } = await import('./api');
+    const { getMemoryStats, definirBaseParaTeste } = await import('./api');
 
+    definirBaseParaTeste('http://localhost:8000');
     await expect(getMemoryStats()).rejects.toThrow(mensagensApi.naoConseguiuConectarApi);
-    localStorage.setItem('openjarvis-settings', JSON.stringify({ apiUrl: 'http://localhost:8010' }));
+    definirBaseParaTeste('http://localhost:8010');
     await expect(getMemoryStats()).resolves.toEqual({ backend: 'sqlite', entries: 3 });
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       'http://localhost:8000/v1/memory/stats',

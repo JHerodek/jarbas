@@ -7,8 +7,9 @@ const rotulosTema: Record<string, string> = {
 
 export const navegacao = {
   layout: {
-    semConexao: 'Não foi possível conectar ao backend do Alfred',
-    alterarUrl: 'Alterar URL',
+    semConexao: 'O Alfred não está rodando',
+    semConexaoDica: 'Abra o Alfred pelo atalho e tente de novo.',
+    tentarDeNovo: 'Tentar de novo',
   },
   menu: {
     chat: 'Chat',

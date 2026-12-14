@@ -39,7 +39,7 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
   - Teste que sobe o `alfred` numa porta livre, abre a interface compilada no Chromium (Playwright, já dependência do projeto) e confere: sem o banner de conexão, status "LOCAL • ONLINE", Configurações com o campo "Chave do Gemini", **sem** o painel de custo, avatar com pixels desenhados, cartão de voz com estado explicado. Roda no job Linux do CI, depois do build da interface.
   - Arquivos: `tests/e2e/test_interface_real.py`, `.github/workflows/ci.yml`.
   - Aceite: `uv run pytest tests/e2e -q --no-cov` passa; o teste falha se qualquer item acima voltar a regredir.
-- [ ] **FU-T02** Conexão sempre com o servidor que serviu a tela · P0 · depende de: —
+- [x] **FU-T02** Conexão sempre com o servidor que serviu a tela · P0 · depende de: —
   - `getBase` passa a usar só o mesmo servidor (ignora `apiUrl` salvo e `VITE_API_URL`); remover "Alterar URL"; limpar o `apiUrl` antigo do `localStorage` ao abrir; remover o PWA e o service worker do build (a tela não pode abrir sem servidor). Quando o servidor não responde, mostrar "O Alfred não está rodando" com "Tentar de novo".
   - Arquivos: `frontend/src/lib/api.ts`, `frontend/vite.config.ts`, componente do banner, textos em pt-BR.
   - Aceite: `npm --prefix frontend test` com casos (apiUrl salvo ignorado; banner e botão) e FU-T01 passando.

@@ -393,7 +393,7 @@ export function SettingsPage() {
       window.removeEventListener('focus', onFocus);
       ++memoryRequestId.current;
     };
-  }, [refreshMemoryStatus, settings.apiUrl]);
+  }, [refreshMemoryStatus]);
 
   useEffect(() => {
     checkHealth().then(setHealthy);
@@ -555,20 +555,6 @@ export function SettingsPage() {
                   {healthy === true ? t.conectado : healthy === false ? t.desconectado : t.verificando}
                 </span>
               </div>
-            </SettingRow>
-            <SettingRow label={t.urlApi} description={t.urlApiDescricao}>
-              <input
-                type="text"
-                value={settings.apiUrl}
-                onChange={(e) => { updateSettings({ apiUrl: e.target.value }); showSaved(); }}
-                placeholder="http://localhost:8000"
-                className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
-                style={{
-                  background: 'var(--color-bg-secondary)',
-                  color: 'var(--color-text)',
-                  border: '1px solid var(--color-border)',
-                }}
-              />
             </SettingRow>
             <SettingRow label={t.chaveApi} description={t.chaveApiDescricao}>
               <input

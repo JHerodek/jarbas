@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Outlet } from 'react-router';
 import { Menu } from 'lucide-react';
 import { ApprovalBell } from './ApprovalBell';
 import { IndicadorMotor } from './IndicadorMotor';
@@ -10,7 +10,7 @@ import { PainelAvatar } from '../layout/PainelAvatar';
 import { useAppStore } from '../lib/store';
 import { checkHealth } from '../lib/api';
 import { central } from '../i18n/pt-BR/central';
-import { navegacao } from '../i18n/pt-BR/navegacao';
+import { BannerSemServidor } from './BannerSemServidor';
 
 /** Central de comando: cabeçalho, menu, área central, avatar e telemetria. */
 export function Layout() {
@@ -19,8 +19,10 @@ export function Layout() {
   const [apiReachable, setApiReachable] = useState<boolean | null>(null);
   const [avatarAberto, setAvatarAberto] = useState(true);
 
+  const verificar = useCallback(() => checkHealth().then(setApiReachable), []);
+
   useEffect(() => {
-    const check = () => checkHealth().then(setApiReachable);
+    const check = verificar;
     check();
     const interval = setInterval(check, 30000);
     const onFocus = () => check();
@@ -31,7 +33,6 @@ export function Layout() {
     };
   }, []);
 
-  const navigate = useNavigate();
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden relative" style={{ paddingTop: '3px' }}>
@@ -57,30 +58,7 @@ export function Layout() {
         </span>
       </header>
 
-      {/* Health check banner */}
-      {apiReachable === false && (
-        <div
-          className="flex items-center gap-3 px-4 py-2 text-sm shrink-0"
-          style={{
-            background: 'color-mix(in srgb, var(--color-error) 8%, transparent)',
-            borderBottom: '1px solid color-mix(in srgb, var(--color-error) 15%, transparent)',
-            color: 'var(--color-text)',
-          }}
-        >
-          <span
-            className="w-1.5 h-1.5 rounded-full shrink-0"
-            style={{ background: 'var(--color-error)' }}
-          />
-          <span>{navegacao.layout.semConexao}</span>
-          <button
-            onClick={() => navigate('/settings')}
-            className="text-sm underline cursor-pointer ml-auto shrink-0"
-            style={{ color: 'var(--color-accent)' }}
-          >
-            {navegacao.layout.alterarUrl}
-          </button>
-        </div>
-      )}
+      <BannerSemServidor visivel={apiReachable === false} onTentar={verificar} />
 
       <div className="flex flex-1 min-h-0 relative z-10">
         <div className="hidden md:flex h-full">

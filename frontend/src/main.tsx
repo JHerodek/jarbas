@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import App from './App';
-import { initApiBase } from './lib/api';
+import { initApiBase, limparApiUrlAntigo } from './lib/api';
 import './index.css';
 
 function applyTheme() {
@@ -24,6 +24,19 @@ function applyTheme() {
 }
 
 applyTheme();
+limparApiUrlAntigo();
+
+// Versões antigas registravam um service worker (PWA) que podia servir a tela
+// sem o servidor. Remove o que sobrou, para a tela nunca abrir "de cache".
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((registros) => registros.forEach((r) => void r.unregister()))
+    .catch(() => {});
+  if ('caches' in window) {
+    caches.keys().then((chaves) => chaves.forEach((c) => void caches.delete(c))).catch(() => {});
+  }
+}
 
 // Fetch the API base URL from the Tauri backend before rendering.
 // This ensures JARVIS_PORT is defined in one place (the Rust backend).
