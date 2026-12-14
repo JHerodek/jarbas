@@ -44,6 +44,8 @@ Itens analisados e recusados. Os agentes recebem esta tabela para não repetir; 
 | 3 | FC-r3-T02 | L-1 (r3) | ` -- ` no meio da linha só corta resto de até 4 palavras sem pontuação final |
 | 3 | FC-r3-T03 | L-2 (r3) | Primeiro parágrafo selecionado não conta a quebra de linha |
 | 4 | FC-r4-T01 | L-1 (r4) | Testes de `main` restauram `GEMINI_API_KEY` (setenv antes do delenv) |
+| 5 | FC-r5-T01 | F-1 (r5) | `executor` de `responder_email` reabre o e-mail e recusa se falhar |
+| 5 | FC-r5-T02 | F-2 (r5) | Tela lê só o ambiente original do usuário |
 
 ## Rodadas
 
@@ -157,3 +159,20 @@ Commit 86960f0 (já na `main`). `cacador-fluxos`: SEM ACHADOS. `cacador-logica`:
   - Defeito: `monkeypatch.delenv(raising=False)` não registra nada quando a variável não existe; o `main()` grava a chave em `os.environ` e ela vaza para os testes seguintes.
   - Arquivos: `tests/smoke/test_app_starts.py`.
   - Aceite: `tests/smoke/test_app_starts.py::test_chave_do_ambiente_nao_vaza_entre_testes` falha antes e passa depois.
+
+
+## Rodada 5
+
+Commit 8aaf626 (PR JHerodek/jarbas#154 ainda aberto, então estas correções entram na mesma branch). `cacador-fluxos`: 2 achados, ambos confirmados no código.
+
+| ID | Gravidade | Ação |
+|---|---|---|
+| F-1 | média | confirmado: com a prévia de `responder_email` falhando, a pendência ainda nasce e o `executor` enviaria a um destinatário que o usuário não viu (efeito da correção FC-r2-T01) |
+| F-2 | baixa | confirmado: `preparar_ambiente` copia a chave guardada para `os.environ` e a tela a lê como variável do usuário |
+
+- [x] **FC-r5-T01** `executor` de `responder_email` reabre o e-mail e recusa se falhar · média · origem: F-1
+  - Arquivos: `src/alfred/tools/email_reply.py`; `tests/tools/test_email_reply.py`.
+  - Aceite: `test_confirmar_nao_envia_se_o_email_nao_abre_na_hora_do_envio` falha antes e passa depois.
+- [x] **FC-r5-T02** A tela só trata como variável do usuário o ambiente original · baixa · origem: F-2
+  - Arquivos: `src/alfred/app.py` (`ambiente` em `construir_app`, cópia de `os.environ` antes de `preparar_ambiente`); `tests/smoke/test_app_starts.py`.
+  - Aceite: `test_tela_nao_trata_a_chave_guardada_como_variavel_do_usuario` falha antes e passa depois.
