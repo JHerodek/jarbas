@@ -64,14 +64,14 @@ def test_main_usa_configuracao_salva(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert servicos.integracao_ligada("teams_web") is False
 
 
-def test_sem_configuracao_o_padrao_e_o_foundry(
+def test_sem_configuracao_o_padrao_e_o_gemini(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     recebidos = _preparar(tmp_path, monkeypatch, {})
 
     alfred_app.main()
 
-    assert recebidos["nome_motor"] == "foundry"
+    assert recebidos["nome_motor"] == "gemini"
     assert recebidos["servicos"].integracao_ligada("outlook_web") is False
 
 

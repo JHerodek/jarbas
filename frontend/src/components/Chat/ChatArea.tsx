@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { MessageBubble } from './MessageBubble';
 import { InputArea } from './InputArea';
 import { CartaoAcao } from './CartaoAcao';
+import { CartaoFaltaChaveAuto } from './CartaoFaltaChave';
 import { CartaoUltimoResultado } from './CartaoUltimoResultado';
 import { listarAcoesAlfred } from '../../lib/chat-alfred';
 import { StreamingDots } from './StreamingDots';
@@ -152,6 +153,7 @@ export function ChatArea() {
 
   return (
     <div className="flex flex-col h-full">
+      <CartaoFaltaChaveAuto />
       <CartaoUltimoResultado />
 
       {/* Data sources banner */}
