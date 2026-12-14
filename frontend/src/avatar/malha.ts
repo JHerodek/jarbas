@@ -66,6 +66,7 @@ const EIXO_PONTOS: Ponto[] = [
   ['ct2', 0, -0.55],
   ['cg', 0, -0.38],
   ['cponta', 0, 0.04],
+  ['cmu', 0, 0.115],
   ['cup', 0, 0.215, { peso: 0.2 }],
   ['cmb', 0, 0.245, { peso: 0.5 }],
   ['clow', 0, 0.3, { peso: 1 }],
@@ -118,7 +119,12 @@ const LADO_PONTOS: Ponto[] = [
   ['na3', 0.075, -0.05],
   ['nw', 0.125, 0.0],
   ['nu', 0.07, 0.05],
-  // Bigode fino
+  // Bigode (azul, como o resto do traço)
+  ['mu2', 0.07, 0.105],
+  ['mu3', 0.14, 0.125],
+  ['mu4', 0.2, 0.17],
+  ['mb3', 0.13, 0.15],
+  ['mb2', 0.06, 0.14],
   // Boca
   ['mc', 0.11, 0.255, { peso: 0.12 }],
   ['mlu', 0.06, 0.225, { peso: 0.15 }],
@@ -312,6 +318,17 @@ export function gerarMalhaCabeca(): Malha {
   dupla(['na1', 'na2', 'na3', 'nw', 'nu', 'cponta']);
   // Pescoço em V: da base do pescoço até o centro do peito
   dupla(['nk1', 'cbu1'], { angular: true, fino: true });
+  // Bigode: um laço fechado que cruza o filtro
+  cadeia(
+    [
+      ...ids(['mu4', 'mu3', 'mu2'], 'L'),
+      i('cmu'),
+      ...ids(['mu2', 'mu3', 'mu4'], 'R'),
+      ...ids(['mb3', 'mb2'], 'R'),
+      ...ids(['mb2', 'mb3'], 'L'),
+    ],
+    { fechado: true },
+  );
   // Boca: lábio superior, linha da boca e lábio inferior, cruzando o eixo
   const boca = (meio: string, lado: string) => [
     id('mc', 'L'), id(lado, 'L'), i(meio), id(lado, 'R'), id('mc', 'R'),
