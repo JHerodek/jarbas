@@ -210,7 +210,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/connectors/teams_transcripts.py`, `src/alfred/text/vtt.py`, `tests/connectors/test_teams_transcripts.py`, `tests/fixtures/transcripts/sample.vtt`.
   - Aceite: `uv run pytest tests/connectors/test_teams_transcripts.py` passa, cobrindo o parser de VTT, o caso "sem transcrição" e o download simulado.
 
-- [ ] **F4-T03** Resumo de reunião · P0 · depende de: F4-T02, F2-T03
+- [x] **F4-T03** Resumo de reunião · P0 · depende de: F4-T02, F2-T03
   - Resumir a transcrição em pt-BR: decisões, tarefas com responsável e prazo, e pendências. Transcrições longas são divididas em partes por código e resumidas em etapas (cabem na cota e no contexto). Guardar o resumo no SQLite (migração `0003_meeting_summaries`).
   - Arquivos: `src/alfred/automations/meeting_summary.py`, `src/alfred/storage/migrations/0003_meeting_summaries.py`, `tests/automations/test_meeting_summary.py`.
   - Aceite: `uv run pytest tests/automations/test_meeting_summary.py tests/storage` passa. Revisar com o `privacy-auditor`.
