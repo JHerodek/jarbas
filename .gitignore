@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/src-tauri/target/
+
+# Segredos e dados locais (nunca no repositório público)
+.env
+.env.*
+*.pem
+*.key
+*.sqlite
+*.db
+playwright-profile/
+baileys-auth/
+
+# Claude Code: arquivos pessoais
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Arquivo de setup (não faz parte do projeto)
+CLAUDE-SETUP.md
