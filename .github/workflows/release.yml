@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      testar_instalacao:
+        description: 'Instalar e desinstalar o .exe no CI antes de publicar o artefato (lento)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,7 +43,12 @@ jobs:
         run: |
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:ALFRED_VERSAO" installer\alfred.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alfred-Setup
+          path: dist/Alfred-Setup-*.exe
       - name: Testar a instalação silenciosa
+        if: github.event_name != 'workflow_dispatch' || inputs.testar_instalacao
         shell: pwsh
         run: |
           $setup = (Get-ChildItem dist -Filter 'Alfred-Setup-*.exe' | Select-Object -First 1).FullName
@@ -51,10 +61,6 @@ jobs:
           $desinstalador = Join-Path $app 'unins000.exe'
           Start-Process -Wait -FilePath $desinstalador -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
           if (Test-Path (Join-Path $app '.venv')) { throw 'A desinstalação deixou o .venv.' }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Alfred-Setup
-          path: dist/Alfred-Setup-*.exe
 
   release:
     name: Publicar release (pré-release)
