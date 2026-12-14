@@ -400,7 +400,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Arquivos: `.github/workflows/ci.yml`, `README.md`.
   - Aceite: o workflow passa no PR da própria tarefa (link no PR).
   - Feito: `.github/workflows/ci.yml` com dois jobs. Linux: ruff, mypy, pytest com cobertura, vitest, build e smoke. Windows: `scripts\install.ps1`, confere a bridge compilada e os dois atalhos, depois pytest, vitest, ruff, mypy, build e smoke. Aceite: verificado pelo próprio CI no PR (link no PR).
-- [ ] **F7-T12** Instalador `.exe` do Alfred · P1 · depende de: F7-T10, F7-T11
+- [x] **F7-T12** Instalador `.exe` do Alfred · P1 · depende de: F7-T10, F7-T11
   - Instalador Inno Setup por usuário (`PrivilegesRequired=lowest`, sem administrador e sem Rust). Ele leva:
     - o projeto e a interface compilada;
     - a bridge do WhatsApp compilada;
@@ -410,6 +410,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Atualiza a linha "Build desktop" do `CLAUDE.md`.
   - Arquivos: `installer/alfred.iss`, `.github/workflows/release.yml`, `README.md`, `NOTICE`, `CLAUDE.md`.
   - Aceite: o workflow de release gera `Alfred-Setup-<versão>.exe` numa tag de teste; o instalador roda em `windows-latest` em modo silencioso (`/VERYSILENT /CURRENTUSER`) e depois `uv run alfred --help` (ou o smoke test) passa na pasta instalada; passo manual no PR.
+  - Feito: `installer/montar.ps1` (uv 0.11.32 e Node.js 22.24.0 com SHA-256 conferido, npm 11.19), `installer/alfred.iss`, `scripts/instalar-embutido.ps1`, `.github/workflows/release.yml` (job de teste silencioso e pré-release em tag `v*`), README, NOTICE e CLAUDE.md. Desvios: o `alfred --help` não existe (o comando sobe o servidor), então o teste confere `import alfred.app` no `.venv` instalado; a bridge do WhatsApp é compilada pelo `install.ps1` na instalação (não é embutida), porque o canal lê a pasta do OpenJarvis. Aceite: o workflow de release numa tag de teste (`v0.0.0-teste`), apagada depois; passo manual no PR.
 
 ## 6. Sugestões fora do escopo
 - (F7-T02, auditoria de segurança) Checagem de `Host` além de `Origin` em todas as rotas do Alfred. Origens de desenvolvimento (Vite em outra porta) e da webview do Tauri ainda não estão na lista: hoje Confirmar e Recusar dão 403 nesses modos. Validar no build Windows.
@@ -571,6 +572,9 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T07 | Ditado: enviar sozinho ao chat ou só pôr na caixa? | Enviar sozinho, como a spec pede (decidido sem pergunta). Revisão antes do envio fica como sugestão |
 | 14/12/2026 | F7-T07 | Falar as respostas: nova tela ou o que já existe? | Usar o `lib/tts.ts` existente, apontado para `/alfred/voz/falar` (decidido sem pergunta) |
 | 14/12/2026 | F7-T10 | Onde compilar a bridge do WhatsApp? O plano diz %APPDATA%\\Alfred\\whatsapp-bridge, mas o canal do OpenJarvis só lê a pasta padrão dele. | Pasta padrão do OpenJarvis (`_DEFAULT_RUNTIME_DIR`), que o script consulta no próprio pacote. Não edita o OpenJarvis (Recomendado, escolhido pelo usuário) |
+| 14/12/2026 | F7-T12 | Node.js portátil: de onde vem e qual versão? | Download oficial do nodejs.org, LTS 22.x (22.24.0), com SHA-256 conferido (Recomendado, escolhido pelo usuário) |
+| 14/12/2026 | F7-T12 | Criar tag de teste `v0.0.0-teste` para gerar o .exe no CI? | Sim, e apagar a tag e a release depois do aceite (Recomendado, escolhido pelo usuário) |
+| 14/12/2026 | F7-T12 | Como publicar a release no repositório público? | Pré-release, enquanto o instalador não for assinado e o SmartScreen avisar (Recomendado, escolhido pelo usuário) |
 | 14/12/2026 | F7-T07 | Rota extra de disponibilidade? | `/alfred/voz/disponivel` diz se a fala e a escuta estão prontas, para a interface saber sem tentar (decidido sem pergunta) |
 
 ## 12. Próximos passos
