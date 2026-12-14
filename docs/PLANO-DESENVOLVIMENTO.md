@@ -99,7 +99,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `pyproject.toml`, `uv.lock`, `src/alfred/__init__.py`, `src/alfred/app.py` (stub `main()`), `tests/test_package.py`, `README.md`, `LICENSE`, `NOTICE`.
   - Aceite: `uv sync` termina sem erro; `uv run python -c "import alfred, openjarvis"` roda; `uv run pytest tests/test_package.py` passa; ruff e mypy passam.
 
-- [ ] **F1-T02** Configuração e pasta de dados · P0 · depende de: F1-T01
+- [x] **F1-T02** Configuração e pasta de dados · P0 · depende de: F1-T01
   - `alfred/config.py`: pasta de dados `%APPDATA%\Alfred` no Windows (em outros sistemas, `platformdirs` para os testes), com subpastas `browser-profile/`, `whatsapp-auth/` e `logs/`. Configuração do usuário (motor ativo, modelo de cada motor, pasta do OneDrive, integrações ligadas ou desligadas, todas **desligadas** por padrão). A chave do Gemini vem de `GEMINI_API_KEY` ou da tabela `settings`, nunca de arquivo versionado.
   - Arquivos: `src/alfred/config.py`, `tests/test_config.py`.
   - Aceite: `uv run pytest tests/test_config.py` passa, cobrindo o caminho no Windows (mockado), os padrões desligados e a chave lida do ambiente.
