@@ -123,6 +123,34 @@ try {
         Pop-Location
         Remove-Item Env:\UV_CACHE_DIR, Env:\UV_PYTHON_INSTALL_DIR, Env:\UV_LINK_MODE, Env:\PLAYWRIGHT_BROWSERS_PATH -ErrorAction SilentlyContinue
     }
+    # Aplicativo desktop (Electron em versão fixa pelo package-lock): Alfred.exe com o ícone do Alfred.
+    $pastaDesktop = Join-Path $Destino 'desktop'
+    & npm --prefix (Join-Path $raiz 'desktop') ci --no-audit --no-fund
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Electron (npm ci em desktop).' }
+    robocopy (Join-Path $raiz 'desktop\node_modules\electron\dist') $pastaDesktop /E /NFL /NDL /NJH /NJS | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw 'Falha ao copiar o Electron.' }
+    Rename-Item (Join-Path $pastaDesktop 'electron.exe') 'Alfred.exe'
+    Remove-Item -Force (Join-Path $pastaDesktop 'resources\default_app.asar') -ErrorAction SilentlyContinue
+    $pastaApp = Join-Path $pastaDesktop 'resources\app'
+    New-Item -ItemType Directory -Force -Path $pastaApp | Out-Null
+    foreach ($arq in 'package.json', 'main.js', 'logica.js', 'textos.js', 'icone.png', 'icone.ico') {
+        Copy-Item -Force (Join-Path $raiz "desktop\$arq") $pastaApp
+    }
+    # Ícone e nome do executável (rcedit, versão fixa)
+    $pastaRcedit = Join-Path $temp 'rcedit'
+    New-Item -ItemType Directory -Force -Path $pastaRcedit | Out-Null
+    & npm --prefix $pastaRcedit install rcedit@4.0.1 --no-audit --no-fund
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o rcedit.' }
+    $codigoRcedit = "require('rcedit')(process.argv[1], { icon: process.argv[2], 'version-string': { ProductName: 'Alfred', FileDescription: 'Alfred', InternalName: 'Alfred', OriginalFilename: 'Alfred.exe' } }).catch((e) => { console.error(e); process.exit(1); })"
+    Push-Location $pastaRcedit
+    try {
+        & node -e $codigoRcedit (Join-Path $pastaDesktop 'Alfred.exe') (Join-Path $raiz 'desktop\icone.ico')
+        if ($LASTEXITCODE -ne 0) { throw 'Falha ao trocar o ícone do Alfred.exe.' }
+    } finally {
+        Pop-Location
+    }
+    if (-not (Test-Path (Join-Path $pastaDesktop 'Alfred.exe'))) { throw 'desktop\Alfred.exe não foi montado.' }
+
     [IO.File]::WriteAllText((Join-Path $Destino '.embutido'), 'pacote do instalador')
 
     # Licenças de terceiros que vão junto (NOTICE aponta para elas)
@@ -131,6 +159,8 @@ try {
     Baixar "https://raw.githubusercontent.com/astral-sh/uv/$versaoUv/LICENSE-MIT" (Join-Path $licencas 'uv-LICENSE-MIT.txt')
     Baixar "https://raw.githubusercontent.com/astral-sh/uv/$versaoUv/LICENSE-APACHE" (Join-Path $licencas 'uv-LICENSE-APACHE.txt')
     Baixar "https://raw.githubusercontent.com/nodejs/node/v$versaoNode/LICENSE" (Join-Path $licencas 'nodejs-LICENSE.txt')
+    Copy-Item -Force (Join-Path $pastaDesktop 'LICENSE') (Join-Path $licencas 'electron-LICENSE.txt')
+    Copy-Item -Force (Join-Path $pastaDesktop 'LICENSES.chromium.html') (Join-Path $licencas 'chromium-LICENSES.html')
     Write-Host "Pacote montado em $Destino"
 } finally {
     Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue

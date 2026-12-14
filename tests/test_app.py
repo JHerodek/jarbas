@@ -15,8 +15,10 @@ from alfred.storage.migrate import migrar
 
 
 class _TimerFalso:
+    criados = 0
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        pass
+        type(self).criados += 1
 
     def start(self) -> None:
         pass
@@ -62,14 +64,14 @@ def test_main_usa_configuracao_salva(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert servicos.integracao_ligada("teams_web") is False
 
 
-def test_sem_configuracao_o_padrao_e_o_foundry(
+def test_sem_configuracao_o_padrao_e_o_gemini(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     recebidos = _preparar(tmp_path, monkeypatch, {})
 
     alfred_app.main()
 
-    assert recebidos["nome_motor"] == "foundry"
+    assert recebidos["nome_motor"] == "gemini"
     assert recebidos["servicos"].integracao_ligada("outlook_web") is False
 
 
@@ -113,3 +115,19 @@ def test_sem_motor_vira_503_com_mensagem_em_ptbr() -> None:
 
     assert resposta.status_code == 503
     assert resposta.json() == {"detail": MENSAGEM_SEM_MOTOR}
+
+
+@pytest.mark.parametrize(("valor", "abre"), [(None, 1), ("0", 1), ("1", 0)])
+def test_navegador_so_abre_sem_a_variavel_do_aplicativo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, valor: str | None, abre: int
+) -> None:
+    _preparar(tmp_path, monkeypatch, {})
+    _TimerFalso.criados = 0
+    if valor is None:
+        monkeypatch.delenv(alfred_app.VARIAVEL_SEM_NAVEGADOR, raising=False)
+    else:
+        monkeypatch.setenv(alfred_app.VARIAVEL_SEM_NAVEGADOR, valor)
+
+    alfred_app.main()
+
+    assert _TimerFalso.criados == abre

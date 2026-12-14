@@ -52,6 +52,7 @@ from alfred.voice.stt import criar_backend_local
 
 HOST = "127.0.0.1"
 PORTA = 8765
+VARIAVEL_SEM_NAVEGADOR = "ALFRED_SEM_NAVEGADOR"
 # Origens aceitas nas rotas que confirmam ações: só a própria interface local.
 ORIGENS_PERMITIDAS = frozenset({f"http://{HOST}:{PORTA}", f"http://localhost:{PORTA}"})
 PASTA_INTERFACE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -222,7 +223,7 @@ def main() -> None:
     # `os.environ` e isso não pode passar por variável do usuário.
     ambiente_do_usuario = dict(os.environ)
     guardados = servicos.configuracoes_guardadas()
-    # Motor escolhido na tela (padrão: Foundry). Ele é o principal; o outro vira reserva.
+    # Motor escolhido na tela (padrão: Gemini). Ele é o principal; o outro vira reserva.
     motor_principal = guardados.get("motor_ativo") or ConfiguracaoAlfred().motor_ativo
     # A nuvem existe nos dois casos, então a chave do Gemini é resolvida sempre. Só um motor
     # de nuvem explícito (ex.: claude, desligado) muda o preset resolvido.
@@ -258,6 +259,8 @@ def main() -> None:
         avisos=avisos,
     )
 
-    threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
+    # O aplicativo desktop (Electron) abre a própria janela e sobe o servidor com esta variável.
+    if os.environ.get(VARIAVEL_SEM_NAVEGADOR) != "1":
+        threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
     servidor = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORTA, log_level="info"))
     servidor.run()
