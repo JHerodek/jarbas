@@ -64,6 +64,8 @@ class MedicaoResposta:
     primeiro_token: float | None = None
     fim: float | None = None
     tokens: int = 0
+    # Com streaming, a vazão conta do primeiro token. Sem ele (resposta inteira), conta do início.
+    streaming: bool = True
 
     def latencia_primeiro_token_ms(self) -> float | None:
         if self.primeiro_token is None:
@@ -71,10 +73,16 @@ class MedicaoResposta:
         return round((self.primeiro_token - self.inicio) * 1000, 1)
 
     def tokens_por_segundo(self) -> float | None:
-        """Tokens por segundo entre o primeiro token e o fim. `None` sem dados suficientes."""
-        if self.primeiro_token is None or self.fim is None or self.tokens <= 0:
+        """Tokens por segundo até o fim da resposta. `None` sem dados suficientes."""
+        if self.fim is None or self.tokens <= 0:
             return None
-        duracao = self.fim - self.primeiro_token
+        if self.streaming:
+            if self.primeiro_token is None:
+                return None
+            base = self.primeiro_token
+        else:
+            base = self.inicio
+        duracao = self.fim - base
         if duracao <= 0:
             return None
         return round(self.tokens / duracao, 1)
@@ -90,9 +98,9 @@ class Telemetria:
     _ultima: MedicaoResposta | None = None
     _ferramentas: set[str] = field(default_factory=set)
 
-    def iniciar_resposta(self, motor: str) -> None:
+    def iniciar_resposta(self, motor: str, *, streaming: bool = True) -> None:
         with self._trava:
-            self._atual = MedicaoResposta(motor=motor, inicio=self.relogio())
+            self._atual = MedicaoResposta(motor=motor, inicio=self.relogio(), streaming=streaming)
 
     def primeiro_token(self) -> None:
         with self._trava:

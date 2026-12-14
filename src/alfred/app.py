@@ -43,6 +43,7 @@ from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoPr
 from alfred.engines.router import sonda_padrao
 from alfred.extensions import registrar_extensoes
 from alfred.servicos import Servicos
+from alfred.telemetry import coletar_recursos
 from alfred.tools.confirm import ChamadaFerramenta, PortaoConfirmacao
 from alfred.voice.rotas import registrar_rotas_voz
 from alfred.voice.sapi_windows import SapiWindows
@@ -175,7 +176,15 @@ def construir_app(
             origens=ORIGENS_PERMITIDAS,
             fila=servicos.fila(),
             avisos=avisos,
+            telemetria=servicos.telemetria(),
         )
+
+        @app.get("/alfred/telemetria")
+        def telemetria_do_app(request: Request) -> dict[str, Any]:
+            # Só leitura de CPU, RAM e a última resposta: nada que envie dados para fora.
+            conferir_origem(request, ORIGENS_PERMITIDAS)
+            return servicos.telemetria().instantaneo(coletar_recursos())
+
         registrar_rotas_voz(
             app,
             motor=SapiWindows(),
