@@ -150,7 +150,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/engines/foundry.py`, `tests/engines/test_foundry.py`.
   - Aceite: `uv run pytest tests/engines/test_foundry.py` passa, cobrindo a descoberta com saída de CLI simulada, a rejeição de endereço remoto e a geração com servidor falso (`respx`).
 
-- [ ] **F2-T03** Roteador online/offline · P0 · depende de: F2-T01, F2-T02
+- [x] **F2-T03** Roteador online/offline · P0 · depende de: F2-T01, F2-T02
   - `alfred/engines/router.py`: tenta o motor de nuvem ativo; em erro de rede, tempo esgotado, cota estourada (HTTP 429) ou sem conexão, refaz o pedido no Foundry, trocando também o nome do modelo. Expõe qual motor respondeu. Verifica a conectividade antes, com cache curto, para não esperar o tempo limite a cada pedido.
   - Arquivos: `src/alfred/engines/router.py`, `tests/engines/test_router.py`.
   - Aceite: `uv run pytest tests/engines/test_router.py` passa, cobrindo nuvem ok, queda de rede, 429, nuvem e local ambos fora (erro claro em pt-BR) e volta da rede.
