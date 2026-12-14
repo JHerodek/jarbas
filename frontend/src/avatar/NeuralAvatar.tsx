@@ -123,7 +123,7 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       for (const [a, b] of MALHA.arestas) {
         const p = pontos[a];
         const q = pontos[b];
-        const alfa = (0.18 + 0.3 * ((p.profundidade + q.profundidade) / 2)) * brilho;
+        const alfa = (0.3 + 0.4 * ((p.profundidade + q.profundidade) / 2)) * brilho;
         const ambar = MALHA.vertices[a].destaque && MALHA.vertices[b].destaque;
         ctx.strokeStyle = ambar
           ? `rgba(251, 191, 36, ${Math.min(1, alfa + luz).toFixed(3)})`
@@ -134,10 +134,16 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
         ctx.stroke();
       }
       // Traços: curvas suaves (quadráticas pelos pontos médios), mais firmes que as facetas.
-      const curva = (ids: number[], fechado: boolean) => {
+      const curva = (ids: number[], fechado: boolean, angular: boolean) => {
         const pts = ids.map((k) => pontos[k]);
         const n = pts.length;
         if (n < 2) return;
+        if (angular) {
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let k = 1; k < n; k++) ctx.lineTo(pts[k].x, pts[k].y);
+          if (fechado) ctx.closePath();
+          return;
+        }
         const meio = (u: { x: number; y: number }, v: { x: number; y: number }) => ({
           x: (u.x + v.x) / 2,
           y: (u.y + v.y) / 2,
@@ -160,14 +166,14 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       };
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      ctx.shadowBlur = 5;
+      ctx.shadowBlur = 9;
       for (const t of MALHA.tracos) {
         ctx.lineWidth = t.fino ? 0.9 : 1.5;
         const cor = t.ambar ? '253, 211, 77' : '165, 243, 252';
         ctx.strokeStyle = `rgba(${cor}, ${(t.fino ? 0.45 : 0.75 + 0.2 * brilho).toFixed(3)})`;
         ctx.shadowColor = t.ambar ? 'rgba(251, 191, 36, 0.8)' : 'rgba(34, 211, 238, 0.9)';
         ctx.beginPath();
-        curva(t.ids, t.fechado);
+        curva(t.ids, t.fechado, t.angular);
         ctx.stroke();
       }
 
