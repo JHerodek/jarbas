@@ -215,7 +215,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/automations/meeting_summary.py`, `src/alfred/storage/migrations/0003_meeting_summaries.py`, `tests/automations/test_meeting_summary.py`.
   - Aceite: `uv run pytest tests/automations/test_meeting_summary.py tests/storage` passa. Revisar com o `privacy-auditor`.
 
-- [ ] **F4-T04** Resumo dos chats do Teams · P1 · depende de: F4-T01, F2-T03
+- [x] **F4-T04** Resumo dos chats do Teams · P1 · depende de: F4-T01, F2-T03
   - Ferramenta `read` "resumir Teams": por chat, o que mudou desde o último resumo, com menções ao usuário em destaque. O controle do "último resumo" fica no SQLite.
   - Arquivos: `src/alfred/automations/teams_summary.py`, `tests/automations/test_teams_summary.py`.
   - Aceite: `uv run pytest tests/automations/test_teams_summary.py` passa.
@@ -350,6 +350,8 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F3-T05 | O envio real de resposta deve ficar ligado sem a tela de confirmação? | Envio desligado por padrão até a confirmação na tela existir; rascunho e portão de confirmação implementados (Recomendado) |
 | 14/12/2026 | F4-T02 | Como achar o resumo (recap) de uma reunião encerrada? | Pelo título e data na lista de reuniões do Teams Web, não pelo link da agenda (Recomendado) |
 | 14/12/2026 | F4-T02 | Qual formato de transcrição baixar quando o Teams oferecer os dois? | .vtt (Recomendado) |
+| 14/12/2026 | F4-T04 | Como o Alfred sabe quem é o usuário, para destacar menções a ele? | Nome guardado nas configurações (tabela settings), informado pelo usuário (Recomendado) |
+| 14/12/2026 | F4-T04 | O "último resumo" de cada chat deve guardar o quê no SQLite? | Data e id da última mensagem resumida (Recomendado) |
 
 ## 8. Estratégia de testes
 

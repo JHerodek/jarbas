@@ -42,6 +42,7 @@ class MensagemTeams:
     autor: str
     hora: str
     texto: str
+    id: str = ""
 
 
 def url_do_teams(href: str | None) -> str | None:
@@ -154,6 +155,7 @@ class TeamsWebConnector(BaseConnector):  # type: ignore[misc]
             item = itens.nth(i)
             mensagens.append(
                 MensagemTeams(
+                    id=(await item.get_attribute("data-mensagem-id")) or "",
                     autor=await texto_de(item, sel.CAMPO_AUTOR),
                     hora=await texto_de(item, sel.CAMPO_HORA_MENSAGEM),
                     texto=await texto_de(item, sel.CAMPO_TEXTO_MENSAGEM),
