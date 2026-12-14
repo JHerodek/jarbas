@@ -104,7 +104,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/config.py`, `tests/test_config.py`.
   - Aceite: `uv run pytest tests/test_config.py` passa, cobrindo o caminho no Windows (mockado), os padrões desligados e a chave lida do ambiente.
 
-- [ ] **F1-T03** SQLite com migrações reversíveis · P0 · depende de: F1-T02
+- [x] **F1-T03** SQLite com migrações reversíveis · P0 · depende de: F1-T02
   - `alfred/storage/`: banco `alfred.sqlite` na pasta de dados; executor de migrações numeradas (`0001_settings.py` com `up` e `down`); tabela `settings` (chave e valor) e `schema_version`. Banco separado do OpenJarvis.
   - Arquivos: `src/alfred/storage/{__init__,db,migrate}.py`, `src/alfred/storage/migrations/0001_settings.py`, `tests/storage/test_migrate.py`.
   - Aceite: `uv run pytest tests/storage` passa, cobrindo `up` e `down` em banco temporário e a idempotência.
