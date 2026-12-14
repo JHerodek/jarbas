@@ -14,7 +14,7 @@ export const configuracoesAlfred = {
   motor: {
     gemini: 'Gemini (nuvem, plano gratuito)',
     foundry: 'Foundry Local (offline)',
-    salvar: 'Salvar motor',
+    reinicio: 'Motor salvo. Vale na próxima vez que o Alfred abrir.',
     aviso:
       'O Gemini gratuito pode usar o que você envia para melhorar produtos. O Alfred mostra qual motor respondeu.',
   },
@@ -44,10 +44,10 @@ export const configuracoesAlfred = {
   },
   microsoft365: {
     entrar: 'Entrar no Microsoft 365',
-    aguardando: 'Entre na sua conta na janela que abriu. O Alfred não guarda a sua senha.',
+    aguardando:
+      'Digite sua senha só na janela da Microsoft. O Alfred não guarda a senha; só a sessão de login fica salva neste computador.',
     conectado: 'Conta do Microsoft 365 conectada.',
-    erro: 'Não consegui conectar agora.',
-    emBreve: 'Disponível em breve.',
+    erro: 'Não consegui conectar ao Microsoft 365. Tente entrar de novo.',
   },
   whatsapp: {
     texto: 'O pareamento do WhatsApp fica na aba WhatsApp.',

@@ -97,7 +97,7 @@ def test_chave_gemini_gravada_nunca_volta_inteira(cliente: TestClient) -> None:
 def test_chave_recusada_com_mensagem_em_portugues(cliente: TestClient) -> None:
     curta = cliente.put("/alfred/configuracoes/chave-gemini", json={"valor": "curta"})
     assert curta.status_code == 422
-    assert "incompleta" in curta.json()["detail"]
+    assert "tamanho esperado" in curta.json()["detail"]
 
     com_espaco = cliente.put(
         "/alfred/configuracoes/chave-gemini", json={"valor": "AIza com espaco no meio 123"}

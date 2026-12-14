@@ -94,7 +94,7 @@ export function ConfiguracoesAlfredPage() {
           {t.secoes.motor}
           <select
             value={dados.motor_ativo}
-            onChange={(e) => void aoSalvar(salvarMotor(e.target.value), t.falhaSalvar, t.salvo)}
+            onChange={(e) => void aoSalvar(salvarMotor(e.target.value), t.falhaSalvar, t.motor.reinicio)}
             className="rounded-md border border-[var(--color-border)] bg-transparent p-2"
           >
             <option value="gemini">{t.motor.gemini}</option>

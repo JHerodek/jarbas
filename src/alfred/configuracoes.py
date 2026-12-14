@@ -37,6 +37,12 @@ _TAMANHO_MINIMO_CHAVE = 20
 _TAMANHO_MAXIMO_CHAVE = 200
 
 MENSAGEM_REINICIAR = "Reinicie o Alfred para usar a nova chave."
+MENSAGEM_MOTOR_SALVO = "Motor salvo. Vale na próxima vez que o Alfred abrir."
+MENSAGEM_PASTA_SALVA = "Pasta salva."
+MENSAGEM_INTEGRACAO_ATUALIZADA = "Integração atualizada."
+MENSAGEM_JANELA_ABERTA = "A janela de login já está aberta."
+MENSAGEM_AGUARDANDO_LOGIN = "Entre na sua conta na janela que abriu."
+MENSAGEM_CONECTADO_M365 = "Conta do Microsoft 365 conectada."
 _T = TypeVar("_T")
 
 
@@ -54,7 +60,10 @@ def mascarar_chave(chave: str | None) -> str | None:
 def validar_chave(valor: str) -> str:
     limpa = valor.strip()
     if not (_TAMANHO_MINIMO_CHAVE <= len(limpa) <= _TAMANHO_MAXIMO_CHAVE):
-        raise ErroConfiguracao("A chave do Gemini parece incompleta. Confira e tente de novo.")
+        raise ErroConfiguracao(
+            "A chave do Gemini não tem o tamanho esperado. "
+            "Confira se copiou só a chave e tente de novo."
+        )
     if not _CHAVE_SEM_ESPACO.match(limpa):
         raise ErroConfiguracao("A chave não pode ter espaços. Copie só a chave e tente de novo.")
     return limpa
@@ -112,7 +121,7 @@ def gravar_pasta_onedrive(conexao: sqlite3.Connection, caminho: str) -> None:
 
 def gravar_integracao(conexao: sqlite3.Connection, nome: str, ligada: bool) -> None:
     if nome not in INTEGRACOES_VALIDAS:
-        raise ErroConfiguracao("Integração desconhecida.")
+        raise ErroConfiguracao("Essa integração não existe. Atualize a tela e tente de novo.")
     gravar_setting(conexao, f"{_PREFIXO_INTEGRACAO}{nome}", "1" if ligada else "0")
 
 
@@ -149,9 +158,9 @@ class LoginM365:
     def iniciar(self) -> dict[str, str]:
         with self._trava:
             if self._estado == "aguardando":
-                return {"estado": self._estado, "mensagem": "A janela de login já está aberta."}
+                return {"estado": self._estado, "mensagem": MENSAGEM_JANELA_ABERTA}
             self._estado = "aguardando"
-            self._mensagem = "Entre na sua conta na janela que abriu."
+            self._mensagem = MENSAGEM_AGUARDANDO_LOGIN
         threading.Thread(target=self._executar, daemon=True).start()
         return self.estado()
 
@@ -163,7 +172,7 @@ class LoginM365:
         except ErroNavegador as erro:
             self._definir("erro", str(erro))
         else:
-            self._definir("conectado", "Conta do Microsoft 365 conectada.")
+            self._definir("conectado", MENSAGEM_CONECTADO_M365)
 
     def _definir(self, estado: str, mensagem: str) -> None:
         with self._trava:
@@ -208,7 +217,7 @@ def registrar_rotas(
             _com_banco(lambda c: gravar_motor(c, entrada.motor))
         except ErroConfiguracao as erro:
             raise _erro(erro) from erro
-        return {"mensagem": "Motor salvo. Vale na próxima vez que o Alfred abrir."}
+        return {"mensagem": MENSAGEM_MOTOR_SALVO}
 
     @app.put("/alfred/configuracoes/pasta-onedrive")
     def pasta(entrada: EntradaPasta) -> dict[str, str]:
@@ -216,7 +225,7 @@ def registrar_rotas(
             _com_banco(lambda c: gravar_pasta_onedrive(c, entrada.caminho))
         except ErroConfiguracao as erro:
             raise _erro(erro) from erro
-        return {"mensagem": "Pasta salva."}
+        return {"mensagem": MENSAGEM_PASTA_SALVA}
 
     @app.put("/alfred/configuracoes/integracoes/{nome}")
     def integracao(nome: str, entrada: EntradaIntegracao) -> dict[str, str]:
@@ -224,7 +233,7 @@ def registrar_rotas(
             _com_banco(lambda c: gravar_integracao(c, nome, entrada.ligada))
         except ErroConfiguracao as erro:
             raise _erro(erro) from erro
-        return {"mensagem": "Integração atualizada."}
+        return {"mensagem": MENSAGEM_INTEGRACAO_ATUALIZADA}
 
     @app.get("/alfred/configuracoes/microsoft-365")
     def estado_m365() -> dict[str, str]:
