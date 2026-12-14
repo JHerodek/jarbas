@@ -136,6 +136,6 @@ Commit 8e313b1 (já na `main`). Achados: L-1 e L-2 (`cacador-logica`) e F-1 (`ca
 - [x] **FC-r3-T02** ` -- ` no meio da linha só corta resto curto · média · origem: L-1
   - Arquivos: `src/alfred/text/cleanup.py`; `tests/text/test_cleanup.py`.
   - Aceite: `test_traco_duplo_no_meio_da_frase_mantem_o_resto` falha antes e passa depois.
-- [ ] **FC-r3-T03** Parágrafo do tamanho do orçamento não vira trecho vazio · baixa · origem: L-2
+- [x] **FC-r3-T03** Parágrafo do tamanho do orçamento não vira trecho vazio · baixa · origem: L-2
   - Arquivos: `src/alfred/automations/document_summary.py`; `tests/automations/test_document_summary.py`.
   - Aceite: `test_paragrafo_do_tamanho_do_orcamento_e_escolhido` falha antes e passa depois.
