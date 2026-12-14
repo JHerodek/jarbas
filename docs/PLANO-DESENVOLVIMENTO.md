@@ -200,7 +200,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 
 ### F4: Teams (chats e reuniões)
 
-- [ ] **F4-T01** Conector Teams Web: chats · P0 · depende de: F3-T01
+- [x] **F4-T01** Conector Teams Web: chats · P0 · depende de: F3-T01
   - Registrar o conector `teams_web`: lista os chats com mensagens novas e lê as mensagens recentes de um chat (autor, hora, texto) em teams.microsoft.com, com o mesmo perfil de navegador. Somente leitura.
   - Arquivos: `src/alfred/connectors/teams_web.py`, `src/alfred/browser/selectors/teams.py`, `tests/connectors/test_teams_web.py`, `tests/fixtures/pages/teams_chats.html`, `tests/fixtures/pages/teams_chat_thread.html`.
   - Aceite: `uv run pytest tests/connectors/test_teams_web.py` passa.
