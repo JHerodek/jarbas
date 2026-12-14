@@ -4,8 +4,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * OpenJarvis design tokens.
- * Zinc/slate neutrals, blue accent. Light default, dark via class or system pref.
+ * Alfred design tokens (LAYOUT.md): tema escuro azul-petróleo, destaques em ciano
+ * e âmbar. Claro como alternativa; escuro é o padrão do Alfred.
  */
 
 @layer base {
@@ -69,13 +69,13 @@
   }
 
   .dark {
-    --color-bg: #0a0a0b;
-    --color-bg-secondary: #121214;
-    --color-bg-tertiary: #18181b;
-    --color-surface: #121214;
-    --color-sidebar: rgba(12, 12, 14, 0.72);
-    --color-border: rgba(255, 255, 255, 0.09);
-    --color-border-subtle: rgba(255, 255, 255, 0.05);
+    --color-bg: #05090d;
+    --color-bg-secondary: #08121a;
+    --color-bg-tertiary: #0c1b26;
+    --color-surface: #08131b;
+    --color-sidebar: rgba(6, 14, 20, 0.78);
+    --color-border: rgba(34, 211, 238, 0.2);
+    --color-border-subtle: rgba(34, 211, 238, 0.08);
 
     --color-text: #ededef;
     --color-text-secondary: #8d8d93;
@@ -753,4 +753,14 @@
   color: var(--color-on-accent, #ffffff);
   background: var(--color-accent);
   text-decoration: none;
+}
+
+/* Títulos de painel no estilo HUD: caixa alta e monoespaçada (LAYOUT.md). */
+.titulo-painel {
+  font-family: var(--font-hud);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
 }

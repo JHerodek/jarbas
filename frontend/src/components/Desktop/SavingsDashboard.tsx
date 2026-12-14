@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type React from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { LEADERBOARD_ENABLED, SUPABASE_ANON_KEY, SUPABASE_URL } from '../../lib/supabase';
+import { economia as t } from '../../i18n/pt-BR/economia';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -249,37 +249,6 @@ function fmtDuration(hours: number): string {
 // Component
 // ---------------------------------------------------------------------------
 
-const BLOCKED_WORDS = new Set([
-  "ass","asshole","bastard","bitch","bollocks","bullshit","cock","crap",
-  "cunt","damn","dick","douchebag","fag","faggot","fuck","fucker","fucking",
-  "goddamn","hell","jackass","jerk","motherfucker","nigga","nigger","penis",
-  "piss","prick","pussy","retard","shit","slut","twat","vagina","wanker","whore",
-]);
-
-function isProfane(text: string): boolean {
-  const words = text.toLowerCase().replace(/[^a-z]/g, ' ').split(/\s+/);
-  for (const w of words) {
-    if (BLOCKED_WORDS.has(w)) return true;
-    for (const b of BLOCKED_WORDS) {
-      if (w.includes(b)) return true;
-    }
-  }
-  return false;
-}
-
-const OPTIN_KEY = 'openjarvis-desktop-optin';
-const OPTIN_NAME_KEY = 'openjarvis-desktop-display-name';
-const OPTIN_EMAIL_KEY = 'openjarvis-desktop-email';
-const OPTIN_ANONID_KEY = 'openjarvis-desktop-anon-id';
-
-function getOrCreateAnonId(): string {
-  const stored = localStorage.getItem(OPTIN_ANONID_KEY);
-  if (stored) return stored;
-  const id = crypto.randomUUID();
-  localStorage.setItem(OPTIN_ANONID_KEY, id);
-  return id;
-}
-
 const REFRESH_INTERVAL_MS = 5000;
 
 export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
@@ -287,14 +256,6 @@ export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [optInEnabled, setOptInEnabled] = useState(localStorage.getItem(OPTIN_KEY) === 'true');
-  const [displayName, setDisplayName] = useState(localStorage.getItem(OPTIN_NAME_KEY) || '');
-  const [emailStored, setEmailStored] = useState(localStorage.getItem(OPTIN_EMAIL_KEY) || '');
-  const [nameInput, setNameInput] = useState(localStorage.getItem(OPTIN_NAME_KEY) || '');
-  const [emailInput, setEmailInput] = useState(localStorage.getItem(OPTIN_EMAIL_KEY) || '');
-  const [nameError, setNameError] = useState('');
-  const [showOptIn, setShowOptIn] = useState(false);
-  const anonId = getOrCreateAnonId();
 
   const fetchData = useCallback(async () => {
     try {
@@ -316,76 +277,17 @@ export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
     return () => clearInterval(timer);
   }, [fetchData]);
 
-  // Share savings to Supabase when opted in and data changes. Skipped entirely
-  // when no anon key was built in (leaderboard disabled).
-  useEffect(() => {
-    if (!LEADERBOARD_ENABLED || !optInEnabled || !displayName || !data) return;
-    const dollarSavings = data.per_provider.reduce((s, p) => s + p.total_cost, 0);
-    const energySaved = data.per_provider.reduce((s, p) => s + (p.energy_wh || 0), 0);
-    const flopsSaved = data.per_provider.reduce((s, p) => s + (p.flops || 0), 0);
-    invoke('submit_savings', {
-      supabaseUrl: SUPABASE_URL,
-      supabaseKey: SUPABASE_ANON_KEY,
-      payload: {
-        anon_id: anonId,
-        display_name: displayName,
-        email: emailStored,
-        total_calls: data.total_calls,
-        total_tokens: data.total_tokens,
-        dollar_savings: dollarSavings,
-        energy_wh_saved: energySaved,
-        flops_saved: flopsSaved,
-        token_counting_version: data.token_counting_version ?? 1,
-      },
-    }).catch(() => {});
-  }, [data, optInEnabled, displayName, anonId]);
-
-  const handleOptInJoin = () => {
-    const trimmed = nameInput.trim();
-    const trimmedEmail = emailInput.trim();
-    if (!trimmed || trimmed.length < 2 || trimmed.length > 30) {
-      setNameError('Name must be 2-30 characters');
-      return;
-    }
-    if (isProfane(trimmed)) {
-      setNameError('Please choose a different name');
-      return;
-    }
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setNameError('Please enter a valid email address');
-      return;
-    }
-    setNameError('');
-    localStorage.setItem(OPTIN_KEY, 'true');
-    localStorage.setItem(OPTIN_NAME_KEY, trimmed);
-    localStorage.setItem(OPTIN_EMAIL_KEY, trimmedEmail);
-    setOptInEnabled(true);
-    setDisplayName(trimmed);
-    setEmailStored(trimmedEmail);
-    setShowOptIn(false);
-  };
-
-  const handleOptOut = () => {
-    localStorage.removeItem(OPTIN_KEY);
-    localStorage.removeItem(OPTIN_NAME_KEY);
-    localStorage.removeItem(OPTIN_EMAIL_KEY);
-    setOptInEnabled(false);
-    setDisplayName('');
-    setEmailStored('');
-    setShowOptIn(false);
-  };
-
   if (!loading && !data && !error) {
     return (
       <div style={styles.container}>
         <div style={styles.header}>
-          <h2 style={styles.title}>Savings Dashboard</h2>
+          <h2 style={styles.title}>{t.titulo}</h2>
         </div>
         <div style={styles.emptyState}>
           <div style={{ fontSize: 40, opacity: 0.4 }}>$</div>
           <div style={styles.emptyText}>
-            No savings data available.<br />
-            Start making inference requests to see savings vs cloud providers.
+            {t.semDadosLinha1}<br />
+            {t.semDadosLinha2}
           </div>
         </div>
       </div>
@@ -407,174 +309,37 @@ export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
 
       {/* Header */}
       <div style={styles.header}>
-        <h2 style={styles.title}>Savings Dashboard</h2>
+        <h2 style={styles.title}>{t.titulo}</h2>
         <span style={styles.liveBadge}>
           <span style={styles.liveDot} />
-          Live - {REFRESH_INTERVAL_MS / 1000}s
+          {t.aoVivo(REFRESH_INTERVAL_MS / 1000)}
         </span>
       </div>
 
       {error && <div style={styles.errorBanner}>{error}</div>}
 
-      {/* Leaderboard Opt-in */}
-      {showOptIn ? (
-        <div style={{ ...styles.statCard, marginBottom: 24, padding: 20 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: colors.text }}>
-            Share Your Savings
-          </div>
-          <div style={{ fontSize: 13, color: colors.textMuted, marginBottom: 14, lineHeight: 1.5 }}>
-            Opt in to privately share your savings for the chance to win a Mac Mini!
-          </div>
-          <div style={{ marginBottom: 8 }}>
-            <input
-              type="text"
-              value={nameInput}
-              onChange={(e) => { setNameInput(e.target.value); setNameError(''); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleOptInJoin(); }}
-              placeholder="Display name for leaderboard"
-              maxLength={30}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: 8,
-                background: colors.bg,
-                border: `1px solid ${colors.border}`,
-                color: colors.text,
-                fontSize: 14,
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-          <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 12, color: colors.textMuted, marginBottom: 4 }}>
-              Email <span style={{ color: colors.red }}>*</span>
-              <span style={{ fontWeight: 400, marginLeft: 4, opacity: 0.7 }}>(never shown publicly)</span>
-            </div>
-            <input
-              type="email"
-              value={emailInput}
-              onChange={(e) => { setEmailInput(e.target.value); setNameError(''); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleOptInJoin(); }}
-              placeholder="your@email.com"
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: 8,
-                background: colors.bg,
-                border: `1px solid ${colors.border}`,
-                color: colors.text,
-                fontSize: 14,
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
-            />
-            {nameError && (
-              <div style={{ fontSize: 12, color: colors.red, marginTop: 4 }}>{nameError}</div>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              onClick={handleOptInJoin}
-              style={{
-                padding: '8px 18px',
-                borderRadius: 8,
-                background: colors.accent,
-                color: '#1e1e2e',
-                fontWeight: 600,
-                fontSize: 13,
-                border: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              Join Leaderboard
-            </button>
-            <button
-              onClick={() => setShowOptIn(false)}
-              style={{
-                padding: '8px 14px',
-                borderRadius: 8,
-                background: 'transparent',
-                color: colors.textMuted,
-                fontSize: 13,
-                border: `1px solid ${colors.border}`,
-                cursor: 'pointer',
-              }}
-            >
-              Cancel
-            </button>
-            {optInEnabled && (
-              <button
-                onClick={handleOptOut}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: 8,
-                  background: 'transparent',
-                  color: colors.red,
-                  fontSize: 13,
-                  border: `1px solid ${colors.border}`,
-                  cursor: 'pointer',
-                  marginLeft: 'auto',
-                }}
-              >
-                Opt Out
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button
-            onClick={() => setShowOptIn(true)}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 8,
-              background: optInEnabled ? 'rgba(166,227,161,0.15)' : colors.surface,
-              border: optInEnabled ? `1px solid ${colors.green}` : `1px solid ${colors.border}`,
-              color: optInEnabled ? colors.green : colors.textMuted,
-              fontSize: 12,
-              fontWeight: 500,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            {optInEnabled ? `Sharing as "${displayName}"` : 'Share Your Savings'}
-          </button>
-          <a
-            href="https://open-jarvis.github.io/OpenJarvis/leaderboard"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ fontSize: 12, color: colors.accent, textDecoration: 'none' }}
-          >
-            View Leaderboard ↗
-          </a>
-        </div>
-      )}
-
       {/* Stat cards row */}
       <div style={styles.statsGrid}>
         <div style={styles.statCard}>
-          <div style={styles.statLabel}>Total Requests</div>
+          <div style={styles.statLabel}>{t.totalRequisicoes}</div>
           <div style={styles.statValue}>
             {(data?.total_calls ?? 0).toLocaleString()}
           </div>
         </div>
         <div style={styles.statCard}>
-          <div style={styles.statLabel}>Total Tokens</div>
+          <div style={styles.statLabel}>{t.totalTokens}</div>
           <div style={styles.statValue}>
             {(data?.total_tokens ?? 0).toLocaleString()}
           </div>
         </div>
         <div style={styles.statCard}>
-          <div style={styles.statLabel}>Session Duration</div>
+          <div style={styles.statLabel}>{t.duracaoSessao}</div>
           <div style={styles.statValue}>
             {fmtDuration(data?.session_duration_hours ?? 0)}
           </div>
         </div>
         <div style={styles.statCard}>
-          <div style={styles.statLabel}>Local Cost</div>
+          <div style={styles.statLabel}>{t.custoLocal}</div>
           <div style={{ ...styles.statValue, color: colors.green }}>
             {fmtDollar(data?.local_cost ?? 0)}
           </div>
@@ -582,7 +347,7 @@ export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
       </div>
 
       {/* Provider savings cards */}
-      <div style={styles.sectionHeading}>Savings vs Cloud Providers*</div>
+      <div style={styles.sectionHeading}>{t.economiaVsProvedores}</div>
       <div style={styles.providersGrid}>
         {providers.map((p) => (
           <div
@@ -597,11 +362,11 @@ export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
             <div style={styles.savingsAmount}>{fmtDollar(p.total_cost)}</div>
             <div style={styles.breakdown}>
               <div>
-                <div style={styles.breakdownLabel}>Input Saved</div>
+                <div style={styles.breakdownLabel}>{t.entradaEconomizada}</div>
                 <div style={styles.breakdownValue}>{fmtDollar(p.input_cost)}</div>
               </div>
               <div>
-                <div style={styles.breakdownLabel}>Output Saved</div>
+                <div style={styles.breakdownLabel}>{t.saidaEconomizada}</div>
                 <div style={styles.breakdownValue}>{fmtDollar(p.output_cost)}</div>
               </div>
             </div>
@@ -610,36 +375,36 @@ export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
       </div>
 
       <div style={{ fontSize: 11, color: colors.textMuted, marginTop: 8, lineHeight: 1.5 }}>
-        *Savings estimates assume local models (e.g. Qwen, Nemotron, Kimi) produce roughly the same number of tokens per request, on average, as closed-source cloud models.
+        {t.notaEstimativas}
       </div>
 
       {/* Cloud Agent Platforms */}
       {cloudAgent && (
         <>
-          <div style={styles.sectionHeading}>vs Cloud Agent Platforms</div>
+          <div style={styles.sectionHeading}>{t.economiaVsPlataformas}</div>
           <div style={styles.cloudAgentCard}>
-            <div style={styles.providerName}>Typical Cloud Agent Platform</div>
-            <div style={styles.providerModel}>based on published API pricing tiers</div>
+            <div style={styles.providerName}>{t.plataformaTipica}</div>
+            <div style={styles.providerModel}>{t.baseadoEmPrecos}</div>
             <div style={styles.cloudAgentGrid}>
               <div>
-                <div style={styles.breakdownLabel}>MODERATE USE</div>
+                <div style={styles.breakdownLabel}>{t.usoModerado}</div>
                 <div style={{ ...styles.breakdownValue, color: colors.yellow, fontSize: 20 }}>
-                  ${cloudAgent.moderate_low}&ndash;{cloudAgent.moderate_high}/mo
+                  {t.faixaMensalModerado(cloudAgent.moderate_low, cloudAgent.moderate_high)}
                 </div>
               </div>
               <div>
-                <div style={styles.breakdownLabel}>HEAVY USE</div>
+                <div style={styles.breakdownLabel}>{t.usoIntenso}</div>
                 <div style={{ ...styles.breakdownValue, color: colors.red, fontSize: 20 }}>
-                  ${cloudAgent.heavy_low}&ndash;{cloudAgent.heavy_high}+/mo
+                  {t.faixaMensalIntenso(cloudAgent.heavy_low, cloudAgent.heavy_high)}
                 </div>
               </div>
               <div>
-                <div style={styles.breakdownLabel}>YOUR COST</div>
+                <div style={styles.breakdownLabel}>{t.seuCusto}</div>
                 <div style={{ ...styles.breakdownValue, color: colors.green, fontSize: 24 }}>
                   $0.00
                 </div>
                 <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 2 }}>
-                  local inference
+                  {t.inferenciaLocal}
                 </div>
               </div>
             </div>
@@ -648,7 +413,7 @@ export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
       )}
 
       {/* Monthly Projection */}
-      <div style={styles.sectionHeading}>Monthly Projection</div>
+      <div style={styles.sectionHeading}>{t.projecaoMensal}</div>
       <div style={styles.providersGrid}>
         {providers.map((p) => (
           <div
@@ -658,13 +423,13 @@ export function SavingsDashboard({ apiUrl }: { apiUrl: string }) {
               borderTop: `3px solid ${PROVIDER_COLORS[p.provider] ?? colors.accent}`,
             }}
           >
-            <div style={styles.providerName}>vs {p.label}</div>
-            <div style={styles.providerModel}>projected monthly savings</div>
+            <div style={styles.providerName}>{t.vsProvedor(p.label)}</div>
+            <div style={styles.providerModel}>{t.economiaMensalProjetada}</div>
             <div style={styles.savingsAmount}>
               {fmtDollar(projection[p.provider] ?? 0)}
             </div>
             <div style={{ fontSize: 12, color: colors.textMuted }}>
-              per month at current rate
+              {t.porMesNoRitmoAtual}
             </div>
           </div>
         ))}

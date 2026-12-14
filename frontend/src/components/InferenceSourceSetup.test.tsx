@@ -9,6 +9,8 @@ import {
   persistAndStartInferenceSource,
   type InferenceSourceSubmission,
 } from './InferenceSourceSetup';
+import { configuracoes } from '../i18n/pt-BR/configuracoes';
+import { comum } from '../i18n/pt-BR/comum';
 
 describe('first-run inference source navigation', () => {
   it('requires a second, explicit confirmation before local setup', () => {
@@ -24,10 +26,10 @@ describe('first-run inference source navigation', () => {
   it('renders both sources without claiming either has started', () => {
     const html = renderToStaticMarkup(<InferenceSourceChooser onChoose={vi.fn()} />);
 
-    expect(html).toContain('Local Ollama');
-    expect(html).toContain('OpenAI-compatible server');
-    expect(html).toContain('Nothing is installed, started, or downloaded until you confirm');
-    expect(html).not.toContain('Starting local setup');
+    expect(html).toContain(configuracoes.ollamaLocal);
+    expect(html).toContain(configuracoes.servidorCompativel);
+    expect(html).toContain(configuracoes.nadaInstaladoAteConfirmar);
+    expect(html).not.toContain(configuracoes.iniciandoConfiguracaoLocal);
   });
 
   it('discloses the model download and offers a no-op back path', () => {
@@ -35,11 +37,10 @@ describe('first-run inference source navigation', () => {
       <OllamaConsent onBack={vi.fn()} onConfirm={vi.fn()} />,
     );
 
-    expect(html).toContain('may download one model');
-    expect(html).toContain('several gigabytes');
-    expect(html).toContain('Going back leaves Ollama stopped');
-    expect(html).toContain('Use Ollama and continue');
-    expect(html).toContain('Back');
+    expect(html).toContain(configuracoes.permitirConfiguracaoLocalTexto);
+    expect(html).toContain(configuracoes.voltarDeixaOllamaParado);
+    expect(html).toContain(configuracoes.usarOllamaContinuar);
+    expect(html).toContain(comum.voltar);
   });
 
   it('requires endpoint coordinates and keeps an explicit cancel control', () => {
@@ -47,12 +48,12 @@ describe('first-run inference source navigation', () => {
       <CustomEndpointSetup onCancel={vi.fn()} onConfirm={vi.fn()} />,
     );
 
-    expect(html).toContain('Server URL');
-    expect(html).toContain('Model ID');
-    expect(html).toMatch(/aria-label="Server URL"[^>]*required/);
-    expect(html).toMatch(/aria-label="Model ID"[^>]*required/);
-    expect(html).toContain('Ollama will not start or download models');
-    expect(html).toContain('Cancel');
+    expect(html).toContain(configuracoes.urlServidor);
+    expect(html).toContain(configuracoes.rotuloIdModelo);
+    expect(html).toMatch(new RegExp(`aria-label="${configuracoes.urlServidor}"[^>]*required`));
+    expect(html).toMatch(new RegExp(`aria-label="${configuracoes.rotuloIdModelo}"[^>]*required`));
+    expect(html).toContain(configuracoes.conecteServidorAviso);
+    expect(html).toContain(comum.cancelar);
   });
 
   it('renders a source-change recovery action with a guarded busy state', () => {
@@ -63,9 +64,9 @@ describe('first-run inference source navigation', () => {
       <InferenceRecoveryButton recovering onChange={vi.fn()} />,
     );
 
-    expect(ready).toContain('Change inference source');
+    expect(ready).toContain(configuracoes.mudarOrigemInferencia);
     expect(ready).not.toMatch(/ disabled(?:=""|>)/);
-    expect(stopping).toContain('Stopping setup...');
+    expect(stopping).toContain(configuracoes.parandoConfiguracao);
     expect(stopping).toMatch(/ disabled(?:=""|>)/);
   });
 });

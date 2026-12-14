@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type React from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { rastreamento as t } from '../../i18n/pt-BR/rastreamento';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -376,7 +377,7 @@ function StepDataView({ data }: { data: TraceStepData }) {
           style={styles.expandButton}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? 'Show less' : `Show ${entries.length - 3} more fields...`}
+          {expanded ? t.mostrarMenos : t.mostrarMais(entries.length - 3)}
         </button>
       )}
     </div>
@@ -486,8 +487,8 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
         <div style={styles.emptyState}>
           <div style={styles.emptyIcon}>&#x1F50D;</div>
           <div style={styles.emptyText}>
-            No traces available.<br />
-            Traces are recorded when queries are processed through the system.
+            {t.semRastros}<br />
+            {t.semRastrosDescricao}
           </div>
         </div>
       </div>
@@ -499,8 +500,8 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
       {/* Left panel - trace list */}
       <div style={styles.listPanel}>
         <div style={styles.listHeader}>
-          <h2 style={styles.listTitle}>Traces</h2>
-          <p style={styles.listSubtitle}>{traces.length} recent traces</p>
+          <h2 style={styles.listTitle}>{t.titulo}</h2>
+          <p style={styles.listSubtitle}>{t.recentes(traces.length)}</p>
         </div>
 
         {error && <div style={styles.errorBanner}>{error}</div>}
@@ -531,7 +532,7 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
                 <div style={styles.traceItemId}>{truncateId(trace.id)}</div>
                 <div style={styles.traceItemQuery}>{trace.query}</div>
                 <div style={styles.traceItemMeta}>
-                  <span>{trace.steps.length} steps</span>
+                  <span>{t.passos(trace.steps.length)}</span>
                   <span>{formatTimestamp(trace.created_at)}</span>
                 </div>
               </div>
@@ -544,39 +545,39 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
       <div style={styles.detailPanel}>
         {!selectedId && (
           <div style={styles.placeholder}>
-            Select a trace from the list to inspect its steps.
+            {t.selecioneRastro}
           </div>
         )}
 
         {selectedId && detailLoading && (
-          <div style={styles.placeholder}>Loading trace...</div>
+          <div style={styles.placeholder}>{t.carregandoRastro}</div>
         )}
 
         {selectedId && !detailLoading && traceDetail && (
           <>
             <div style={styles.detailHeader}>
               <h3 style={styles.detailTitle}>
-                Trace {truncateId(traceDetail.id)}
+                {t.rastro(truncateId(traceDetail.id))}
               </h3>
               <p style={styles.detailQuery}>
-                Query: &quot;{traceDetail.query}&quot;
+                {t.consulta(traceDetail.query)}
               </p>
               <div style={styles.detailStats}>
                 <span>
-                  Steps:{' '}
+                  {t.passosRotulo}{' '}
                   <span style={styles.detailStatValue}>
                     {traceDetail.steps.length}
                   </span>
                 </span>
                 <span>
-                  Total:{' '}
+                  {t.total}{' '}
                   <span style={styles.detailStatValue}>
                     {formatDuration(totalDuration)}
                   </span>
                 </span>
                 {traceDetail.created_at && (
                   <span>
-                    Created:{' '}
+                    {t.criadoEm}{' '}
                     <span style={styles.detailStatValue}>
                       {formatTimestamp(traceDetail.created_at)}
                     </span>
@@ -588,7 +589,7 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
             <div style={styles.detailScroll}>
               {traceDetail.steps.length === 0 ? (
                 <div style={styles.placeholder}>
-                  This trace contains no steps.
+                  {t.semPassos}
                 </div>
               ) : (
                 <div style={styles.timelineContainer}>

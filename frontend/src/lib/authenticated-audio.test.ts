@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 vi.mock('./api', () => ({ apiFetch: mocks.apiFetch }));
+import { voz } from '../i18n/pt-BR/voz';
 import { loadAudioSource } from './authenticated-audio';
 
 function deferred<T>() {
@@ -62,7 +63,7 @@ describe('authenticated audio source lifecycle', () => {
     mocks.apiFetch.mockResolvedValue(new Response(null, { status: 401 }));
     const ready = vi.fn(); const error = vi.fn();
     const dispose = loadAudioSource('/api/digest/audio', ready, error);
-    await vi.waitFor(() => expect(error).toHaveBeenCalledWith('Failed to load audio (401)'));
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith(voz.falhaCarregarAudioStatus(401)));
     expect(ready).not.toHaveBeenCalled(); expect(URL.createObjectURL).not.toHaveBeenCalled(); dispose();
   });
 

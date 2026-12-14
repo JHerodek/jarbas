@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import type React from 'react';
+import { configuracoes as t } from '../../i18n/pt-BR/configuracoes';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -135,10 +136,10 @@ export function SettingsPanel({ onSettingsChange }: SettingsPanelProps) {
 
   return (
     <div style={styles.container}>
-      <h2 style={styles.heading}>Settings</h2>
+      <h2 style={styles.heading}>{t.titulo}</h2>
 
       <div style={styles.fieldGroup}>
-        <label style={styles.label}>API URL</label>
+        <label style={styles.label}>{t.urlApi}</label>
         <input
           style={styles.input}
           type="text"
@@ -151,7 +152,7 @@ export function SettingsPanel({ onSettingsChange }: SettingsPanelProps) {
       </div>
 
       <div style={styles.fieldGroup}>
-        <label style={styles.label}>Auto-refresh interval</label>
+        <label style={styles.label}>{t.intervaloAtualizacao}</label>
         <select
           style={styles.select}
           value={settings.refreshInterval}
@@ -162,17 +163,17 @@ export function SettingsPanel({ onSettingsChange }: SettingsPanelProps) {
             }))
           }
         >
-          <option value={1}>1 second</option>
-          <option value={2}>2 seconds</option>
-          <option value={5}>5 seconds</option>
-          <option value={10}>10 seconds</option>
-          <option value={30}>30 seconds</option>
-          <option value={60}>60 seconds</option>
+          <option value={1}>{t.segundos(1)}</option>
+          <option value={2}>{t.segundos(2)}</option>
+          <option value={5}>{t.segundos(5)}</option>
+          <option value={10}>{t.segundos(10)}</option>
+          <option value={30}>{t.segundos(30)}</option>
+          <option value={60}>{t.segundos(60)}</option>
         </select>
       </div>
 
       <div style={styles.fieldGroup}>
-        <label style={styles.label}>Theme</label>
+        <label style={styles.label}>{t.tema}</label>
         <div style={styles.toggleRow}>
           <button
             type="button"
@@ -182,7 +183,7 @@ export function SettingsPanel({ onSettingsChange }: SettingsPanelProps) {
             }}
             onClick={() => setSettings((s) => ({ ...s, theme: 'dark' }))}
           >
-            Dark
+            {t.temaEscuro}
           </button>
           <button
             type="button"
@@ -192,12 +193,12 @@ export function SettingsPanel({ onSettingsChange }: SettingsPanelProps) {
             }}
             onClick={() => setSettings((s) => ({ ...s, theme: 'light' }))}
           >
-            Light
+            {t.temaClaro}
           </button>
         </div>
       </div>
 
-      {saved && <div style={styles.savedNotice}>Settings saved</div>}
+      {saved && <div style={styles.savedNotice}>{t.configSalvas}</div>}
     </div>
   );
 }

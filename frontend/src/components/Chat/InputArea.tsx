@@ -13,6 +13,7 @@ import {
 } from '../../lib/chat-telemetry';
 import { MicButton } from './MicButton';
 import { useSpeech } from '../../hooks/useSpeech';
+import { chat } from '../../i18n/pt-BR/chat';
 import type {
   ChatMessage,
   MessageTelemetry,
@@ -176,7 +177,7 @@ export function InputArea() {
     const content = input.trim();
     if (!content || streamState.isStreaming) return;
     if (!selectedModel) {
-      toast.error('Pick a model first (⌘K)');
+      toast.error(chat.entrada.escolhaModelo);
       return;
     }
 
@@ -237,7 +238,7 @@ export function InputArea() {
     setStreamState({
       conversationId: convId,
       isStreaming: true,
-      phase: deepResearch ? 'Researching...' : 'Generating...',
+      phase: deepResearch ? chat.fase.pesquisando : chat.fase.gerando,
       elapsedMs: 0,
       activeToolCalls: [],
       content: '',
@@ -247,8 +248,8 @@ export function InputArea() {
       level: 'info',
       category: 'chat',
       message: deepResearch
-        ? `Research: "${content.slice(0, 80)}${content.length > 80 ? '...' : ''}"`
-        : `Request: "${content.slice(0, 80)}${content.length > 80 ? '...' : ''}" → ${selectedModel}`,
+        ? chat.registro.pesquisa(`${content.slice(0, 80)}${content.length > 80 ? '...' : ''}`)
+        : chat.registro.requisicao(`${content.slice(0, 80)}${content.length > 80 ? '...' : ''}`, selectedModel),
     });
 
     try {
@@ -267,7 +268,7 @@ export function InputArea() {
               status: 'pending',
             };
             researchTraces.push(trace);
-            setStreamState({ phase: `Searching: ${trace.query}` });
+            setStreamState({ phase: chat.fase.buscando(trace.query) });
             updateLastAssistant(
               convId,
               accumulatedContent,
@@ -282,7 +283,7 @@ export function InputArea() {
               timestamp: Date.now(),
               level: 'info',
               category: 'tool',
-              message: `Search: "${trace.query}"${trace.person ? ` (person: ${trace.person})` : ''}`,
+              message: chat.registro.busca(trace.query, trace.person),
             });
           } else if (ev.type === 'search_result') {
             const pending = [...researchTraces].reverse().find((t) => t.status === 'pending');
@@ -339,16 +340,16 @@ export function InputArea() {
             // missing, KnowledgeStore locked, etc.). Without surfacing the
             // message, the user sees only the generic "No response was
             // generated" fallback and has no way to self-diagnose.
-            const msg = ev.message || 'Research failed (no detail provided)';
+            const msg = ev.message || chat.erro.pesquisaSemDetalhe;
             accumulatedContent = accumulatedContent
-              ? `${accumulatedContent}\n\n**Research stopped:** ${msg}`
-              : `**Research failed:** ${msg}`;
+              ? `${accumulatedContent}\n\n${chat.erro.pesquisaInterrompida} ${msg}`
+              : `${chat.erro.falhaPesquisa} ${msg}`;
             setStreamState({ content: accumulatedContent, phase: '' });
             useAppStore.getState().addLogEntry({
               timestamp: Date.now(),
               level: 'error',
               category: 'chat',
-              message: `Deep Research error: ${msg}`,
+              message: chat.registro.erroPesquisa(msg),
             });
             toast.error(msg, { duration: 8000 });
           } else if (ev.type === 'done') {
@@ -384,12 +385,12 @@ export function InputArea() {
         const eventName = sseEvent.event;
 
         if (eventName === 'agent_turn_start') {
-          setStreamState({ phase: 'Agent thinking...' });
+          setStreamState({ phase: chat.fase.agentePensando });
         } else if (eventName === 'inference_start') {
-          setStreamState({ phase: 'Generating...' });
+          setStreamState({ phase: chat.fase.gerando });
           useAppStore.getState().addLogEntry({
             timestamp: Date.now(), level: 'info', category: 'chat',
-            message: `Generating with ${selectedModel}...`,
+            message: chat.registro.gerandoCom(selectedModel),
           });
         } else if (eventName === 'tool_call_start') {
           try {
@@ -402,13 +403,13 @@ export function InputArea() {
             };
             toolCalls.push(tc);
             setStreamState({
-              phase: `Calling ${data.tool}...`,
+              phase: chat.fase.chamando(data.tool),
               activeToolCalls: [...toolCalls],
             });
             updateLastAssistant(convId, accumulatedContent, [...toolCalls]);
             useAppStore.getState().addLogEntry({
               timestamp: Date.now(), level: 'info', category: 'tool',
-              message: `Calling ${data.tool}(${serializeToolCallArguments(data.arguments)})`,
+              message: chat.registro.chamada(data.tool, serializeToolCallArguments(data.arguments)),
             });
           } catch {}
         } else if (eventName === 'tool_call_end') {
@@ -423,7 +424,7 @@ export function InputArea() {
               tc.result = data.result;
             }
             setStreamState({
-              phase: 'Generating...',
+              phase: chat.fase.gerando,
               activeToolCalls: [...toolCalls],
             });
             updateLastAssistant(convId, accumulatedContent, [...toolCalls]);
@@ -459,14 +460,14 @@ export function InputArea() {
     } catch (err: any) {
       if (err.name === 'AbortError') {
         // User cancelled or model switch — keep whatever was accumulated
-        if (!accumulatedContent) accumulatedContent = '(Generation stopped)';
+        if (!accumulatedContent) accumulatedContent = chat.erro.geracaoInterrompida;
       } else {
         const errMsg = err?.message || String(err);
         accumulatedContent =
-          accumulatedContent || `Error: ${errMsg}`;
+          accumulatedContent || chat.erro.erroGenerico(errMsg);
         useAppStore.getState().addLogEntry({
           timestamp: Date.now(), level: 'error', category: 'chat',
-          message: `Stream error: ${errMsg}`,
+          message: chat.registro.erroStream(errMsg),
         });
       }
       // If we tore out mid-research, make sure the live System panel
@@ -474,7 +475,7 @@ export function InputArea() {
       useAppStore.getState().setLiveEnergy(null);
     } finally {
       if (!accumulatedContent) {
-        accumulatedContent = 'No response was generated. Please try again.';
+        accumulatedContent = chat.erro.semResposta;
       }
       const totalMs = Date.now() - startTime;
       const appState = useAppStore.getState();
@@ -517,7 +518,7 @@ export function InputArea() {
       resetStream();
       useAppStore.getState().addLogEntry({
         timestamp: Date.now(), level: 'info', category: 'chat',
-        message: `Response: ${accumulatedContent.length} chars`,
+        message: chat.registro.resposta(accumulatedContent.length),
       });
       abortRef.current = null;
 
@@ -568,10 +569,10 @@ export function InputArea() {
               border: `1px solid ${deepResearch ? 'var(--color-accent)' : 'var(--color-border)'}`,
               color: deepResearch ? 'var(--color-accent)' : 'var(--color-text-tertiary)',
             }}
-            title={deepResearch ? 'Deep Research: on' : 'Deep Research: off'}
+            title={deepResearch ? chat.entrada.pesquisaLigada : chat.entrada.pesquisaDesligada}
           >
             <Search size={12} />
-            Deep Research
+            {chat.entrada.pesquisaProfunda}
           </button>
         </div>
         {deepResearch && corpusSync.syncing && corpusSync.itemsSynced > 0 && (
@@ -579,11 +580,11 @@ export function InputArea() {
             className="text-[11px] leading-snug"
             style={{ color: 'var(--color-text-tertiary)' }}
           >
-            Searching over{' '}
+            {chat.entrada.pesquisandoEm}{' '}
             <span key={corpusSync.itemsSynced} className="sync-bump" style={{ color: 'var(--color-text-secondary)' }}>
               {corpusSync.itemsSynced.toLocaleString()}
             </span>{' '}
-            items — sync in progress, results will improve as more data is indexed.
+            {chat.entrada.sincronizacao}
           </div>
         )}
       </div>
@@ -600,7 +601,7 @@ export function InputArea() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={selectedModel ? 'Message OpenJarvis...' : 'Pick a model first (⌘K)...'}
+          placeholder={selectedModel ? chat.entrada.placeholderComModelo : chat.entrada.placeholderSemModelo}
           rows={1}
           className="flex-1 bg-transparent outline-none resize-none text-sm leading-relaxed"
           style={{ color: 'var(--color-text)', maxHeight: '200px' }}
@@ -611,7 +612,7 @@ export function InputArea() {
             onClick={stopStreaming}
             className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer"
             style={{ background: 'var(--color-error)', color: 'var(--color-on-accent)' }}
-            title="Stop generating"
+            title={chat.entrada.pararGeracao}
           >
             <Square size={16} />
           </button>
@@ -626,7 +627,7 @@ export function InputArea() {
             <button
               onClick={sendMessage}
               disabled={streamState.isStreaming || !input.trim() || modelLoading || !selectedModel}
-              title={selectedModel ? 'Send message' : 'Pick a model first (⌘K)'}
+              title={selectedModel ? chat.entrada.enviarMensagem : chat.entrada.escolhaModelo}
               className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-default"
               style={{
                 background: input.trim() ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
@@ -640,8 +641,8 @@ export function InputArea() {
       </div>
       <div className="flex items-center justify-center mt-2 text-[11px]" style={{ color: 'var(--color-text-tertiary)' }}>
         <span>
-          <kbd className="font-mono">Enter</kbd> to send &middot;{' '}
-          <kbd className="font-mono">Shift+Enter</kbd> for new line
+          <kbd className="font-mono">Enter</kbd> {chat.entrada.dicaEnviar} &middot;{' '}
+          <kbd className="font-mono">Shift+Enter</kbd> {chat.entrada.dicaNovaLinha}
         </span>
       </div>
     </div>

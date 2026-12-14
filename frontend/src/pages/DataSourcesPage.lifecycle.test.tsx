@@ -5,6 +5,7 @@ vi.mock('../lib/store', () => ({ useAppStore: vi.fn() }));
 
 import { SyncStatusDisplay } from './DataSourcesPage';
 import type { SyncStatus } from '../types/connectors';
+import { fontes } from '../i18n/pt-BR/fontes';
 
 const baseStatus: SyncStatus = {
   state: 'idle',
@@ -31,15 +32,15 @@ describe('connector lifecycle status', () => {
   it('renders pending cleanup without a competing sync action', () => {
     const html = renderStatus({ ...baseStatus, state: 'stopping' });
 
-    expect(html).toContain('Disconnect pending');
-    expect(html).toContain('cleaned up before this source disconnects');
+    expect(html).toContain(fontes.desconexaoPendente);
+    expect(html).toContain(fontes.dadosSeraoApagados);
     expect(html).not.toContain('<button');
   });
 
   it('disables sync while another connector lifecycle action is active', () => {
     const html = renderStatus(baseStatus, true);
 
-    expect(html).toContain('Sync Now');
+    expect(html).toContain(fontes.sincronizarAgora);
     expect(html).toMatch(/<button[^>]*disabled/);
   });
 });

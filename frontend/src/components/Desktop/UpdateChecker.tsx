@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { atualizacao as t } from '../../i18n/pt-BR/atualizacao';
 
 type UpdateState = 'idle' | 'available' | 'downloading' | 'ready' | 'error';
 
@@ -92,7 +93,7 @@ export function UpdateChecker() {
 
       setState('ready');
     } catch (e: any) {
-      setErrorMsg(e?.message || 'Download failed');
+      setErrorMsg(e?.message || t.falhaDownload);
       setState('error');
       setTimeout(() => setState('idle'), 5000);
     }
@@ -103,7 +104,7 @@ export function UpdateChecker() {
       const { relaunch } = await import('@tauri-apps/plugin-process');
       await relaunch();
     } catch {
-      setErrorMsg('Please restart the application manually');
+      setErrorMsg(t.reinicieManualmente);
       setState('error');
       setTimeout(() => setState('idle'), 5000);
     }
@@ -121,18 +122,18 @@ export function UpdateChecker() {
     <div style={styles.banner}>
       {state === 'available' && (
         <div style={styles.row}>
-          <span>Update available: <strong>v{version}</strong></span>
+          <span>{t.disponivel}: <strong>v{version}</strong></span>
           <div style={styles.actions}>
-            <button style={styles.primaryBtn} onClick={handleDownload}>Download</button>
-            <button style={styles.secondaryBtn} onClick={() => setDismissed(true)}>Later</button>
-            <button style={styles.muteBtn} onClick={handleDisable}>Disable auto-updates</button>
+            <button style={styles.primaryBtn} onClick={handleDownload}>{t.baixar}</button>
+            <button style={styles.secondaryBtn} onClick={() => setDismissed(true)}>{t.maisTarde}</button>
+            <button style={styles.muteBtn} onClick={handleDisable}>{t.desativarAutomaticas}</button>
           </div>
         </div>
       )}
 
       {state === 'downloading' && (
         <div style={styles.row}>
-          <span>Downloading update... {progress}%</span>
+          <span>{t.baixando} {progress}%</span>
           <div style={styles.progressBar}>
             <div style={{ ...styles.progressFill, width: `${progress}%` }} />
           </div>
@@ -141,17 +142,17 @@ export function UpdateChecker() {
 
       {state === 'ready' && (
         <div style={styles.row}>
-          <span style={{ color: '#a6e3a1' }}>Update installed.</span>
+          <span style={{ color: '#a6e3a1' }}>{t.instalada}</span>
           <div style={styles.actions}>
-            <button style={styles.successBtn} onClick={handleRelaunch}>Relaunch now</button>
-            <button style={styles.secondaryBtn} onClick={() => setDismissed(true)}>Later</button>
+            <button style={styles.successBtn} onClick={handleRelaunch}>{t.reiniciarAgora}</button>
+            <button style={styles.secondaryBtn} onClick={() => setDismissed(true)}>{t.maisTarde}</button>
           </div>
         </div>
       )}
 
       {state === 'error' && (
         <div style={styles.row}>
-          <span style={{ color: '#f38ba8' }}>Update error: {errorMsg}</span>
+          <span style={{ color: '#f38ba8' }}>{t.erro}: {errorMsg}</span>
         </div>
       )}
     </div>

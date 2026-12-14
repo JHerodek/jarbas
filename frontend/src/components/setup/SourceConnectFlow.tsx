@@ -11,6 +11,8 @@ import { SOURCE_CATALOG } from '../../types/connectors';
 import { connectSource, getConnector } from '../../lib/connectors-api';
 import { getBase } from '../../lib/api';
 import type { ConnectRequest, ConnectorMeta } from '../../types/connectors';
+import { configuracaoInicial as t } from '../../i18n/pt-BR/configuracao-inicial';
+import { comum } from '../../i18n/pt-BR/comum';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -96,7 +98,7 @@ function FilesystemPanel({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-        Enter the path to your local {displayName} folder.
+        {t.informeCaminho(displayName)}
       </p>
       <div className="flex gap-2">
         <input
@@ -122,7 +124,7 @@ function FilesystemPanel({
           }}
         >
           {isConnecting ? <Loader2 size={14} className="animate-spin" /> : <FolderOpen size={14} />}
-          Connect
+          {comum.conectar}
         </button>
       </div>
       <button
@@ -130,7 +132,7 @@ function FilesystemPanel({
         className="text-xs self-start"
         style={{ color: 'var(--color-text-tertiary)' }}
       >
-        Skip for now
+        {t.pularPorEnquanto}
       </button>
     </div>
   );
@@ -184,13 +186,13 @@ function OAuthPanel({
     <div className="flex flex-col gap-4">
       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
         {waiting
-          ? `Waiting for ${displayName} authorization... Complete it in the browser window.`
-          : `Connect your ${displayName} account with one click.`}
+          ? t.aguardandoAutorizacao(displayName)
+          : t.conectarContaUmClique(displayName)}
       </p>
       {waiting ? (
         <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--color-accent)' }}>
           <Loader2 size={16} className="animate-spin" />
-          Waiting for authorization...
+          {t.aguardandoAutorizacaoCurta}
         </div>
       ) : (
         <button
@@ -202,7 +204,7 @@ function OAuthPanel({
           }}
         >
           <ExternalLink size={14} />
-          Connect {displayName}
+          {t.conectarNome(displayName)}
         </button>
       )}
       <button
@@ -210,7 +212,7 @@ function OAuthPanel({
         className="text-xs self-start"
         style={{ color: 'var(--color-text-tertiary)' }}
       >
-        Skip for now
+        {t.pularPorEnquanto}
       </button>
     </div>
   );
@@ -230,8 +232,7 @@ function LocalPanel({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-        {displayName} reads data directly from your Mac. Make sure the app is installed and
-        Full Disk Access is granted to OpenJarvis in System Settings.
+        {t.lerDadosDoMac(displayName)}
       </p>
       <div
         className="px-4 py-3 rounded-lg text-sm"
@@ -240,8 +241,7 @@ function LocalPanel({
           color: 'var(--color-text-secondary)',
         }}
       >
-        <strong>System Settings</strong> → Privacy &amp; Security → Full Disk Access →
-        enable OpenJarvis
+        <strong>{t.configuracoesDoSistema}</strong> → {t.caminhoAcessoTotal}
       </div>
       <button
         onClick={() => onConnect({})}
@@ -255,14 +255,14 @@ function LocalPanel({
         }}
       >
         {isConnecting && <Loader2 size={14} className="animate-spin" />}
-        Check Access
+        {t.verificarAcesso}
       </button>
       <button
         onClick={onSkip}
         className="text-xs self-start"
         style={{ color: 'var(--color-text-tertiary)' }}
       >
-        Skip for now
+        {t.pularPorEnquanto}
       </button>
     </div>
   );
@@ -354,7 +354,7 @@ function StepByStepPanel({
             color: 'var(--color-accent-purple)', fontSize: 11,
             fontWeight: 600, marginBottom: 4,
           }}>
-            STEP {i + 1}
+            {t.passo(i + 1)}
           </div>
           <div style={{
             color: 'var(--color-text)',
@@ -372,7 +372,7 @@ function StepByStepPanel({
                 textDecoration: 'underline',
               }}
             >
-              {step.urlLabel || 'Open'} &rarr;
+              {step.urlLabel || t.abrir} &rarr;
             </a>
           )}
         </div>
@@ -438,7 +438,7 @@ function StepByStepPanel({
         fontSize: 11, color: 'var(--color-text-secondary)',
         marginBottom: 12, textAlign: 'center',
       }}>
-        Read-only access &middot; No data leaves your device
+        {t.somenteLeitura}
       </div>
 
       <div style={{ display: 'flex', gap: 8 }}>
@@ -454,7 +454,7 @@ function StepByStepPanel({
             cursor: 'pointer',
           }}
         >
-          {isConnecting ? 'Connecting...' : `Connect ${connector.display_name}`}
+          {isConnecting ? t.conectando : t.conectarNome(connector.display_name)}
         </button>
         <button
           onClick={onSkip}
@@ -467,7 +467,7 @@ function StepByStepPanel({
             cursor: 'pointer',
           }}
         >
-          Skip
+          {t.pular}
         </button>
       </div>
     </div>
@@ -534,7 +534,7 @@ export function SourceConnectFlow({
       <div className="w-48 shrink-0 flex flex-col gap-1 py-1">
         <p className="text-xs font-semibold uppercase tracking-wider mb-2"
           style={{ color: 'var(--color-text-tertiary)' }}>
-          Sources
+          {t.fontes}
         </p>
         {entries.map((entry, idx) => {
           const card = SOURCE_CATALOG.find((c) => c.connector_id === entry.id);
@@ -579,7 +579,7 @@ export function SourceConnectFlow({
               <div className="flex items-center gap-2 text-sm"
                 style={{ color: 'var(--color-accent)' }}>
                 <CheckCircle2 size={18} />
-                Connected
+                {t.conectado}
               </div>
             ) : activeCard.steps ? (
               <StepByStepPanel
@@ -618,7 +618,7 @@ export function SourceConnectFlow({
           <div className="flex flex-col items-center justify-center flex-1 gap-3">
             <CheckCircle2 size={32} style={{ color: 'var(--color-accent)' }} />
             <p className="text-base font-semibold" style={{ color: 'var(--color-text)' }}>
-              All sources configured
+              {t.todasConfiguradas}
             </p>
           </div>
         )}
@@ -630,7 +630,7 @@ export function SourceConnectFlow({
               className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all"
               style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
             >
-              Continue →
+              {t.continuar}
             </button>
           </div>
         )}

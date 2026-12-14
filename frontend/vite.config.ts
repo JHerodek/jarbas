@@ -25,11 +25,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'OpenJarvis',
-        short_name: 'Jarvis',
-        description: 'On-device AI assistant',
-        theme_color: '#161618',
-        background_color: '#161618',
+        name: 'Alfred',
+        short_name: 'Alfred',
+        description: 'Assistente pessoal em pt-BR',
+        lang: 'pt-BR',
+        theme_color: '#05090d',
+        background_color: '#05090d',
         display: 'standalone',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

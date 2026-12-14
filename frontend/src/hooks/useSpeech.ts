@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
+import { voz } from '../i18n/pt-BR/voz';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
@@ -22,7 +23,7 @@ export function useSpeech() {
     setError(null);
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('Microphone not supported in this browser');
+      setError(voz.microfoneNaoSuportado);
       return;
     }
 
@@ -41,7 +42,7 @@ export function useSpeech() {
       mediaRecorderRef.current = recorder;
       setState('recording');
     } catch (err) {
-      setError('Microphone access denied');
+      setError(voz.acessoMicrofoneNegado);
       setState('idle');
     }
   }, []);
@@ -70,7 +71,7 @@ export function useSpeech() {
           resolve(result.text);
         } catch (err) {
           setState('idle');
-          const msg = err instanceof Error ? err.message : 'Transcription failed';
+          const msg = err instanceof Error ? err.message : voz.falhaTranscricao;
           setError(msg);
           reject(err);
         }

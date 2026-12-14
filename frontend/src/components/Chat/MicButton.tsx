@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SpeechState } from '../../hooks/useSpeech';
+import { chat } from '../../i18n/pt-BR/chat';
 
 interface MicButtonProps {
   state: SpeechState;
@@ -13,16 +14,16 @@ export function MicButton({ state, onClick, disabled, reason }: MicButtonProps) 
 
   const tooltipText =
     reason === 'not-enabled'
-      ? 'Enable in Settings'
+      ? chat.microfone.ativarConfig
       : reason === 'no-backend'
-        ? 'Speech backend not configured'
+        ? chat.microfone.backendNaoConfigurado
         : reason === 'streaming'
-          ? 'Wait for response'
+          ? chat.microfone.aguardeResposta
           : state === 'recording'
-            ? 'Stop recording'
+            ? chat.microfone.pararGravacao
             : state === 'transcribing'
-              ? 'Transcribing...'
-              : 'Voice input';
+              ? chat.microfone.transcrevendo
+              : chat.microfone.entradaVoz;
 
   const isInactive = disabled || state === 'transcribing';
 

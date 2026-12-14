@@ -1,6 +1,7 @@
 import { Volume2, Square } from 'lucide-react';
 import { useTts } from '../../hooks/useTts';
 import { useAppStore } from '../../lib/store';
+import { chat } from '../../i18n/pt-BR/chat';
 
 interface Props {
   messageId: string;
@@ -32,12 +33,12 @@ export function SpeakMessageButton({ messageId, content }: Props) {
         title={
           messageError ||
           (isMine && state === 'loading'
-            ? 'Synthesizing...'
+            ? chat.fala.sintetizando
             : isMine && state === 'speaking'
-              ? 'Stop'
-              : 'Read aloud')
+              ? chat.fala.parar
+              : chat.fala.lerEmVozAlta)
         }
-        aria-label={busy ? 'Stop reading message' : 'Read message aloud'}
+        aria-label={busy ? chat.fala.pararLeitura : chat.fala.lerMensagem}
       >
         {busy ? <Square size={14} /> : <Volume2 size={14} />}
       </button>

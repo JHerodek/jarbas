@@ -11,6 +11,7 @@ import {
 import { Zap, Activity, Thermometer, Hash, Gauge } from 'lucide-react';
 import { fetchEnergy, fetchTelemetry } from '../../lib/api';
 import { useAppStore } from '../../lib/store';
+import { energia as t } from '../../i18n/pt-BR/energia';
 
 interface EnergySample {
   timestamp: string;
@@ -95,7 +96,7 @@ export function EnergyDashboard() {
         setTelemetry(telRes.value as TelemetryStats);
       }
     } catch {
-      setError('Cannot connect to server');
+      setError(t.erroConexao);
     }
   }, []);
 
@@ -106,20 +107,20 @@ export function EnergyDashboard() {
   }, [fetchData]);
 
   const thermalStatus = (energy?.avg_power_w ?? 0) < 50
-    ? { label: 'Cool', color: 'var(--color-success)' }
+    ? { label: t.frio, color: 'var(--color-success)' }
     : (energy?.avg_power_w ?? 0) < 150
-    ? { label: 'Warm', color: 'var(--color-warning)' }
-    : { label: 'Hot', color: 'var(--color-error)' };
+    ? { label: t.morno, color: 'var(--color-warning)' }
+    : { label: t.quente, color: 'var(--color-error)' };
 
   if (error || !energy) {
     return (
       <div className="hud-panel p-6">
         <h3 className="hud-label flex items-center gap-2 mb-4">
           <Zap size={12} style={{ color: 'var(--color-accent)' }} />
-          Energy Monitoring
+          {t.tituloDashboard}
         </h3>
         <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
-          <span className="hud-mono">{error || 'awaiting telemetry stream…'}</span>
+          <span className="hud-mono">{error || t.aguardandoTelemetria}</span>
         </div>
       </div>
     );
@@ -129,41 +130,41 @@ export function EnergyDashboard() {
     <div className="hud-panel p-6">
       <h3 className="hud-label flex items-center gap-2 mb-4">
         <Zap size={12} style={{ color: 'var(--color-accent)' }} />
-        Energy Monitoring
+        {t.tituloDashboard}
       </h3>
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <StatCard
           icon={Zap}
-          label="Total Energy"
+          label={t.energiaTotal}
           value={((energy.total_energy_j ?? 0) / 1000).toFixed(1)}
           unit="kJ"
         />
         <StatCard
           icon={Activity}
-          label="Energy / Token"
+          label={t.energiaPorTokenCurto}
           value={(energy.energy_per_token_j ?? 0).toFixed(3)}
           unit="J"
         />
         <StatCard
           icon={Thermometer}
-          label="Avg Power"
+          label={t.potenciaMedia}
           value={(energy.avg_power_w ?? 0).toFixed(1)}
           unit="W"
         />
         <StatCard
           icon={Hash}
-          label="Total Requests"
+          label={t.totalRequisicoes}
           value={String(savings?.total_calls ?? telemetry?.total_requests ?? 0)}
         />
         <StatCard
           icon={Gauge}
-          label="Thermal"
+          label={t.termicoCurto}
           value={thermalStatus.label}
         />
         <StatCard
           icon={Hash}
-          label="Tokens Processed"
+          label={t.tokensProcessados}
           value={formatNumber(savings?.total_tokens ?? telemetry?.total_tokens ?? 0)}
         />
       </div>
@@ -195,7 +196,7 @@ export function EnergyDashboard() {
 }
 
 function formatNumber(n: number): string {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
-  if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + ' ' + t.sufixoMilhao;
+  if (n >= 1_000) return (n / 1_000).toFixed(1) + ' ' + t.sufixoMil;
   return String(n);
 }

@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import type React from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { admin as t } from '../../i18n/pt-BR/admin';
+import { comum } from '../../i18n/pt-BR/comum';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -304,7 +306,7 @@ export function AdminPanel({ apiUrl }: { apiUrl: string }) {
   if (loading) {
     return (
       <div style={styles.container}>
-        <div style={styles.loading}>Loading system status...</div>
+        <div style={styles.loading}>{t.carregando}</div>
       </div>
     );
   }
@@ -317,18 +319,18 @@ export function AdminPanel({ apiUrl }: { apiUrl: string }) {
         : styles.healthDotUnhealthy;
 
   const healthLabel =
-    healthy === null ? 'Unknown' : healthy ? 'Healthy' : 'Unhealthy';
+    healthy === null ? t.desconhecido : healthy ? t.saudavel : t.comProblemas;
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>Admin Panel</div>
+      <div style={styles.header}>{t.titulo}</div>
 
       {error && <div style={styles.error}>{error}</div>}
 
       <div style={styles.grid}>
         {/* Health & Engine */}
         <div style={styles.card}>
-          <div style={styles.cardTitle}>System Health</div>
+          <div style={styles.cardTitle}>{t.saudeSistema}</div>
           <div style={{ ...styles.row, marginBottom: 8 }}>
             <div style={styles.healthStatus}>
               <span style={{ ...styles.healthDot, ...healthDotStyle }} />
@@ -336,36 +338,36 @@ export function AdminPanel({ apiUrl }: { apiUrl: string }) {
             </div>
           </div>
           <div style={styles.row}>
-            <span style={styles.label}>Engine</span>
-            <span style={styles.value}>{serverInfo?.engine || 'N/A'}</span>
+            <span style={styles.label}>{t.motor}</span>
+            <span style={styles.value}>{serverInfo?.engine || t.naoDisponivel}</span>
           </div>
           <div style={styles.row}>
-            <span style={styles.label}>Model</span>
-            <span style={styles.value}>{serverInfo?.model || 'N/A'}</span>
+            <span style={styles.label}>{t.modelo}</span>
+            <span style={styles.value}>{serverInfo?.model || t.naoDisponivel}</span>
           </div>
           <div style={styles.row}>
-            <span style={styles.label}>Agent</span>
-            <span style={styles.value}>{serverInfo?.agent || 'N/A'}</span>
+            <span style={styles.label}>{t.agente}</span>
+            <span style={styles.value}>{serverInfo?.agent || t.naoDisponivel}</span>
           </div>
         </div>
 
         {/* System Info */}
         <div style={styles.card}>
-          <div style={styles.cardTitle}>System Info</div>
+          <div style={styles.cardTitle}>{t.infoSistema}</div>
           <div style={styles.row}>
-            <span style={styles.label}>Version</span>
+            <span style={styles.label}>{t.versao}</span>
             <span style={styles.value}>{serverInfo?.version || '0.1.0'}</span>
           </div>
           <div style={styles.row}>
-            <span style={styles.label}>Uptime</span>
+            <span style={styles.label}>{t.tempoAtividade}</span>
             <span style={styles.value}>
               {serverInfo?.uptime_seconds !== undefined
                 ? formatUptime(serverInfo.uptime_seconds)
-                : 'N/A'}
+                : t.naoDisponivel}
             </span>
           </div>
           <div style={styles.row}>
-            <span style={styles.label}>API URL</span>
+            <span style={styles.label}>{t.urlApi}</span>
             <span style={styles.value}>{apiUrl}</span>
           </div>
 
@@ -380,7 +382,7 @@ export function AdminPanel({ apiUrl }: { apiUrl: string }) {
               onClick={handleStart}
               disabled={commandRunning}
             >
-              Start Server
+              {t.iniciarServidor}
             </button>
             <button
               style={{
@@ -391,7 +393,7 @@ export function AdminPanel({ apiUrl }: { apiUrl: string }) {
               onClick={handleStop}
               disabled={commandRunning}
             >
-              Stop Server
+              {t.pararServidor}
             </button>
           </div>
 
@@ -404,14 +406,14 @@ export function AdminPanel({ apiUrl }: { apiUrl: string }) {
       {/* Agent Registry */}
       {agents.length > 0 && (
         <div style={styles.card}>
-          <div style={styles.cardTitle}>Agent Registry ({agents.length})</div>
+          <div style={styles.cardTitle}>{t.registroAgentesContagem(agents.length)}</div>
           <table style={styles.agentTable}>
             <thead>
               <tr>
-                <th style={styles.th}>Name</th>
-                <th style={styles.th}>Key</th>
-                <th style={styles.th}>Tools</th>
-                <th style={styles.th}>Description</th>
+                <th style={styles.th}>{t.colunaNome}</th>
+                <th style={styles.th}>{t.colunaChave}</th>
+                <th style={styles.th}>{t.colunaFerramentas}</th>
+                <th style={styles.th}>{t.colunaDescricao}</th>
               </tr>
             </thead>
             <tbody>
@@ -428,7 +430,7 @@ export function AdminPanel({ apiUrl }: { apiUrl: string }) {
                         ...(agent.accepts_tools ? styles.badgeTrue : styles.badgeFalse),
                       }}
                     >
-                      {agent.accepts_tools ? 'Yes' : 'No'}
+                      {agent.accepts_tools ? comum.sim : comum.nao}
                     </span>
                   </td>
                   <td style={{ ...styles.td, color: '#a6adc8', fontSize: 12 }}>
@@ -443,9 +445,9 @@ export function AdminPanel({ apiUrl }: { apiUrl: string }) {
 
       {agents.length === 0 && !loading && (
         <div style={styles.card}>
-          <div style={styles.cardTitle}>Agent Registry</div>
+          <div style={styles.cardTitle}>{t.registroAgentes}</div>
           <div style={{ color: '#a6adc8', fontSize: 13, padding: '8px 0' }}>
-            No agents registered or server not reachable.
+            {t.nenhumAgente}
           </div>
         </div>
       )}
