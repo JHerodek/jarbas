@@ -313,7 +313,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 
 Executada por `/corrigir-e-revisar` (Sonnet), depois de F1 a F6 e antes da fase final. O plano de cada rodada e o registro ficam em `docs/PLANO-CORRECAO.md`.
 
-- [ ] **FC-T01** Caça e correção até a rodada limpa · executor: sonnet · depende de: todas as tarefas F1–F6
+- [x] **FC-T01** Caça e correção até a rodada limpa · executor: sonnet · depende de: todas as tarefas F1–F6
   - Em cada rodada, `cacador-logica` e `cacador-fluxos` percorrem o código em paralelo, de forma autônoma e independente; a sessão triagem os achados, monta o plano da rodada (`FC-rN-TNN`), corrige com teste de regressão e abre um PR por rodada. Repete até uma rodada em que os dois respondem `SEM ACHADOS`.
   - Arquivos: `docs/PLANO-CORRECAO.md`, e o que cada correção tocar em `src/alfred/`, `frontend/src/` e `tests/`.
   - Aceite: última rodada registrada como limpa (ambos sem achados); `uv run pytest`, `npm --prefix frontend test`, ruff e mypy passam; nenhuma tarefa `FC-*` aberta além das `BLOQUEADA` listadas no relatório.

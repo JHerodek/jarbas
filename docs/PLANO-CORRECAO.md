@@ -194,3 +194,10 @@ Commit 502d12f (PR JHerodek/jarbas#154 ainda aberto; correção na mesma branch)
 - [x] **FC-r6-T01** `ler_mensagens` guarda as mais recentes quando passa do limite · média · origem: L-1
   - Arquivos: `src/alfred/connectors/teams_web.py`; `tests/connectors/test_teams_web.py`.
   - Aceite: `test_limite_de_mensagens_guarda_as_mais_recentes` falha antes e passa depois.
+
+## Rodada 7
+
+Commit c6c81aa. **Rodada 7: limpa, ambos sem achados.** Fase FC concluída.
+
+Ressalva de cobertura: nesta rodada os agentes leram menos que nas anteriores (`cacador-fluxos`: 3 arquivos; `cacador-logica`: 16 arquivos de `src/alfred`, com cerca de 50 dos 80 arquivos Python de fora). Um primeiro par de agentes da rodada 7 caiu no limite de uso sem entregar nada e foi refeito. A rodada cumpre a regra da fase (os dois responderam `SEM ACHADOS`), mas com leitura mais rasa que as rodadas 3 a 6.
+
