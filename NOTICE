@@ -22,8 +22,10 @@ O Alfred usa o OpenJarvis como dependência e não edita o código dele.
 - Componente com licença própria: frontend/src/styles/shadcn.css, sob MIT
   (Copyright (c) 2023 shadcn), cabeçalho mantido no arquivo.
 - Logo e ícones do Alfred (frontend/public e frontend/src-tauri/icons):
-  gerados para este projeto, sem imagem de terceiros. Não reproduzem o
-  logo do OpenJarvis nem o morcego do mockup.
+  logo enviado pelo autor do projeto (perfil em linha ciano com onda sonora,
+  quadrado arredondado azul-marinho), redimensionado a partir de
+  frontend/public/image_b9c40b39.jpg. Não é o logo do OpenJarvis nem o morcego
+  do mockup.
 - Alterações nesta etapa (F1-T04): apenas frontend/vite.config.ts, com
   build.outDir trocado de '../src/openjarvis/server/static' para 'dist',
   para que a saída do build não escreva dentro deste repositório.

@@ -114,7 +114,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `frontend/**`, `NOTICE`.
   - Aceite: `npm --prefix frontend ci` e `npm --prefix frontend run build` passam; `npm --prefix frontend test` passa.
 
-- [ ] **F1-T05** Rebatizar para Alfred, pt-BR e tema · P0 · depende de: F1-T04
+- [x] **F1-T05** Rebatizar para Alfred, pt-BR e tema · P0 · depende de: F1-T04
   - Trocar nome, título da janela e ícones para **Alfred**, com logo próprio (sem morcego); extrair os textos visíveis para arquivos de tradução e traduzir para pt-BR; aplicar o tema de `docs/design/LAYOUT.md` (cores, tipografia, painéis).
   - Arquivos: `frontend/src/**`, `frontend/public/**`, `frontend/src-tauri/tauri.conf.json`, `frontend/src/i18n/pt-BR.*`.
   - Aceite: `npm --prefix frontend test` e `npm --prefix frontend run build` passam; `grep -rniE "openjarvis|jarvis" frontend/src frontend/public` não acha texto visível ao usuário (créditos em "Sobre" são exceção e ficam listados no PR). Revisar com o `ptbr-reviewer`.
@@ -329,6 +329,11 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F1-T05 | O placar (leaderboard) envia nome, e-mail e estatísticas ao Supabase do OpenJarvis. O que fazer? | Remover telemetria e placar (Recomendado) |
 | 14/12/2026 | F1-T05 | Qual logo usar, já que o plano exige logo próprio e o arquivo não existe no repositório? | Monograma "A" em SVG, que pode ser trocado depois (Recomendado) |
 | 14/12/2026 | F1-T05 | Quanto da interface traduzir nesta tarefa? | Toda a interface em pt-BR (Recomendado) |
+| 14/12/2026 | F1-T05 | Nome do app nos passos de iMessage, Apple Notes e Apple Contacts ("OpenJarvis.app")? | Manter OpenJarvis.app (Recomendado) |
+| 14/12/2026 | F1-T05 | Conectores só de macOS (iMessage, Apple Notes, Apple Contacts) no Windows? | Ocultar no Windows, mantendo o código (Recomendado) |
+| 14/12/2026 | F1-T05 | Rótulos de telas de terceiros (Slack, Google etc.) e "Client ID"/"Client Secret": inglês ou português? | Manter em inglês entre aspas (Recomendado) |
+| 14/12/2026 | F1-T05 | Nome do agente criado automaticamente ("My Assistant") é payload da API. Trocar? | Manter por ora (Recomendado) |
+| 14/12/2026 | F1-T05 | Logo: qual usar? | Logo enviado pelo autor (image_b9c40b39.jpg), redimensionado para todos os ícones |
 
 ## 8. Estratégia de testes
 

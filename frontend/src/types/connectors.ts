@@ -95,6 +95,13 @@ export type ConnectorCategory = ConnectorMeta['category'];
 
 const c = fontes.catalogo;
 
+/** Conectores que dependem de apps do macOS (ver decisão F1-T05 no plano). */
+const CONECTORES_SOMENTE_MACOS = new Set(['imessage', 'apple_notes', 'apple_contacts']);
+
+export function ehSomenteMacos(connectorId: string): boolean {
+  return CONECTORES_SOMENTE_MACOS.has(connectorId);
+}
+
 export const SOURCE_CATALOG: ConnectorMeta[] = [
   // ── Upload / Paste ─────────────────────────────────────────────────
   {

@@ -11,7 +11,17 @@ import {
   Users,
   CheckCircle2,
 } from 'lucide-react';
-import { SOURCE_CATALOG, type ConnectorMeta, type SourceCard } from '../../types/connectors';
+import {
+  SOURCE_CATALOG,
+  ehSomenteMacos,
+  type ConnectorMeta,
+  type SourceCard,
+} from '../../types/connectors';
+
+/** Alfred tem Windows como alvo: conectores só de macOS ficam ocultos ali. */
+function ehWindows(): boolean {
+  return /win/i.test(navigator.platform);
+}
 import { configuracaoInicial as t } from '../../i18n/pt-BR/configuracao-inicial';
 
 // ---------------------------------------------------------------------------
@@ -150,7 +160,9 @@ export function SourcePicker({ onContinue }: { onContinue: (selectedIds: string[
             key={key}
             category={key}
             label={label}
-            cards={SOURCE_CATALOG.filter((s) => s.category === key)}
+            cards={SOURCE_CATALOG.filter(
+              (s) => s.category === key && !(ehWindows() && ehSomenteMacos(s.connector_id)),
+            )}
             selected={selected}
             onToggle={toggle}
           />
