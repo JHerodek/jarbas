@@ -107,44 +107,55 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
         ctx.fill();
       }
 
-      // Arestas finas (duas passadas: halo e traço), depois as linhas fortes.
+      // Arestas finas: ciano claro, mais fortes na frente; trechos entre nós âmbar ficam âmbar.
       const luz = falando ? 0.15 + 0.35 * boca : 0;
-      ctx.lineWidth = 0.8;
+      ctx.lineWidth = 0.9;
       for (const [a, b] of MALHA.arestas) {
         const p = pontos[a];
         const q = pontos[b];
-        const alfa = (0.22 + 0.5 * ((p.profundidade + q.profundidade) / 2)) * brilho;
+        const alfa = (0.35 + 0.45 * ((p.profundidade + q.profundidade) / 2)) * brilho;
         const ambar = MALHA.vertices[a].destaque && MALHA.vertices[b].destaque;
         ctx.strokeStyle = ambar
-          ? `rgba(245, 158, 11, ${(alfa * 0.9).toFixed(3)})`
-          : `rgba(34, 211, 238, ${alfa.toFixed(3)})`;
+          ? `rgba(251, 191, 36, ${Math.min(1, alfa + luz).toFixed(3)})`
+          : `rgba(103, 232, 249, ${alfa.toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(q.x, q.y);
         ctx.stroke();
       }
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = `rgba(103, 232, 249, ${(0.55 + 0.4 * brilho).toFixed(3)})`;
-      ctx.shadowColor = 'rgba(34, 211, 238, 0.8)';
-      ctx.shadowBlur = 6;
+      // Linhas dos traços (contorno, olhos, nariz, boca): um pouco mais firmes, com brilho.
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = `rgba(165, 243, 252, ${(0.6 + 0.35 * brilho).toFixed(3)})`;
+      ctx.shadowColor = 'rgba(34, 211, 238, 0.9)';
+      ctx.shadowBlur = 5;
       ctx.beginPath();
       for (const [a, b] of MALHA.contornos) {
         ctx.moveTo(pontos[a].x, pontos[a].y);
         ctx.lineTo(pontos[b].x, pontos[b].y);
       }
       ctx.stroke();
-      ctx.shadowBlur = 0;
 
-      // Nós âmbar (mais fortes enquanto fala) e íris.
+      // Nós brilhantes em todos os vértices: ciano nos comuns, âmbar nos destacados.
+      const raioNo = Math.max(1.4, escala * 0.009);
       MALHA.vertices.forEach((v, i) => {
-        if (!v.destaque) return;
-        ctx.fillStyle = `rgba(245, 158, 11, ${Math.min(1, 0.8 + luz).toFixed(3)})`;
-        ctx.fillRect(pontos[i].x - 1.5, pontos[i].y - 1.5, 3, 3);
-      });
-      for (const i of MALHA.iris) {
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+        const p = pontos[i];
+        ctx.shadowBlur = 6;
+        if (v.destaque) {
+          ctx.shadowColor = 'rgba(251, 191, 36, 0.95)';
+          ctx.fillStyle = `rgba(253, 224, 71, ${Math.min(1, 0.85 + luz).toFixed(3)})`;
+        } else {
+          ctx.shadowColor = 'rgba(34, 211, 238, 0.9)';
+          ctx.fillStyle = 'rgba(207, 250, 254, 0.9)';
+        }
         ctx.beginPath();
-        ctx.arc(pontos[i].x, pontos[i].y, Math.max(2, escala * 0.018), 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, v.destaque ? raioNo * 1.5 : raioNo, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+      for (const i of MALHA.iris) {
+        ctx.fillStyle = 'rgba(165, 243, 252, 0.9)';
+        ctx.beginPath();
+        ctx.arc(pontos[i].x, pontos[i].y, Math.max(2, escala * 0.02), 0, Math.PI * 2);
         ctx.fill();
       }
 
