@@ -64,6 +64,7 @@ begin
     { Atalhos criados pelo install.ps1 (o Inno não conhece esses arquivos). }
     DeleteFile(ExpandConstant('{userprograms}\Alfred.lnk'));
     DeleteFile(ExpandConstant('{userdesktop}\Alfred.lnk'));
+    DeleteFile(ExpandConstant('{userstartup}\Alfred.lnk'));
     { Dados do usuário: só apaga com confirmação. }
     Dados := ExpandConstant('{userappdata}\Alfred');
     if DirExists(Dados) then

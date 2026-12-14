@@ -202,6 +202,13 @@ def construir_app(
     return app
 
 
+def abrir_navegador_ao_subir(ambiente: Mapping[str, str]) -> None:
+    """Abre a tela pouco depois da subida, salvo quando a bandeja (start.ps1) já cuida disso."""
+    if ambiente.get("ALFRED_SEM_NAVEGADOR") == "1":
+        return
+    threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
+
+
 def main() -> None:
     """Ponto de entrada do comando `alfred`."""
     pasta = pasta_dados()
@@ -252,6 +259,6 @@ def main() -> None:
         avisos=avisos,
     )
 
-    threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
+    abrir_navegador_ao_subir(os.environ)
     servidor = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORTA, log_level="info"))
     servidor.run()

@@ -414,6 +414,12 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Aceite: o workflow de release gera `Alfred-Setup-<versão>.exe` numa tag de teste; o instalador roda em `windows-latest` em modo silencioso (`/VERYSILENT /CURRENTUSER`) e depois `uv run alfred --help` (ou o smoke test) passa na pasta instalada; passo manual no PR.
   - Feito: `installer/montar.ps1` (uv 0.11.32 e Node.js 22.24.0 com SHA-256 conferido, npm 11.19), `installer/alfred.iss`, `scripts/instalar-embutido.ps1`, `.github/workflows/release.yml` (job de teste silencioso e pré-release em tag `v*`), README, NOTICE e CLAUDE.md. Desvios: o `alfred --help` não existe (o comando sobe o servidor), então o teste confere `import alfred.app` no `.venv` instalado; a bridge do WhatsApp é compilada pelo `install.ps1` na instalação (não é embutida), porque o canal lê a pasta do OpenJarvis. Aceite: o workflow de release numa tag de teste (`v0.0.0-teste`), apagada depois; passo manual no PR.
 
+- [x] **F7-T13** Bandeja do Windows e início automático · P1 · depende de: F7-T12
+  - Spec: `specs/bandeja/spec.md`. `start.ps1` vira o host da bandeja (NotifyIcon): o ícone abre a tela, mostra o registro e sai; o Alfred inicia com o Windows (atalho em Inicializar, `-Minimizado`) sem abrir o navegador.
+  - Arquivos: `scripts/start.ps1`, `scripts/install.ps1`, `installer/alfred.iss`, `src/alfred/app.py`, `tests/test_navegador_ao_subir.py`, `tests/test_scripts_windows.py`.
+  - Aceite: `uv run pytest tests/test_navegador_ao_subir.py tests/test_scripts_windows.py`; passo manual no Windows descrito na spec (CA-4).
+  - Feito: `start.ps1` virou o host da bandeja (NotifyIcon, STA, instância única, Abrir/Ver o registro/Sair, aviso se o servidor cair); `ALFRED_SEM_NAVEGADOR=1` em `app.py`; atalho de início automático em Inicializar (`-Minimizado`), removido pelo desinstalador. Passo manual no Windows pendente (CA-4).
+
 ## 6. Sugestões fora do escopo
 - (F7-T02, auditoria de segurança) Checagem de `Host` além de `Origin` em todas as rotas do Alfred. Origens de desenvolvimento (Vite em outra porta) e da webview do Tauri ainda não estão na lista: hoje Confirmar e Recusar dão 403 nesses modos. Validar no build Windows.
 - (F7-T02, auditoria de privacidade) Mostrar o endereço do destinatário no cartão de resposta, não só o nome. Imagens em markdown da resposta do motor deveriam ser trocadas por texto (CSP `img-src`).
@@ -515,6 +521,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 14/12/2026 | F7 | Como distribuir a aplicação pronta? | Instalador `.exe` (Inno Setup, por usuário, sem administrador), gerado no CI como release; os scripts `.ps1` continuam como alternativa (escolha do usuário) |
 | 14/12/2026 | F7 | Incluir CI no Windows? | Sim, GitHub Actions em `windows-latest` (escolha do usuário, Recomendado) |
 | 14/12/2026 | F7-T10 | O download do modelo `base` do faster-whisper falhou por TLS no PC do usuário (huggingface.co inacessível). Como não travar a instalação? | Embutir o modelo no instalador `.exe` (`installer/montar.ps1`, SHA-256 conferido) e copiá-lo para o cache do Hugging Face no `install.ps1`; sem o pacote, a falha do download vira aviso (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7-T13 | Como a bandeja e o início automático funcionam? | Ao iniciar com o Windows só o ícone, sem abrir o navegador; bandeja em PowerShell com NotifyIcon, sem dependência nova; Sair encerra o Alfred inteiro (escolha do usuário, Recomendado nas três)
 
 ## 8. Estratégia de testes
 

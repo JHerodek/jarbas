@@ -30,11 +30,11 @@ function Obter-Python([string]$codigo) {
 }
 
 # Atalho que abre o start.ps1 sem janela de terminal.
-function Criar-Atalho([string]$caminho, [string]$scriptStart) {
+function Criar-Atalho([string]$caminho, [string]$scriptStart, [string]$extra = '') {
     $shell = New-Object -ComObject WScript.Shell
     $atalho = $shell.CreateShortcut($caminho)
     $atalho.TargetPath = 'powershell.exe'
-    $atalho.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptStart`""
+    $atalho.Arguments = "-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptStart`"$extra"
     $atalho.WorkingDirectory = $raiz
     $atalho.Save()
 }
@@ -202,10 +202,12 @@ try {
         Write-Warning 'Nenhuma voz pt-BR encontrada no Windows. Sem ela, o Alfred segue só em texto. Para instalar: Configurações > Hora e idioma > Fala > Adicionar vozes, e escolha Português (Brasil).'
     }
 
-    Escrever-Passo 'Criando os atalhos "Alfred" (menu Iniciar e área de trabalho)'
+    Escrever-Passo 'Criando os atalhos "Alfred" (menu Iniciar, área de trabalho e início com o Windows)'
     $scriptStart = Join-Path $raiz 'scripts\start.ps1'
     Criar-Atalho (Join-Path ([Environment]::GetFolderPath('Programs')) 'Alfred.lnk') $scriptStart
     Criar-Atalho (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Alfred.lnk') $scriptStart
+    # Início automático com o Windows: só o ícone na bandeja, sem abrir o navegador.
+    Criar-Atalho (Join-Path ([Environment]::GetFolderPath('Startup')) 'Alfred.lnk') $scriptStart ' -Minimizado'
 
     if ($embutido) {
         # Já copiados para os lugares de uso: liberam alguns GB no disco.
