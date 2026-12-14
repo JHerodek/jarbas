@@ -322,7 +322,6 @@ Executada por `/corrigir-e-revisar` (Sonnet), depois de F1 a F6 e antes da fase 
 
 Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6 e da FC-T01.
 
-- [ ] **FV-T01** Validação inicial (linha de base) · executor: sonnet · depende de: FC-T01
 - [x] **FV-T01** Validação inicial (linha de base) · executor: sonnet · depende de: todas as tarefas F1–F6
   - Aceite: `uv run pytest`, `npm --prefix frontend test`, ruff, mypy, `npm --prefix frontend run build` e `uv run pytest tests/smoke` rodados, com o resultado registrado no PR.
 - [x] **FV-T02** Código morto · executor: sonnet · depende de: FV-T01
