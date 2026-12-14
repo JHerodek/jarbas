@@ -586,6 +586,7 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T12 | O instalador falha em silêncio (usuário instalou e nada apareceu)? | Corrigir no próprio instalador: passo final visível, código de saída checado com aviso, e log em %LOCALAPPDATA%\Alfred\instalacao.log (Recomendado, correção direta pedida pelo usuário) |
 | 14/12/2026 | F7-T06 | Como guardar os avisos da fila? | Na memória do processo, entrega única por `GET /alfred/avisos`; o pedido pendente continua no SQLite e roda depois de um reinício (Recomendado, evita migração nova, que a tarefa não listava) |
 | 14/12/2026 | F7-T07 | Rota extra de disponibilidade? | `/alfred/voz/disponivel` diz se a fala e a escuta estão prontas, para a interface saber sem tentar (decidido sem pergunta) |
+| 14/12/2026 | FU-T05 | Qual referência visual para o avatar? | Imagem enviada pelo usuário (`docs/design/referencia-avatar.png`): cabeça frontal low-poly com orelhas, olhos, nariz, boca, pescoço e ombros; a telemetria fica comprimida abaixo do avatar na mesma coluna (decisão do usuário) |
 
 ## 12. Próximos passos
 

@@ -24,6 +24,12 @@ export const central = {
     titulo: 'INTERFACE NEURAL // AVATAR',
     recolher: 'Recolher painel do avatar',
     expandir: 'Expandir painel do avatar',
+    estados: {
+      repouso: 'EM ESPERA',
+      ouvindo: 'OUVINDO',
+      pensando: 'PENSANDO',
+      falando: 'FALANDO',
+    },
   },
   telemetria: {
     titulo: 'TELEMETRIA',
