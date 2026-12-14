@@ -373,7 +373,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Arquivos: `src/alfred/telemetry.py`, `src/alfred/chat.py`, `src/alfred/app.py`, `frontend/src/layout/ColunaTelemetria.tsx`, `tests/test_telemetry.py`, `frontend/src/layout/ColunaTelemetria.test.tsx`.
   - Aceite: CA-16 e CA-17.
 
-- [ ] **F7-T09** Dependências de produção que faltam · P0 · depende de: —
+- [x] **F7-T09** Dependências de produção que faltam · P0 · depende de: —
   - Verificado em 14/12/2026: o `pyproject.toml` instala só `openjarvis[server]`. Falta `google-genai` (extra `inference-google`): com a chave configurada, o Gemini falha com `Google client not available`, ou seja, o chat online não funciona na instalação real. Falta também `faster-whisper` (extra `speech`), sem o qual a escuta não funciona. Trocar para `openjarvis[server,inference-google,speech]`, atualizar o `uv.lock` e conferir as licenças novas.
   - Arquivos: `pyproject.toml`, `uv.lock`, `tests/test_dependencias.py`.
   - Aceite: `uv run pytest tests/test_dependencias.py` passa (importa `google.genai` e `faster_whisper`; com chave falsa, o `CloudEngine` cria o cliente do Google); `uv run pytest` passa.
