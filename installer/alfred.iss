@@ -36,8 +36,9 @@ Name: "{autoprograms}\Alfred"; Filename: "{app}\desktop\Alfred.exe"; WorkingDir:
 Name: "{autodesktop}\Alfred"; Filename: "{app}\desktop\Alfred.exe"; WorkingDir: "{app}"
 
 [Registry]
-; Entrada de "Iniciar com o Windows" criada pelo próprio aplicativo: sai junto com o desinstalador.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Alfred"; Flags: dontcreatekey uninsdeletevalue
+; Iniciar com o Windows já na instalação (sobe direto na bandeja, sem janela). É a mesma entrada que o
+; menu da bandeja liga e desliga; o desinstalador a remove.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Alfred"; ValueType: string; ValueData: """{app}\desktop\Alfred.exe"" --minimizado"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\desktop\Alfred.exe"; Description: "Abrir o Alfred"; Flags: postinstall nowait skipifsilent
