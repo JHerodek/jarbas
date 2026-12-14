@@ -22,6 +22,7 @@ from alfred.browser.errors import ErroNavegador
 from alfred.connectors.onedrive_folder import ErroArquivo
 from alfred.engines.offline_queue import Avisos, FilaOffline
 from alfred.engines.router import sonda_padrao
+from alfred.telemetry import Telemetria
 from alfred.text import preparar_para_motor
 from alfred.tools.catalogo import esquemas_para_motor
 from alfred.tools.comum import ErroIntegracaoDesligada
@@ -110,6 +111,7 @@ def _executar_chamada(
     criadas: list[AcaoPendente],
     fila: FilaOffline | None,
     rede: Callable[[], bool],
+    telemetria: Telemetria | None,
 ) -> str:
     """Resultado de uma chamada, em texto para o motor. Nunca levanta exceção."""
     nome = str(chamada.get("name") or "")
@@ -119,6 +121,23 @@ def _executar_chamada(
         return MENSAGEM_ARGUMENTOS
     if not isinstance(argumentos, dict):
         return MENSAGEM_ARGUMENTOS
+    if telemetria is not None:
+        telemetria.ferramenta_iniciada(nome)
+    try:
+        return _rodar_chamada(nome, argumentos, portao, criadas, fila, rede)
+    finally:
+        if telemetria is not None:
+            telemetria.ferramenta_encerrada(nome)
+
+
+def _rodar_chamada(
+    nome: str,
+    argumentos: dict[str, Any],
+    portao: PortaoConfirmacao,
+    criadas: list[AcaoPendente],
+    fila: FilaOffline | None,
+    rede: Callable[[], bool],
+) -> str:
     try:
         resultado = despachar(portao, ChamadaFerramenta(nome, argumentos))
     except ErroPortao as erro:
@@ -147,8 +166,37 @@ def conversar(
     portao: PortaoConfirmacao,
     fila: FilaOffline | None = None,
     rede: Callable[[], bool] = sonda_padrao,
+    telemetria: Telemetria | None = None,
 ) -> RespostaChat:
     """Laço de ferramentas: pede ao motor, roda as chamadas e repete até a resposta final."""
+    if telemetria is not None:
+        # Sem streaming: a vazão conta do início da requisição até o fim da resposta.
+        telemetria.iniciar_resposta(modelo, streaming=False)
+    try:
+        return _conversar(
+            historico,
+            motor=motor,
+            modelo=modelo,
+            portao=portao,
+            fila=fila,
+            rede=rede,
+            telemetria=telemetria,
+        )
+    finally:
+        if telemetria is not None:
+            telemetria.concluir_resposta()
+
+
+def _conversar(
+    historico: Sequence[TurnoChat],
+    *,
+    motor: InferenceEngine,
+    modelo: str,
+    portao: PortaoConfirmacao,
+    fila: FilaOffline | None,
+    rede: Callable[[], bool],
+    telemetria: Telemetria | None,
+) -> RespostaChat:
     mensagens: list[Message] = [Message(role=Role.SYSTEM, content=PROMPT_SISTEMA)]
     for turno in historico[-MAX_TURNOS_HISTORICO:]:
         papel = Role.USER if turno.papel == "user" else Role.ASSISTANT
@@ -161,6 +209,9 @@ def conversar(
 
     for _ in range(MAX_RODADAS):
         resposta = motor.generate(mensagens, model=modelo, tools=esquemas)
+        if telemetria is not None:
+            telemetria.primeiro_token()
+            _contar_tokens(resposta, telemetria)
         motor_usado = str(resposta.get("motor") or motor_usado)
         texto = str(resposta.get("content") or "").strip()
         chamadas: list[Mapping[str, Any]] = list(resposta.get("tool_calls") or [])
@@ -182,7 +233,7 @@ def conversar(
         )
         for indice, chamada in enumerate(chamadas):
             resultado = (
-                _executar_chamada(chamada, portao, criadas, fila, rede)
+                _executar_chamada(chamada, portao, criadas, fila, rede, telemetria)
                 if indice < MAX_CHAMADAS_POR_RODADA
                 else MENSAGEM_LIMITE_CHAMADAS
             )
@@ -204,6 +255,13 @@ class EntradaTurno(BaseModel):
 
 class EntradaChat(BaseModel):
     mensagens: list[EntradaTurno] = Field(min_length=1, max_length=50)
+
+
+def _contar_tokens(resposta: Mapping[str, Any], telemetria: Telemetria) -> None:
+    uso = resposta.get("usage")
+    tokens = uso.get("completion_tokens") if isinstance(uso, Mapping) else None
+    if isinstance(tokens, int):
+        telemetria.contar_tokens(tokens)
 
 
 def _acao_em_dicionario(acao: AcaoPendente) -> dict[str, Any]:
@@ -231,6 +289,7 @@ def registrar_rotas_chat(
     origens: frozenset[str],
     fila: FilaOffline | None = None,
     avisos: Avisos | None = None,
+    telemetria: Telemetria | None = None,
 ) -> None:
     """Monta `/alfred/chat`, as rotas de ações pendentes e os avisos da fila offline."""
 
@@ -238,7 +297,14 @@ def registrar_rotas_chat(
     def chat(entrada: EntradaChat, request: Request) -> dict[str, Any]:
         conferir_origem(request, origens)
         historico = [TurnoChat(t.papel, t.texto) for t in entrada.mensagens]
-        resposta = conversar(historico, motor=motor, modelo=modelo, portao=portao, fila=fila)
+        resposta = conversar(
+            historico,
+            motor=motor,
+            modelo=modelo,
+            portao=portao,
+            fila=fila,
+            telemetria=telemetria,
+        )
         return {
             "texto": resposta.texto,
             "motor": resposta.motor,
