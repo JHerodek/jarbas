@@ -30,6 +30,8 @@ export interface Traco {
   ambar: boolean;
   /** Traço secundário (rugas, vinco da pálpebra): mais fino e discreto. */
   fino: boolean;
+  /** Segmentos retos (contorno facetado, como num modelo low-poly) em vez de curva. */
+  angular: boolean;
 }
 
 export interface Malha {
@@ -67,11 +69,11 @@ const EIXO_PONTOS: Ponto[] = [
   ['cg', 0, -0.38],
   ['cponta', 0, 0.04],
   ['cmu', 0, 0.095, A],
-  ['cup', 0, 0.175, { peso: 0.2 }],
-  ['cmb', 0, 0.205, { peso: 0.5 }],
-  ['clow', 0, 0.262, { peso: 1 }],
+  ['cup', 0, 0.215, { peso: 0.2 }],
+  ['cmb', 0, 0.245, { peso: 0.5 }],
+  ['clow', 0, 0.3, { peso: 1 }],
   ['cn0', 0, 0.32, { peso: 0.3 }],
-  ['cn1', 0, 0.4, { peso: 0.9 }],
+  ['cn1', 0, 0.42, { peso: 0.9 }],
   ['cqueixo', 0, 0.56, { peso: 0.9 }],
   ['cgar', 0, 0.8, A],
   ['cbu1', 0, 1.12],
@@ -102,7 +104,6 @@ const LADO_PONTOS: Ponto[] = [
   // Testa alta
   ['te1', 0.2, -0.82, A],
   ['te2', 0.3, -0.64, A],
-  ['te4', 0.14, -0.6],
   ['te5', 0.27, -0.5],
   // Sobrancelhas arqueadas
   ['br1', 0.07, -0.4],
@@ -139,10 +140,10 @@ const LADO_PONTOS: Ponto[] = [
   ['mb3', 0.13, 0.125, A],
   ['mb2', 0.06, 0.115, A],
   // Boca
-  ['mc', 0.11, 0.215, { peso: 0.12 }],
-  ['mlu', 0.06, 0.185, { peso: 0.15 }],
-  ['mlm', 0.06, 0.208, { peso: 0.5 }],
-  ['mll', 0.06, 0.25, { peso: 0.9 }],
+  ['mc', 0.11, 0.255, { peso: 0.12 }],
+  ['mlu', 0.06, 0.225, { peso: 0.15 }],
+  ['mlm', 0.06, 0.248, { peso: 0.5 }],
+  ['mll', 0.06, 0.29, { peso: 0.9 }],
   // Orelha
   ['or1', 0.44, -0.34, A],
   ['or2', 0.52, -0.28, A],
@@ -154,7 +155,6 @@ const LADO_PONTOS: Ponto[] = [
   ['ch2', 0.3, 0.06],
   ['ch3', 0.3, 0.22],
   ['ch4', 0.2, 0.34, { peso: 0.4 }],
-  ['ch5', 0.1, 0.32, { peso: 0.3 }],
   // Pescoço, colarinho, gravata-borboleta, paletó
   ['nk1', 0.26, 0.64],
   ['cl2', 0.21, 0.76],
@@ -293,7 +293,7 @@ export function gerarMalhaCabeca(): Malha {
   const ids = (tokens: string[], lado: 'L' | 'R') => tokens.map((t) => id(t, lado));
   const tracos: Traco[] = [];
   const cadeia = (lista: number[], opc: Partial<Omit<Traco, 'ids'>> = {}) => {
-    tracos.push({ ids: lista, fechado: false, ambar: false, fino: false, ...opc });
+    tracos.push({ ids: lista, fechado: false, ambar: false, fino: false, angular: false, ...opc });
   };
   /** O mesmo traço nos dois lados do rosto. */
   const dupla = (tokens: string[], opc: Partial<Omit<Traco, 'ids'>> = {}) => {
@@ -303,14 +303,14 @@ export function gerarMalhaCabeca(): Malha {
   const cr = ['cr1', 'cr2', 'cr3', 'cr4', 'cr5', 'cr6', 'cr7', 'cr8', 'cr9', 'cr10'];
   // Cabeça: sai do topo, desce pelo lado direito, passa pelo queixo e sobe pelo esquerdo.
   const cabeca = [i('ctopo'), ...ids(cr, 'R'), i('cqueixo'), ...ids([...cr].reverse(), 'L')];
-  cadeia(cabeca, { fechado: true });
-  dupla(['cr8', 'nk1']);
+  cadeia(cabeca, { fechado: true, angular: true });
+  dupla(['cr8', 'nk1'], { angular: true });
   // Busto
   const bustoLado = ['nk1', 'bu1', 'sh', 'bu2', 'bu3'];
-  cadeia([...ids(bustoLado, 'L'), i('cbu2'), ...ids([...bustoLado].reverse(), 'R')]);
+  cadeia([...ids(bustoLado, 'L'), i('cbu2'), ...ids([...bustoLado].reverse(), 'R')], { angular: true });
   dupla(['nk1', 'cl2', 'bw1']);
   dupla(['cgar', 'bw1', 'bw2'], { fechado: true, ambar: true });
-  dupla(['lp1', 'lp2', 'cbu1']);
+  dupla(['lp1', 'lp2', 'cbu1'], { angular: true });
   // Cabelo, orelhas, sobrancelhas
   dupla(['hr1', 'hr2', 'hr3', 'hr4', 'hr5', 'hr6'], { fechado: true, ambar: true });
   dupla(['or1', 'or2', 'or3', 'or4', 'or5'], { ambar: true });
