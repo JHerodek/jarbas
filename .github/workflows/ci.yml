@@ -21,6 +21,8 @@ jobs:
       - name: npm 11.19 ou novo
         run: npm install -g npm@11
       - run: uv sync
+      - name: Chromium do Playwright (testes de navegador)
+        run: uv run playwright install --with-deps chromium
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy src/alfred
