@@ -157,7 +157,7 @@ try {
         & (Join-Path $PSScriptRoot 'compilar-bridge.ps1') -Destino $pastaBridge
     }
 
-    if (Tem-Comando 'foundry') {
+    if ((Tem-Comando 'foundry') -and ($env:ALFRED_PULAR_MODELO -ne '1')) {
         Escrever-Passo 'Baixando o modelo qwen3-4b do Foundry Local (modo offline)'
         try {
             Executar 'foundry' @('model', 'download', 'qwen3-4b')
