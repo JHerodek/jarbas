@@ -52,6 +52,8 @@ export interface TokenUsage {
 
 export interface MessageTelemetry {
   engine?: string;
+  /** Aviso de privacidade mostrado sempre que existir (respostas da nuvem). */
+  aviso?: string;
   model_id?: string;
   tokens_per_sec?: number;
   ttft_ms?: number;

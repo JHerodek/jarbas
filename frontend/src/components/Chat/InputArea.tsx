@@ -6,6 +6,7 @@ import { streamChat, streamResearch } from '../../lib/sse';
 import { fetchSavings } from '../../lib/api';
 import { enviarAoAlfred } from '../../lib/chat-alfred';
 import { alfredChat } from '../../i18n/pt-BR/alfred-chat';
+import { telemetriaDoMotor } from '../../lib/rotulo-motor';
 import { listConnectors, getSyncStatus } from '../../lib/connectors-api';
 import { serializeToolCallArguments } from '../../lib/tool-call';
 import {
@@ -198,8 +199,8 @@ export function InputArea() {
           role: 'assistant',
           content: resposta.texto,
           timestamp: Date.now(),
-          // Mostra qual motor respondeu, como nas demais respostas do chat.
-          telemetry: { engine: resposta.motor },
+          // Mostra qual motor respondeu, com aviso quando for o Gemini gratuito.
+          telemetry: telemetriaDoMotor(resposta.motor),
         });
         if (resposta.acoes_pendentes.length > 0) {
           const { acoesAlfred, setAcoesAlfred } = useAppStore.getState();
