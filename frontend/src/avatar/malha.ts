@@ -1,11 +1,12 @@
 /**
- * Malha wireframe de uma cabeça humana low-poly, de frente, com pescoço e ombros.
- * Pura: sem DOM, testável no Node.
+ * Malha wireframe de um mordomo idoso e distinto, de frente, em estilo de desenho animado dos anos 90:
+ * rosto longo e anguloso, testa alta com cabelo só nas laterais, sobrancelhas arqueadas, pálpebras pesadas,
+ * nariz longo, bigode fino, queixo firme, colarinho alto e gravata-borboleta. É uma homenagem estilizada,
+ * não um retrato de personagem nenhum.
  *
- * Os pontos vêm da imagem de referência (`docs/design/referencia-avatar.png`), medidos em pixels
- * de um recorte ampliado 2x dessa imagem. O eixo do rosto fica em x = EIXO; cada ponto do lado
- * esquerdo (sufixo L) é espelhado no direito (sufixo R). As arestas finas vêm de uma triangulação
- * de Delaunay dos pontos; as linhas fortes (olhos, sobrancelhas, nariz, boca, contorno) são listadas à mão.
+ * Os traços (`tracos`) são curvas suaves escritas à mão, desenhadas por cima de uma malha fina de
+ * facetas (Delaunay) que só dá volume. Coordenadas: x para a direita, y para baixo, unidade ≈ metade da
+ * altura da cabeça; a face aponta para +z. Pura: sem DOM, testável no Node.
  */
 
 export interface Vertice {
@@ -16,18 +17,29 @@ export interface Vertice {
   boca: boolean;
   /** Fração do deslocamento da boca que este vértice acompanha (0 a 1). */
   peso: number;
-  /** Vértice de destaque em âmbar, sobre a malha ciano. */
+  /** Vértice de destaque em âmbar. */
   destaque: boolean;
   /** Pálpebra superior: desce quando o avatar pisca. */
   palpebra: boolean;
 }
 
+/** Um traço desenhado como curva suave pelos vértices `ids`. */
+export interface Traco {
+  ids: number[];
+  fechado: boolean;
+  ambar: boolean;
+  /** Traço secundário (rugas, vinco da pálpebra): mais fino e discreto. */
+  fino: boolean;
+}
+
 export interface Malha {
   vertices: Vertice[];
-  /** Todas as arestas da malha. */
+  /** Arestas da malha de facetas e dos traços. */
   arestas: [number, number][];
-  /** Linhas fortes (contorno, olhos, sobrancelhas, nariz, boca), também presentes em `arestas`. */
+  /** Arestas dos traços (também presentes em `arestas`). */
   contornos: [number, number][];
+  /** Curvas suaves dos traços. */
+  tracos: Traco[];
   /** Contorno da cavidade da boca, em ordem, para preencher quando a boca abre. */
   cavidadeBoca: number[];
   /** Vértices do centro das íris. */
@@ -40,141 +52,138 @@ interface Opcoes {
   palpebra?: boolean;
 }
 
-const EIXO = 464;
-const ESCALA = 770;
-const ORIGEM_Y = 806;
 const ABERTURA_MAXIMA = 0.1;
+/** Achata o desenho na vertical: rosto longo, mas não esticado. */
+const ACHATAR_Y = 0.84;
 
-// Pontos do lado esquerdo do rosto, no recorte 2x: [nome, x, y, opções].
-const LADO: [string, number, number, Opcoes?][] = [
+type Ponto = [string, number, number, Opcoes?];
+const A = { ambar: true };
+
+// Pontos no eixo do rosto (x = 0).
+const EIXO_PONTOS: Ponto[] = [
+  ['ctopo', 0, -1.0],
+  ['te3', 0, -0.8],
+  ['ct2', 0, -0.55],
+  ['cg', 0, -0.38],
+  ['cponta', 0, 0.04],
+  ['cmu', 0, 0.095, A],
+  ['cup', 0, 0.175, { peso: 0.2 }],
+  ['cmb', 0, 0.205, { peso: 0.5 }],
+  ['clow', 0, 0.262, { peso: 1 }],
+  ['cn0', 0, 0.32, { peso: 0.3 }],
+  ['cn1', 0, 0.4, { peso: 0.9 }],
+  ['cqueixo', 0, 0.56, { peso: 0.9 }],
+  ['cgar', 0, 0.8, A],
+  ['cbu1', 0, 1.12],
+  ['cbu2', 0, 1.32],
+];
+
+// Pontos do lado direito (x > 0); o lado esquerdo é o espelho, com sufixo L e R.
+const LADO_PONTOS: Ponto[] = [
   // Crânio e mandíbula
-  ['cr1', 330, 60],
-  ['cr2', 258, 100],
-  ['cr3', 178, 187],
-  ['cr4', 105, 248],
-  ['cr5', 76, 340],
-  ['cr6', 80, 440],
-  ['cr7', 132, 515],
-  ['cr8', 140, 640],
-  ['cr9', 155, 760],
-  ['cr10', 183, 918, { ambar: true, peso: 0.2 }],
-  ['cr11', 215, 990, { peso: 0.3 }],
-  ['cr12', 290, 1065, { peso: 0.4 }],
-  ['cr13', 360, 1118, { ambar: true, peso: 0.8 }],
-  // Testa
-  ['te1', 310, 172, { ambar: true }],
-  ['te2', 205, 242, { ambar: true }],
-  ['te3', 232, 338, { ambar: true }],
-  ['te4', 240, 402, { ambar: true }],
-  ['te5', 337, 302],
-  // Sobrancelha
-  ['sb1', 188, 465],
-  ['sb2', 250, 438],
-  ['sb3', 320, 432],
-  ['sb4', 388, 440, { ambar: true }],
-  ['sb5', 380, 482],
-  ['sb6', 300, 470],
-  ['sb7', 200, 490],
-  // Olho
-  ['ol1', 222, 572],
-  ['ol2', 262, 548, { palpebra: true }],
-  ['ol3', 310, 540, { palpebra: true }],
-  ['ol4', 350, 550, { palpebra: true }],
-  ['ol5', 382, 570],
-  ['ol6', 340, 592],
-  ['ol7', 290, 592],
-  ['ol8', 250, 585],
-  ['iris', 300, 566],
-  // Nariz
-  ['na1', 431, 537, { ambar: true }],
-  ['na2', 428, 620],
-  ['na3', 420, 740],
-  ['na4', 383, 710],
-  ['na5', 400, 765],
-  ['na6', 435, 778],
-  // Bochecha
-  ['bo1', 294, 650],
-  ['bo2', 205, 632, { ambar: true }],
-  ['bo3', 230, 738, { ambar: true }],
-  ['bo4', 300, 850, { peso: 0.1 }],
-  ['bo5', 250, 915, { ambar: true, peso: 0.2 }],
-  ['bo6', 285, 993, { peso: 0.5 }],
-  ['bo7', 380, 997, { peso: 0.6 }],
+  ['cr1', 0.22, -0.97],
+  ['cr2', 0.36, -0.86],
+  ['cr3', 0.43, -0.68],
+  ['cr4', 0.44, -0.5],
+  ['cr5', 0.42, -0.3],
+  ['cr6', 0.41, -0.1],
+  ['cr7', 0.37, 0.12, { peso: 0.1 }],
+  ['cr8', 0.31, 0.33, { peso: 0.3 }],
+  ['cr9', 0.22, 0.47, { peso: 0.6 }],
+  ['cr10', 0.11, 0.56, { peso: 0.85 }],
+  ['cn2', 0.12, 0.42, { peso: 0.75 }],
+  // Cabelo nas laterais (a coroa é calva)
+  ['hr1', 0.38, -0.78, A],
+  ['hr2', 0.47, -0.62, A],
+  ['hr3', 0.52, -0.42, A],
+  ['hr4', 0.49, -0.32, A],
+  ['hr5', 0.41, -0.4],
+  ['hr6', 0.4, -0.58],
+  // Testa alta
+  ['te1', 0.2, -0.82, A],
+  ['te2', 0.3, -0.64, A],
+  ['te4', 0.14, -0.6],
+  ['te5', 0.27, -0.5],
+  // Sobrancelhas arqueadas
+  ['br1', 0.07, -0.4],
+  ['br2', 0.16, -0.45, A],
+  ['br3', 0.27, -0.43],
+  ['br4', 0.34, -0.37],
+  // Olhos de pálpebra pesada
+  ['oi', 0.1, -0.27],
+  ['ol2', 0.15, -0.315, { palpebra: true }],
+  ['ol3', 0.225, -0.325, { palpebra: true }],
+  ['oo', 0.31, -0.28],
+  ['ol7', 0.24, -0.245],
+  ['ol6', 0.16, -0.245],
+  ['iris', 0.205, -0.285],
+  ['lc1', 0.1, -0.35],
+  ['lc2', 0.2, -0.37],
+  ['lc3', 0.3, -0.33],
+  ['eb1', 0.12, -0.2],
+  ['eb2', 0.22, -0.19],
+  ['eb3', 0.3, -0.21],
+  // Nariz longo
+  ['na1', 0.05, -0.34],
+  ['na2', 0.06, -0.15],
+  ['na3', 0.075, -0.05],
+  ['nw', 0.125, 0.0],
+  ['nu', 0.07, 0.05],
+  ['nf1', 0.14, 0.03],
+  ['nf2', 0.18, 0.11],
+  ['nf3', 0.21, 0.2],
+  // Bigode fino
+  ['mu2', 0.06, 0.085, A],
+  ['mu3', 0.13, 0.1, A],
+  ['mu4', 0.19, 0.135, A],
+  ['mb3', 0.13, 0.125, A],
+  ['mb2', 0.06, 0.115, A],
   // Boca
-  ['bc1', 298, 885, { peso: 0.12 }],
-  ['bc2', 410, 862],
-  ['bc3', 405, 892, { peso: 0.45 }],
-  ['bc4', 410, 928, { peso: 0.95 }],
-  ['qx', 403, 938, { ambar: true, peso: 0.9 }],
+  ['mc', 0.11, 0.215, { peso: 0.12 }],
+  ['mlu', 0.06, 0.185, { peso: 0.15 }],
+  ['mlm', 0.06, 0.208, { peso: 0.5 }],
+  ['mll', 0.06, 0.25, { peso: 0.9 }],
   // Orelha
-  ['or1', 68, 520, { ambar: true }],
-  ['or2', 45, 548, { ambar: true }],
-  ['or3', 58, 650, { ambar: true }],
-  ['or4', 100, 745, { ambar: true }],
-  ['or5', 150, 772, { ambar: true }],
+  ['or1', 0.44, -0.34, A],
+  ['or2', 0.52, -0.28, A],
+  ['or3', 0.54, -0.15, A],
+  ['or4', 0.47, -0.03, A],
+  ['or5', 0.41, 0.02, A],
+  // Faces, para dar volume
+  ['ch1', 0.33, -0.12],
+  ['ch2', 0.3, 0.06],
+  ['ch3', 0.3, 0.22],
+  ['ch4', 0.2, 0.34, { peso: 0.4 }],
+  ['ch5', 0.1, 0.32, { peso: 0.3 }],
+  // Pescoço, colarinho, gravata-borboleta, paletó
+  ['nk1', 0.26, 0.64],
+  ['cl2', 0.21, 0.76],
+  ['bw1', 0.15, 0.745, A],
+  ['bw2', 0.15, 0.865, A],
+  ['bu1', 0.46, 0.8],
+  ['sh', 0.66, 0.98, A],
+  ['bu2', 0.6, 1.2],
+  ['bu3', 0.32, 1.27],
+  ['bi1', 0.36, 0.95],
+  ['bi2', 0.2, 1.1],
+  ['bi3', 0.46, 1.12],
+  ['lp1', 0.31, 0.8],
+  ['lp2', 0.13, 1.02],
 ];
 
-// Pontos no eixo do rosto: [nome, y, opções].
-const CENTRO: [string, number, Opcoes?][] = [
-  ['ctopo', 40],
-  ['ct1', 145],
-  ['ct3', 345],
-  ['cglab', 470],
-  ['cponta', 790],
-  ['clsup', 872],
-  ['cllinha', 896, { peso: 0.5 }],
-  ['clinf', 940, { peso: 1 }],
-  ['cqueixo1', 1075, { ambar: true, peso: 0.9 }],
-  ['cqueixo', 1135, { peso: 0.9 }],
-];
+const NOMES_EIXO = new Set(EIXO_PONTOS.map((p) => p[0]));
+const BUSTO = /^(nk|cl|bu|sh|bi|lp|bw|cbu|cgar)/;
 
-// Pescoço, ombros e peito: coordenadas da imagem original (864 x 1152), convertidas para o recorte 2x.
-const doOriginal = (ox: number, oy: number): [number, number] => [(ox - 200) * 2, (oy - 220) * 2];
-
-const BUSTO_LADO: [string, number, number, Opcoes?][] = [
-  ['pe0', 307, 722], // topo do pescoço, escondido atrás da mandíbula
-  ['pe1', 302, 805], // base do pescoço
-  ['om1', 222, 832], // inclinação do ombro
-  ['om2', 137, 858, { ambar: true }], // ponta do ombro
-  ['om4', 178, 915],
-  ['tr1', 326, 965],
-  ['pe3', 368, 850],
-  ['om5', 262, 885],
-  ['tr2', 372, 925],
-];
-const BUSTO_CENTRO: [string, number][] = [
-  ['bp1', 838],
-  ['bp2', 925],
-  ['bp3', 1008],
-];
-
-const LINHAS_L: string[][] = [
-  ['sb1', 'sb2', 'sb3', 'sb4', 'sb5', 'sb6', 'sb7', 'sb1'],
-  ['ol1', 'ol2', 'ol3', 'ol4', 'ol5', 'ol6', 'ol7', 'ol8', 'ol1'],
-  ['na1', 'na2', 'na3'],
-  ['na4', 'na5', 'na6', 'cponta'],
-  ['or1', 'or2', 'or3', 'or4', 'or5'],
-  ['bc1', 'bc2', 'clsup'],
-  ['bc1', 'bc3', 'cllinha'],
-  ['bc1', 'bc4', 'clinf'],
-];
-
-const nomeL = (n: string) => (/^c[a-z0-9]+$/.test(n) && CENTRO_NOMES.has(n) ? n : `${n}L`);
-const CENTRO_NOMES = new Set([...CENTRO.map((c) => c[0]), ...BUSTO_CENTRO.map((c) => c[0])]);
-const nomeR = (n: string) => (CENTRO_NOMES.has(n) ? n : `${n}R`);
-
-/** Profundidade (z, para a frente) em função da posição, para o balanço da cabeça parecer 3D. */
+/** Profundidade (z, para a frente) em função da posição, para a cabeça parecer 3D. */
 function profundidade(x: number, y: number, nome: string): number {
   if (nome.startsWith('or')) return -0.06;
-  if (nome.startsWith('pe') || nome.startsWith('om') || nome.startsWith('tr') || nome.startsWith('bp')) {
-    return -0.04 + 0.1 * Math.max(0, 1 - Math.abs(x) / 0.8);
-  }
-  const r = Math.hypot(x / 0.56, (y + 0.28) / 0.72);
+  if (BUSTO.test(nome)) return -0.05 + 0.08 * Math.max(0, 1 - Math.abs(x) / 0.7);
+  const r = Math.hypot(x / 0.45, (y + 0.2) / 0.8);
   let z = 0.32 * Math.sqrt(Math.max(0, 1 - r * r));
-  z += 0.24 * Math.exp(-((x / 0.09) ** 2) - (((y + 0.06) / 0.2) ** 2)); // nariz
-  z += 0.04 * Math.exp(-(((y + 0.43) / 0.05) ** 2)) * Math.max(0, 1 - Math.abs(x) / 0.5); // sobrancelhas
-  z += 0.05 * Math.exp(-((x / 0.2) ** 2) - (((y - 0.12) / 0.06) ** 2)); // lábios
-  z += 0.05 * Math.exp(-((x / 0.2) ** 2) - (((y - 0.4) / 0.05) ** 2)); // queixo
+  z += 0.26 * Math.exp(-((x / 0.09) ** 2) - (((y - 0.03) / 0.18) ** 2)); // nariz
+  z += 0.03 * Math.exp(-(((y + 0.42) / 0.06) ** 2)) * Math.max(0, 1 - Math.abs(x) / 0.4); // sobrancelhas
+  z += 0.03 * Math.exp(-((x / 0.15) ** 2) - (((y - 0.22) / 0.06) ** 2)); // lábios
+  z += 0.04 * Math.exp(-((x / 0.15) ** 2) - (((y - 0.5) / 0.07) ** 2)); // queixo
   return z;
 }
 
@@ -248,20 +257,19 @@ function triangular(pontos: { x: number; y: number }[]): Triangulo[] {
   return triangulos.map(({ t }) => t).filter((t) => t.every((i) => i < n));
 }
 
+
 const chaveAresta = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 
-/** Gera a cabeça, o pescoço e os ombros, com a face voltada para +z. */
+/** Gera a cabeça, o pescoço e o busto, com a face voltada para +z. */
 export function gerarMalhaCabeca(): Malha {
   const vertices: Vertice[] = [];
   const indice = new Map<string, number>();
-  const adicionar = (nome: string, cx: number, cy: number, opc: Opcoes = {}) => {
-    const x = (cx - EIXO) / ESCALA;
-    const y = (cy - ORIGEM_Y) / ESCALA;
+  const adicionar = (nome: string, x: number, y: number, opc: Opcoes = {}) => {
     const peso = opc.peso ?? 0;
     indice.set(nome, vertices.length);
     vertices.push({
       x,
-      y,
+      y: y * ACHATAR_Y,
       z: profundidade(x, y, nome),
       boca: peso > 0,
       peso,
@@ -269,20 +277,10 @@ export function gerarMalhaCabeca(): Malha {
       palpebra: opc.palpebra === true,
     });
   };
-
-  for (const [nome, cx, cy, opc] of LADO) {
-    adicionar(`${nome}L`, cx, cy, opc);
-    adicionar(`${nome}R`, 2 * EIXO - cx, cy, opc);
-  }
-  for (const [nome, cy, opc] of CENTRO) adicionar(nome, EIXO, cy, opc);
-  for (const [nome, ox, oy, opc] of BUSTO_LADO) {
-    const [cx, cy] = doOriginal(ox, oy);
-    adicionar(`${nome}L`, cx, cy, opc);
-    adicionar(`${nome}R`, 2 * EIXO - cx, cy, opc);
-  }
-  for (const [nome, oy] of BUSTO_CENTRO) {
-    const [cx, cy] = doOriginal(432, oy);
-    adicionar(nome, cx, cy);
+  for (const [nome, x, y, opc] of EIXO_PONTOS) adicionar(nome, x, y, opc);
+  for (const [nome, x, y, opc] of LADO_PONTOS) {
+    adicionar(`${nome}R`, x, y, opc);
+    adicionar(`${nome}L`, -x, y, opc);
   }
 
   const i = (nome: string) => {
@@ -290,29 +288,76 @@ export function gerarMalhaCabeca(): Malha {
     if (achado === undefined) throw new Error(`Ponto da malha inexistente: ${nome}`);
     return achado;
   };
+  // 'cr3:R' vira 'cr3R'; pontos do eixo ficam como estão.
+  const id = (token: string, lado: 'L' | 'R') => i(NOMES_EIXO.has(token) ? token : `${token}${lado}`);
+  const ids = (tokens: string[], lado: 'L' | 'R') => tokens.map((t) => id(t, lado));
+  const tracos: Traco[] = [];
+  const cadeia = (lista: number[], opc: Partial<Omit<Traco, 'ids'>> = {}) => {
+    tracos.push({ ids: lista, fechado: false, ambar: false, fino: false, ...opc });
+  };
+  /** O mesmo traço nos dois lados do rosto. */
+  const dupla = (tokens: string[], opc: Partial<Omit<Traco, 'ids'>> = {}) => {
+    cadeia(ids(tokens, 'R'), opc);
+    cadeia(ids(tokens, 'L'), opc);
+  };
+  const cr = ['cr1', 'cr2', 'cr3', 'cr4', 'cr5', 'cr6', 'cr7', 'cr8', 'cr9', 'cr10'];
+  // Cabeça: sai do topo, desce pelo lado direito, passa pelo queixo e sobe pelo esquerdo.
+  const cabeca = [i('ctopo'), ...ids(cr, 'R'), i('cqueixo'), ...ids([...cr].reverse(), 'L')];
+  cadeia(cabeca, { fechado: true });
+  dupla(['cr8', 'nk1']);
+  // Busto
+  const bustoLado = ['nk1', 'bu1', 'sh', 'bu2', 'bu3'];
+  cadeia([...ids(bustoLado, 'L'), i('cbu2'), ...ids([...bustoLado].reverse(), 'R')]);
+  dupla(['nk1', 'cl2', 'bw1']);
+  dupla(['cgar', 'bw1', 'bw2'], { fechado: true, ambar: true });
+  dupla(['lp1', 'lp2', 'cbu1']);
+  // Cabelo, orelhas, sobrancelhas
+  dupla(['hr1', 'hr2', 'hr3', 'hr4', 'hr5', 'hr6'], { fechado: true, ambar: true });
+  dupla(['or1', 'or2', 'or3', 'or4', 'or5'], { ambar: true });
+  dupla(['br1', 'br2', 'br3', 'br4']);
+  // Olhos, pálpebra e olheiras
+  dupla(['oi', 'ol2', 'ol3', 'oo', 'ol7', 'ol6'], { fechado: true });
+  dupla(['lc1', 'lc2', 'lc3'], { fino: true });
+  dupla(['eb1', 'eb2', 'eb3'], { fino: true });
+  // Nariz e vincos
+  dupla(['na1', 'na2', 'na3', 'nw', 'nu', 'cponta']);
+  dupla(['nf1', 'nf2', 'nf3'], { fino: true });
+  // Bigode fino: um laço fechado nos dois lados do filtro
+  cadeia(
+    [
+      ...ids(['mu4', 'mu3', 'mu2'], 'L'),
+      i('cmu'),
+      ...ids(['mu2', 'mu3', 'mu4'], 'R'),
+      ...ids(['mb3', 'mb2'], 'R'),
+      ...ids(['mb2', 'mb3'], 'L'),
+    ],
+    { fechado: true, ambar: true },
+  );
+  // Boca: lábio superior, linha da boca e lábio inferior, cruzando o eixo
+  const boca = (meio: string, lado: string) => [
+    id('mc', 'L'), id(lado, 'L'), i(meio), id(lado, 'R'), id('mc', 'R'),
+  ];
+  cadeia(boca('cup', 'mlu'));
+  cadeia(boca('cmb', 'mlm'));
+  cadeia(boca('clow', 'mll'));
 
-  // Silhuetas, para descartar triângulos fora do corpo (centroide fora de todas).
-  const poligonoLado = (nomes: string[], lado: 'L' | 'R') => nomes.map((n) => i(CENTRO_NOMES.has(n) ? n : `${n}${lado}`));
-  const cabeca = [
-    ...poligonoLado(['ctopo', 'cr1', 'cr2', 'cr3', 'cr4', 'cr5', 'cr6', 'cr7', 'cr8', 'cr9', 'cr10', 'cr11', 'cr12', 'cr13'], 'L'),
-    i('cqueixo'),
-    ...poligonoLado(['cr13', 'cr12', 'cr11', 'cr10', 'cr9', 'cr8', 'cr7', 'cr6', 'cr5', 'cr4', 'cr3', 'cr2', 'cr1'], 'R'),
+  // Silhuetas, para descartar triângulos fora do corpo.
+  const bustoPoligono = [
+    ...ids(['cr8', 'nk1', 'bu1', 'sh', 'bu2', 'bu3'], 'L'),
+    i('cbu2'),
+    ...ids(['bu3', 'bu2', 'sh', 'bu1', 'nk1', 'cr8'], 'R'),
   ];
-  const orelha = (lado: 'L' | 'R') => poligonoLado(['or1', 'or2', 'or3', 'or4', 'or5'], lado);
-  const busto = [
-    ...poligonoLado(['pe0', 'pe1', 'om1', 'om2', 'om4', 'tr1', 'bp3'], 'L'),
-    ...poligonoLado(['tr1', 'om4', 'om2', 'om1', 'pe1', 'pe0'], 'R'),
-  ];
-  const poligonos = [cabeca, orelha('L'), orelha('R'), busto].map((ids) =>
-    ids.map((id) => [vertices[id].x, vertices[id].y] as [number, number]),
+  const orelha = (lado: 'L' | 'R') => ids(['cr5', 'or1', 'or2', 'or3', 'or4', 'or5', 'cr7'], lado);
+  const poligonos = [cabeca, bustoPoligono, orelha('L'), orelha('R')].map((lista) =>
+    lista.map((k) => [vertices[k].x, vertices[k].y] as [number, number]),
   );
 
   const conjunto = new Set<string>();
   const arestas: [number, number][] = [];
-  const somar = (a: number, b: number, lista: [number, number][], dedupe: Set<string>) => {
+  const somar = (a: number, b: number, lista: [number, number][], vistos: Set<string>) => {
     const chave = chaveAresta(a, b);
-    if (dedupe.has(chave)) return;
-    dedupe.add(chave);
+    if (vistos.has(chave)) return;
+    vistos.add(chave);
     lista.push([a, b]);
   };
 
@@ -324,7 +369,7 @@ export function gerarMalhaCabeca(): Malha {
       [a, b],
       [b, c],
       [c, a],
-    ].some(([u, v]) => Math.hypot(vertices[u].x - vertices[v].x, vertices[u].y - vertices[v].y) > 0.62);
+    ].some(([u, v]) => Math.hypot(vertices[u].x - vertices[v].x, vertices[u].y - vertices[v].y) > 0.5);
     if (longa) continue;
     somar(a, b, arestas, conjunto);
     somar(b, c, arestas, conjunto);
@@ -333,28 +378,19 @@ export function gerarMalhaCabeca(): Malha {
 
   const contornos: [number, number][] = [];
   const vistos = new Set<string>();
-  const cadeia = (ids: number[], fechar = false) => {
-    const lista = fechar ? [...ids, ids[0]] : ids;
+  for (const t of tracos) {
+    const lista = t.fechado ? [...t.ids, t.ids[0]] : t.ids;
     for (let k = 0; k + 1 < lista.length; k++) {
       somar(lista[k], lista[k + 1], contornos, vistos);
       somar(lista[k], lista[k + 1], arestas, conjunto);
     }
-  };
-  cadeia(cabeca, true);
-  for (const linha of LINHAS_L) {
-    for (const lado of ['L', 'R'] as const) {
-      cadeia(linha.map((n) => i(CENTRO_NOMES.has(n) ? n : `${n}${lado}`)));
-    }
   }
-  cadeia([
-    i('pe0L'), i('pe1L'), i('om1L'), i('om2L'), i('om4L'), i('tr1L'), i('bp3'),
-    i('tr1R'), i('om4R'), i('om2R'), i('om1R'), i('pe1R'), i('pe0R'),
-  ]);
 
   const cavidadeBoca = [
-    i('bc1L'), i('bc2L'), i('clsup'), i('bc2R'), i('bc1R'), i('bc4R'), i('clinf'), i('bc4L'),
+    id('mc', 'L'), id('mlu', 'L'), i('cup'), id('mlu', 'R'), id('mc', 'R'),
+    id('mll', 'R'), i('clow'), id('mll', 'L'),
   ];
-  return { vertices, arestas, contornos, cavidadeBoca, iris: [i('irisL'), i('irisR')] };
+  return { vertices, arestas, contornos, tracos, cavidadeBoca, iris: [id('iris', 'L'), id('iris', 'R')] };
 }
 
 /** Mantém `mouthOpen` no intervalo 0 a 1. Valores não numéricos viram 0. */
