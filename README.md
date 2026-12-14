@@ -26,4 +26,20 @@ Apache 2.0. Veja `LICENSE` e `NOTICE`.
 
 ## Requisitos no Windows
 
-- **Node.js (LTS)**: necessário para o canal do WhatsApp (bridge Baileys). Instale sem permissão de administrador com `winget install OpenJS.NodeJS.LTS`. O aviso de risco de banimento aparece na tela de pareamento.
+- **Node.js (LTS)**: necessário para compilar a interface e para o canal do WhatsApp (bridge Baileys). Instale sem permissão de administrador com `winget install OpenJS.NodeJS.LTS`. O aviso de risco de banimento aparece na tela de pareamento.
+- **uv**: gerenciador do Python, veja [docs.astral.sh/uv](https://docs.astral.sh/uv/).
+- **Foundry Local** (opcional, para o modo offline): `winget install Microsoft.FoundryLocal`. Sem ele, o Alfred funciona só online.
+
+## Instalação e uso no Windows
+
+Os scripts ficam em `scripts/` e não exigem permissão de administrador. Num terminal, na pasta do projeto:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+
+- `install.ps1` confere uv, Node.js e Foundry Local, instala as dependências do Python, baixa o Chromium do Playwright e compila a interface. Pode ser rodado de novo sem problemas.
+- `start.ps1` sobe o Alfred em `127.0.0.1` e abre o navegador. Antes, configure a chave do Gemini (variável `GEMINI_API_KEY` ou a tela de configurações).
+
+Se a política do computador bloquear os scripts, rode os comandos `uv` e `npm` que eles chamam, na ordem do `install.ps1`.
