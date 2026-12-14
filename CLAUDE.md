@@ -71,6 +71,6 @@ Detalhes: `.claude/rules/code-style.md`, `.claude/rules/testing.md`, `.claude/ru
 
 ## Plano de desenvolvimento
 
-O plano está em `docs/PLANO-DESENVOLVIMENTO.md`. Para executar tarefas do plano, use `/executar-plano` (Haiku): ele cumpre uma tarefa por vez, abre um PR por tarefa contra a `main` (a branch sai da tarefa anterior, sem esperar merge) e segue para a próxima, parando só por dúvida ou ao atingir o limite do comando (sem número, até o fim do plano). Ao final, use `/validar-e-limpar` (Sonnet) para validar a aplicação e limpar o que não é mais usado. Ao concluir qualquer tarefa do plano, marque-a `- [x]`.
+O plano está em `docs/PLANO-DESENVOLVIMENTO.md`. Para executar tarefas do plano, use `/executar-plano` (Haiku): ele cumpre uma tarefa por vez, abre um PR por tarefa contra a `main` (a branch sai da tarefa anterior, sem esperar merge) e segue para a próxima, parando só por dúvida ou ao atingir o limite do comando (sem número, até o fim do plano). Depois das tarefas, use `/corrigir-e-revisar` (Sonnet): a fase de correção, em que dois agentes autônomos (`cacador-logica` e `cacador-fluxos`) caçam bugs em paralelo e o ciclo de plano e correção (`docs/PLANO-CORRECAO.md`) repete até os dois não acharem mais nada. Ao final, use `/validar-e-limpar` (Sonnet) para validar a aplicação e limpar o que não é mais usado. Ao concluir qualquer tarefa do plano, marque-a `- [x]`.
 
 Outras skills: `/review`, `/fix-issue`, `/nova-spec`, `/nova-integracao`.

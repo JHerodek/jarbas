@@ -21,7 +21,7 @@ Leia `CLAUDE.md`, `.claude/rules/asking-questions.md`, `.claude/rules/code-style
 
 ## Para cada tarefa
 
-1. **Escolha a tarefa.** Leia `docs/PLANO-DESENVOLVIMENTO.md`. Pegue a primeira tarefa `- [ ]` (por fase, depois por prioridade P0, P1, P2) cujas dependências estejam todas `- [x]`. Ignore tarefas `BLOQUEADA` e as da "Fase final: validação e limpeza" (marcadas `executor: sonnet`).
+1. **Escolha a tarefa.** Leia `docs/PLANO-DESENVOLVIMENTO.md`. Pegue a primeira tarefa `- [ ]` (por fase, depois por prioridade P0, P1, P2) cujas dependências estejam todas `- [x]`. Ignore tarefas `BLOQUEADA` e as marcadas `executor: sonnet` (a "Fase de correção (FC)" e a "Fase final: validação e limpeza").
 2. **Prepare a branch.** Garanta a árvore limpa (`git status`). Crie `feat/<ID>-<slug>` (ou `fix/<ID>-<slug>`) a partir do **topo da pilha**: a branch da última tarefa entregue nesta execução. Na primeira tarefa da execução, o topo é a branch mais recente do plano com PR ainda aberto (`gh api "repos/JHerodek/jarbas/pulls?state=open&per_page=100"`); se não houver nenhuma, use `main` atualizada (`git fetch origin main`). Não espere merge.
 3. **Implemente só o que a tarefa descreve**, nos arquivos que ela lista. Siga as rules. Ideia fora do escopo não entra no código: anote em "Sugestões fora do escopo" do plano e siga.
 4. **Tire dúvidas pela caixa de perguntas.** Se a tarefa trouxer uma pergunta pronta, ou surgir dúvida ou ambiguidade, siga `.claude/rules/asking-questions.md`: pergunte com `AskUserQuestion`, com opções e a recomendada primeiro, registre a decisão em "Decisões tomadas" e continue a tarefa com a resposta.

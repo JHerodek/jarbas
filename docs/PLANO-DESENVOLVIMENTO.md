@@ -1,6 +1,6 @@
 # Plano de desenvolvimento do Alfred
 
-Executado tarefa a tarefa por `/executar-plano` (Haiku) e fechado por `/validar-e-limpar` (Sonnet). Cada tarefa é autocontida: diz o que fazer, onde mexer e como provar que terminou.
+Executado tarefa a tarefa por `/executar-plano` (Haiku), revisado por `/corrigir-e-revisar` (Sonnet, fase de correção) e fechado por `/validar-e-limpar` (Sonnet). Cada tarefa é autocontida: diz o que fazer, onde mexer e como provar que terminou.
 
 ## 1. Objetivo e escopo
 
@@ -84,6 +84,7 @@ flowchart LR
 | F4 Teams | Chats e reuniões | Leitura de chats, download de transcrição e resumo de reunião | Testes com fixtures de página passam |
 | F5 WhatsApp e documentos | Mensagens e arquivos | Canal Baileys, resumo do WhatsApp, leitura, resumo e edição de documentos do OneDrive | Testes com bridge falso e arquivos de exemplo passam |
 | F6 Automações, voz e telemetria | Uso diário | Automações agendadas, briefing diário, atalho do Claude, configurações, pacote para Windows, fala com boca sincronizada, escuta e telemetria | Testes do agendador passam; build da interface passa |
+| FC Correção | Código sem bugs conhecidos | Rodadas de caça a bugs e correção até dois agentes independentes não acharem nada | Última rodada com os dois agentes sem achados; registro em `docs/PLANO-CORRECAO.md` |
 | FV Validação e limpeza | Projeto limpo e validado | PR de limpeza com inventário | Tudo que passava na linha de base continua passando |
 
 Estimativas: [PREENCHER] (sem prazo definido).
@@ -308,11 +309,20 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/telemetry.py`, `frontend/src/components/telemetry/**`, `tests/test_telemetry.py`.
   - Aceite: `uv run pytest tests/test_telemetry.py` e `npm --prefix frontend test` passam.
 
+### Fase de correção (FC)
+
+Executada por `/corrigir-e-revisar` (Sonnet), depois de F1 a F6 e antes da fase final. O plano de cada rodada e o registro ficam em `docs/PLANO-CORRECAO.md`.
+
+- [ ] **FC-T01** Caça e correção até a rodada limpa · executor: sonnet · depende de: todas as tarefas F1–F6
+  - Em cada rodada, `cacador-logica` e `cacador-fluxos` percorrem o código em paralelo, de forma autônoma e independente; a sessão triagem os achados, monta o plano da rodada (`FC-rN-TNN`), corrige com teste de regressão e abre um PR por rodada. Repete até uma rodada em que os dois respondem `SEM ACHADOS`.
+  - Arquivos: `docs/PLANO-CORRECAO.md`, e o que cada correção tocar em `src/alfred/`, `frontend/src/` e `tests/`.
+  - Aceite: última rodada registrada como limpa (ambos sem achados); `uv run pytest`, `npm --prefix frontend test`, ruff e mypy passam; nenhuma tarefa `FC-*` aberta além das `BLOQUEADA` listadas no relatório.
+
 ### Fase final: validação e limpeza (`executor: sonnet`)
 
-Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
+Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6 e da FC-T01.
 
-- [ ] **FV-T01** Validação inicial (linha de base) · executor: sonnet · depende de: todas as tarefas F1–F6
+- [ ] **FV-T01** Validação inicial (linha de base) · executor: sonnet · depende de: FC-T01
   - Aceite: `uv run pytest`, `npm --prefix frontend test`, ruff, mypy, `npm --prefix frontend run build` e `uv run pytest tests/smoke` rodados, com o resultado registrado no PR.
 - [ ] **FV-T02** Código morto · executor: sonnet · depende de: FV-T01
   - Aceite: inventário no PR; validação igual à linha de base.
