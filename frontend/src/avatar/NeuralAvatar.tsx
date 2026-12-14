@@ -76,6 +76,15 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       const brilho = config.brilho;
       const escala = Math.min(largura / 1.5, altura / 2.45);
 
+      const cx0 = largura / 2;
+      const cy0 = altura * 0.38;
+      // Névoa de luz atrás da cabeça, como na referência.
+      const luzFundo = ctx.createRadialGradient(cx0, cy0, 0, cx0, cy0, Math.min(largura, altura) * 0.7);
+      luzFundo.addColorStop(0, `rgba(34, 211, 238, ${(0.16 * brilho + 0.1 * boca).toFixed(3)})`);
+      luzFundo.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = luzFundo;
+      ctx.fillRect(0, 0, largura, altura);
+
       // HUD: anel tracejado, arcos girando e mira ao redor da cabeça.
       const cx = largura / 2;
       const cy = altura * 0.4;
@@ -87,6 +96,14 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       ctx.arc(cx, cy, raio, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+      // Arcos largos e foscos nas laterais, como o anel da referência.
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(110, 170, 190, 0.28)';
+      for (const [ini, fim] of [[Math.PI * 0.78, Math.PI * 1.22], [-Math.PI * 0.22, Math.PI * 0.22]]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, raio * 1.1, ini + Math.sin(anelFase * 0.3) * 0.08, fim + Math.sin(anelFase * 0.3) * 0.08);
+        ctx.stroke();
+      }
       ctx.lineWidth = 2;
       ctx.strokeStyle = `rgba(245, 158, 11, ${(0.45 * brilho).toFixed(3)})`;
       for (let k = 0; k < 3; k++) {
@@ -117,22 +134,25 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
         ctx.fill();
       }
 
-      // Arestas finas: ciano claro, mais fortes na frente; trechos entre nós âmbar ficam âmbar.
+      // Arestas finas das facetas, em dois lotes (ciano e âmbar), com brilho suave.
       const luz = falando ? 0.15 + 0.35 * boca : 0;
       ctx.lineWidth = 0.9;
-      for (const [a, b] of MALHA.arestas) {
-        const p = pontos[a];
-        const q = pontos[b];
-        const alfa = (0.3 + 0.4 * ((p.profundidade + q.profundidade) / 2)) * brilho;
-        const ambar = MALHA.vertices[a].destaque && MALHA.vertices[b].destaque;
+      ctx.shadowBlur = 4;
+      for (const ambar of [false, true]) {
         ctx.strokeStyle = ambar
-          ? `rgba(251, 191, 36, ${Math.min(1, alfa + luz).toFixed(3)})`
-          : `rgba(103, 232, 249, ${alfa.toFixed(3)})`;
+          ? `rgba(251, 191, 36, ${Math.min(1, 0.7 * brilho + luz).toFixed(3)})`
+          : `rgba(125, 235, 250, ${(0.55 * brilho + 0.1).toFixed(3)})`;
+        ctx.shadowColor = ambar ? 'rgba(251, 191, 36, 0.7)' : 'rgba(34, 211, 238, 0.7)';
         ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(q.x, q.y);
+        for (const [a, b] of MALHA.arestas) {
+          const doisAmbar = MALHA.vertices[a].destaque && MALHA.vertices[b].destaque;
+          if (doisAmbar !== ambar) continue;
+          ctx.moveTo(pontos[a].x, pontos[a].y);
+          ctx.lineTo(pontos[b].x, pontos[b].y);
+        }
         ctx.stroke();
       }
+
       // Traços: curvas suaves (quadráticas pelos pontos médios), mais firmes que as facetas.
       const curva = (ids: number[], fechado: boolean, angular: boolean) => {
         const pts = ids.map((k) => pontos[k]);
@@ -166,7 +186,7 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       };
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      ctx.shadowBlur = 9;
+      ctx.shadowBlur = 14;
       for (const t of MALHA.tracos) {
         ctx.lineWidth = t.fino ? 0.9 : 1.5;
         const cor = t.ambar ? '253, 211, 77' : '165, 243, 252';
@@ -178,10 +198,10 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       }
 
       // Nós brilhantes em todos os vértices: ciano nos comuns, âmbar nos destacados.
-      const raioNo = Math.max(1.1, escala * 0.0065);
+      const raioNo = Math.max(1.3, escala * 0.0085);
       MALHA.vertices.forEach((v, i) => {
         const p = pontos[i];
-        ctx.shadowBlur = 6;
+        ctx.shadowBlur = 10;
         if (v.destaque) {
           ctx.shadowColor = 'rgba(251, 191, 36, 0.95)';
           ctx.fillStyle = `rgba(253, 224, 71, ${Math.min(1, 0.85 + luz).toFixed(3)})`;
@@ -190,7 +210,7 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
           ctx.fillStyle = 'rgba(207, 250, 254, 0.9)';
         }
         ctx.beginPath();
-        ctx.arc(p.x, p.y, v.destaque ? raioNo * 1.5 : raioNo, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, v.destaque ? raioNo * 1.3 : raioNo, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.shadowBlur = 0;

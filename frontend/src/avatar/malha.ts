@@ -1,8 +1,6 @@
 /**
- * Malha wireframe de um mordomo idoso e distinto, de frente, em estilo de desenho animado dos anos 90:
- * rosto longo e anguloso, testa alta com cabelo só nas laterais, sobrancelhas arqueadas, pálpebras pesadas,
- * nariz longo, bigode fino, queixo firme, colarinho alto e gravata-borboleta. É uma homenagem estilizada,
- * não um retrato de personagem nenhum.
+ * Malha wireframe do Alfred, de frente, seguindo a imagem de referência (`docs/design/referencia-avatar.png`):
+ * cabeça facetada, sobrancelhas, olhos amendoados, nariz, boca fechada, orelhas, pescoço e ombros em V.
  *
  * Os traços (`tracos`) são curvas suaves escritas à mão, desenhadas por cima de uma malha fina de
  * facetas (Delaunay) que só dá volume. Coordenadas: x para a direita, y para baixo, unidade ≈ metade da
@@ -68,39 +66,32 @@ const EIXO_PONTOS: Ponto[] = [
   ['ct2', 0, -0.55],
   ['cg', 0, -0.38],
   ['cponta', 0, 0.04],
-  ['cmu', 0, 0.095, A],
   ['cup', 0, 0.215, { peso: 0.2 }],
   ['cmb', 0, 0.245, { peso: 0.5 }],
   ['clow', 0, 0.3, { peso: 1 }],
   ['cn0', 0, 0.32, { peso: 0.3 }],
   ['cn1', 0, 0.42, { peso: 0.9 }],
   ['cqueixo', 0, 0.56, { peso: 0.9 }],
-  ['cgar', 0, 0.8, A],
-  ['cbu1', 0, 1.12],
-  ['cbu2', 0, 1.32],
+  ['cbu1', 0, 0.69],
+  ['cbu3', 0, 0.94],
+  ['cbu2', 0, 1.17, A],
 ];
 
 // Pontos do lado direito (x > 0); o lado esquerdo é o espelho, com sufixo L e R.
 const LADO_PONTOS: Ponto[] = [
   // Crânio e mandíbula
-  ['cr1', 0.22, -0.97],
-  ['cr2', 0.36, -0.86],
-  ['cr3', 0.43, -0.68],
-  ['cr4', 0.44, -0.5],
-  ['cr5', 0.42, -0.3],
-  ['cr6', 0.41, -0.1],
-  ['cr7', 0.37, 0.12, { peso: 0.1 }],
-  ['cr8', 0.31, 0.33, { peso: 0.3 }],
-  ['cr9', 0.22, 0.47, { peso: 0.6 }],
-  ['cr10', 0.11, 0.56, { peso: 0.85 }],
-  ['cn2', 0.12, 0.42, { peso: 0.75 }],
+  ['cr1', 0.24, -0.98],
+  ['cr2', 0.38, -0.88],
+  ['cr3', 0.46, -0.7],
+  ['cr4', 0.47, -0.5],
+  ['cr5', 0.45, -0.3],
+  ['cr6', 0.43, -0.1],
+  ['cr7', 0.37, 0.12, { ambar: true, peso: 0.1 }],
+  ['cr8', 0.31, 0.33, { ambar: true, peso: 0.3 }],
+  ['cr9', 0.22, 0.47, { ambar: true, peso: 0.6 }],
+  ['cr10', 0.11, 0.56, { ambar: true, peso: 0.85 }],
+  ['cn2', 0.12, 0.42, { ambar: true, peso: 0.75 }],
   // Cabelo nas laterais (a coroa é calva)
-  ['hr1', 0.38, -0.78, A],
-  ['hr2', 0.47, -0.62, A],
-  ['hr3', 0.52, -0.42, A],
-  ['hr4', 0.49, -0.32, A],
-  ['hr5', 0.41, -0.4],
-  ['hr6', 0.4, -0.58],
   // Testa alta
   ['te1', 0.2, -0.82, A],
   ['te2', 0.3, -0.64, A],
@@ -121,24 +112,13 @@ const LADO_PONTOS: Ponto[] = [
   ['lc1', 0.1, -0.35],
   ['lc2', 0.2, -0.37],
   ['lc3', 0.3, -0.33],
-  ['eb1', 0.12, -0.2],
-  ['eb2', 0.22, -0.19],
-  ['eb3', 0.3, -0.21],
   // Nariz longo
   ['na1', 0.05, -0.34],
   ['na2', 0.06, -0.15],
   ['na3', 0.075, -0.05],
   ['nw', 0.125, 0.0],
   ['nu', 0.07, 0.05],
-  ['nf1', 0.14, 0.03],
-  ['nf2', 0.18, 0.11],
-  ['nf3', 0.21, 0.2],
   // Bigode fino
-  ['mu2', 0.06, 0.085, A],
-  ['mu3', 0.13, 0.1, A],
-  ['mu4', 0.19, 0.135, A],
-  ['mb3', 0.13, 0.125, A],
-  ['mb2', 0.06, 0.115, A],
   // Boca
   ['mc', 0.11, 0.255, { peso: 0.12 }],
   ['mlu', 0.06, 0.225, { peso: 0.15 }],
@@ -146,33 +126,47 @@ const LADO_PONTOS: Ponto[] = [
   ['mll', 0.06, 0.29, { peso: 0.9 }],
   // Orelha
   ['or1', 0.44, -0.34, A],
-  ['or2', 0.52, -0.28, A],
-  ['or3', 0.54, -0.15, A],
+  ['or2', 0.5, -0.28, A],
+  ['or3', 0.52, -0.15, A],
   ['or4', 0.47, -0.03, A],
   ['or5', 0.41, 0.02, A],
   // Faces, para dar volume
-  ['ch1', 0.33, -0.12],
-  ['ch2', 0.3, 0.06],
-  ['ch3', 0.3, 0.22],
-  ['ch4', 0.2, 0.34, { peso: 0.4 }],
-  // Pescoço, colarinho, gravata-borboleta, paletó
-  ['nk1', 0.26, 0.64],
-  ['cl2', 0.21, 0.76],
-  ['bw1', 0.15, 0.745, A],
-  ['bw2', 0.15, 0.865, A],
-  ['bu1', 0.46, 0.8],
-  ['sh', 0.66, 0.98, A],
-  ['bu2', 0.6, 1.2],
-  ['bu3', 0.32, 1.27],
-  ['bi1', 0.36, 0.95],
-  ['bi2', 0.2, 1.1],
-  ['bi3', 0.46, 1.12],
-  ['lp1', 0.31, 0.8],
-  ['lp2', 0.13, 1.02],
+  // Pontos extras, só para as facetas ficarem como na referência
+  ['fo1', 0.1, -0.72],
+  ['fo2', 0.36, -0.76],
+  ['fo3', 0.39, -0.55],
+  ['ck1', 0.38, -0.2],
+  ['ck2', 0.2, -0.1],
+  ['ck3', 0.25, 0.02],
+  ['ck4', 0.36, 0.05],
+  ['ns1', 0.12, -0.22],
+  ['ns2', 0.16, -0.06],
+  ['jw1', 0.26, 0.4, { ambar: true, peso: 0.5 }],
+  ['jw2', 0.17, 0.26, { peso: 0.3 }],
+  ['jw3', 0.24, 0.18],
+  ['up1', 0.16, 0.1],
+  ['up2', 0.07, 0.12],
+  ['te4', 0.14, -0.6],
+  ['ch5', 0.1, 0.34, { peso: 0.3 }],
+  ['ch1', 0.33, -0.12, A],
+  ['ch2', 0.3, 0.06, A],
+  ['ch3', 0.3, 0.22, A],
+  ['ch4', 0.2, 0.34, { ambar: true, peso: 0.4 }],
+  // Pescoço e ombros
+  ['nk1', 0.3, 0.52],
+  ['bu1', 0.44, 0.64],
+  ['om3', 0.49, 0.75],
+  ['sh', 0.7, 0.75, A],
+  ['bu2', 0.6, 0.91],
+  ['bu3', 0.25, 1.05],
+  ['bi1', 0.14, 0.73],
+  ['bi2', 0.16, 0.9, A],
+  ['bi3', 0.39, 0.91],
+  ['bi4', 0.28, 0.67],
 ];
 
 const NOMES_EIXO = new Set(EIXO_PONTOS.map((p) => p[0]));
-const BUSTO = /^(nk|cl|bu|sh|bi|lp|bw|cbu|cgar)/;
+const BUSTO = /^(nk|cl|bu|sh|bi|om|lp|bw|cbu|cgar)/;
 
 /** Profundidade (z, para a frente) em função da posição, para a cabeça parecer 3D. */
 function profundidade(x: number, y: number, nome: string): number {
@@ -306,33 +300,18 @@ export function gerarMalhaCabeca(): Malha {
   cadeia(cabeca, { fechado: true, angular: true });
   dupla(['cr8', 'nk1'], { angular: true });
   // Busto
-  const bustoLado = ['nk1', 'bu1', 'sh', 'bu2', 'bu3'];
+  const bustoLado = ['nk1', 'sh', 'bu2', 'bu3'];
   cadeia([...ids(bustoLado, 'L'), i('cbu2'), ...ids([...bustoLado].reverse(), 'R')], { angular: true });
-  dupla(['nk1', 'cl2', 'bw1']);
-  dupla(['cgar', 'bw1', 'bw2'], { fechado: true, ambar: true });
-  dupla(['lp1', 'lp2', 'cbu1'], { angular: true });
   // Cabelo, orelhas, sobrancelhas
-  dupla(['hr1', 'hr2', 'hr3', 'hr4', 'hr5', 'hr6'], { fechado: true, ambar: true });
-  dupla(['or1', 'or2', 'or3', 'or4', 'or5'], { ambar: true });
+  dupla(['or1', 'or2', 'or3', 'or4', 'or5'], { ambar: true, angular: true });
   dupla(['br1', 'br2', 'br3', 'br4']);
   // Olhos, pálpebra e olheiras
   dupla(['oi', 'ol2', 'ol3', 'oo', 'ol7', 'ol6'], { fechado: true });
   dupla(['lc1', 'lc2', 'lc3'], { fino: true });
-  dupla(['eb1', 'eb2', 'eb3'], { fino: true });
   // Nariz e vincos
   dupla(['na1', 'na2', 'na3', 'nw', 'nu', 'cponta']);
-  dupla(['nf1', 'nf2', 'nf3'], { fino: true });
-  // Bigode fino: um laço fechado nos dois lados do filtro
-  cadeia(
-    [
-      ...ids(['mu4', 'mu3', 'mu2'], 'L'),
-      i('cmu'),
-      ...ids(['mu2', 'mu3', 'mu4'], 'R'),
-      ...ids(['mb3', 'mb2'], 'R'),
-      ...ids(['mb2', 'mb3'], 'L'),
-    ],
-    { fechado: true, ambar: true },
-  );
+  // Pescoço em V: da base do pescoço até o centro do peito
+  dupla(['nk1', 'cbu1'], { angular: true, fino: true });
   // Boca: lábio superior, linha da boca e lábio inferior, cruzando o eixo
   const boca = (meio: string, lado: string) => [
     id('mc', 'L'), id(lado, 'L'), i(meio), id(lado, 'R'), id('mc', 'R'),
@@ -343,9 +322,9 @@ export function gerarMalhaCabeca(): Malha {
 
   // Silhuetas, para descartar triângulos fora do corpo.
   const bustoPoligono = [
-    ...ids(['cr8', 'nk1', 'bu1', 'sh', 'bu2', 'bu3'], 'L'),
+    ...ids(['cr8', 'nk1', 'bu1', 'om3', 'sh', 'bu2', 'bu3'], 'L'),
     i('cbu2'),
-    ...ids(['bu3', 'bu2', 'sh', 'bu1', 'nk1', 'cr8'], 'R'),
+    ...ids(['bu3', 'bu2', 'sh', 'om3', 'bu1', 'nk1', 'cr8'], 'R'),
   ];
   const orelha = (lado: 'L' | 'R') => ids(['cr5', 'or1', 'or2', 'or3', 'or4', 'or5', 'cr7'], lado);
   const poligonos = [cabeca, bustoPoligono, orelha('L'), orelha('R')].map((lista) =>
@@ -369,7 +348,7 @@ export function gerarMalhaCabeca(): Malha {
       [a, b],
       [b, c],
       [c, a],
-    ].some(([u, v]) => Math.hypot(vertices[u].x - vertices[v].x, vertices[u].y - vertices[v].y) > 0.5);
+    ].some(([u, v]) => Math.hypot(vertices[u].x - vertices[v].x, vertices[u].y - vertices[v].y) > 0.46);
     if (longa) continue;
     somar(a, b, arestas, conjunto);
     somar(b, c, arestas, conjunto);
