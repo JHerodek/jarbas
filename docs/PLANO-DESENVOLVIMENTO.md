@@ -258,7 +258,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/automations/scheduler.py`, `src/alfred/storage/migrations/0005_automations.py`, `frontend/src/**`, `tests/automations/test_scheduler.py`.
   - Aceite: `uv run pytest tests/automations/test_scheduler.py tests/storage` passa, com relógio falso.
 
-- [ ] **F6-T02** Briefing diário · P0 · depende de: F6-T01, F3-T04, F4-T03, F4-T04, F5-T02
+- [x] **F6-T02** Briefing diário · P0 · depende de: F6-T01, F3-T04, F4-T03, F4-T04, F5-T02 · Feito: montagem do briefing com fonte que falha (aviso sem conteúdo do erro) e automação padrão desligada. Pendente: ligar cada fonte aos conectores reais no app (depende da fiação de F6-T04 e do laço do agendador).
   - Automação padrão (desligada até o usuário ligar): no horário escolhido, junta agenda do dia, e-mails importantes, Teams, WhatsApp e reuniões de ontem num resumo único em pt-BR na interface. Fonte indisponível (sessão expirada, offline) aparece como aviso, sem derrubar o resto.
   - Arquivos: `src/alfred/automations/daily_briefing.py`, `tests/automations/test_daily_briefing.py`.
   - Aceite: `uv run pytest tests/automations/test_daily_briefing.py` passa, cobrindo uma fonte com falha.
