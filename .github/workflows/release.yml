@@ -102,6 +102,13 @@ jobs:
         with:
           name: Alfred-Setup
           path: dist
+      - name: Mostrar o log da instalação
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.testar_instalacao)
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA 'Alfred\instalacao.log'
+          if (Test-Path $log) { Get-Content $log -Tail 200 } else { 'Sem instalacao.log.' }
+
       - name: Criar a release marcada como pré-release
         uses: softprops/action-gh-release@v2
         with:
