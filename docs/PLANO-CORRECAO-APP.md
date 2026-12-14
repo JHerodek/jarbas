@@ -63,9 +63,9 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
 
 ### Fase B: aplicativo Electron (substitui a bandeja em PowerShell da F7-T13)
 
-- [ ] **FU-T08** Spec do aplicativo desktop · P0 · depende de: —
+- [x] **FU-T08** Spec do aplicativo desktop · P0 · depende de: —
   - `specs/app-desktop/spec.md` (via `/nova-spec`), substituindo `specs/bandeja`. Registrar no `CLAUDE.md` que o Electron substitui a interface no navegador e o Tauri.
-- [ ] **FU-T09** Shell Electron · P0 · depende de: FU-T08, FU-T02
+- [x] **FU-T09** Shell Electron · P0 · depende de: FU-T08, FU-T02
   - Pasta `desktop/` com `main.js`: instância única; sobe o servidor `alfred.exe` escondido e espera a porta; janela própria (sem barra de endereço) carregando `http://127.0.0.1:8765/`; ícone na bandeja (Abrir, Ver o registro, Sair); o X esconde na bandeja; início com o Windows com `--minimizado` (sem janela); links externos abrem no navegador padrão; microfone permitido só para a origem local; Sair encerra o servidor e os filhos (`taskkill /T`); aviso com caminho do registro se o servidor cair.
   - Aceite: testes das funções puras (`node --test`); teste do Playwright `_electron` no CI Windows (abre a janela, `/health` responde, Sair fecha a porta).
 - [ ] **FU-T10** Instalador com o aplicativo · P0 · depende de: FU-T09, FU-T11

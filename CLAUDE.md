@@ -6,6 +6,7 @@ Assistente pessoal em pt-BR para Windows que resume e-mails, Teams e WhatsApp, c
 
 - Python 3.11–3.13 com **uv** (`pyproject.toml` + `uv.lock`). Pacote próprio em `src/alfred/`.
 - Base: `openjarvis`, instalado do GitHub em commit fixo (`[tool.uv.sources]`). Estende-se pelos registros dele (`EngineRegistry`, `ConnectorRegistry`, `ChannelRegistry`, `ToolRegistry`, `AgentRegistry`), sem editar o código do OpenJarvis.
+- Aplicativo: **Electron** em `desktop/` (janela própria, bandeja, início com o Windows) carrega a interface servida pelo servidor local; substitui a aba do navegador e o Tauri. Spec: `specs/app-desktop/spec.md`.
 - Interface: frontend React + Vite + Tauri copiado do OpenJarvis para `frontend/`, com marca Alfred e textos em pt-BR. Layout de "central de comando" e avatar em malha wireframe que move a boca ao falar: `docs/design/LAYOUT.md`.
 - Voz: fala (TTS) e escuta (faster-whisper local) em pt-BR; a amplitude da fala move a boca do avatar.
 - Motores: **Gemini** (principal, chave gratuita do Google AI Studio), **Foundry Local** com `qwen3-4b` (offline, API compatível com OpenAI em `localhost`), **Claude** previsto na configuração e desligado.
@@ -22,7 +23,8 @@ Verificados no contêiner (linha de base da FV-T01), exceto o build desktop, que
 |---|---|
 | Instalar | `uv sync` e `npm --prefix frontend ci` |
 | Instalar e rodar no Windows | `scripts\install.ps1` e `scripts\start.ps1` |
-| Rodar | `uv run alfred` |
+| Rodar | `uv run alfred` (abre o navegador; defina `ALFRED_SEM_NAVEGADOR=1` para não abrir) ou `npm --prefix desktop start` (aplicativo) |
+| Testar o aplicativo | `npm --prefix desktop test` e `npm --prefix desktop run e2e` |
 | Testar | `uv run pytest` e `npm --prefix frontend test` |
 | Lint | `uv run ruff check .` |
 | Formatação | `uv run ruff format --check .` |
@@ -49,6 +51,7 @@ src/alfred/
   automations/    # resumos, briefing diário, automações agendadas
   storage/        # SQLite e migrações
 scripts/          # install.ps1 e start.ps1 (instalação e uso no Windows)
+desktop/          # aplicativo Electron (janela, bandeja, servidor escondido)
 frontend/         # interface (cópia rebatizada do OpenJarvis; ver NOTICE); avatar em frontend/src/avatar/
 specs/            # specs de features antes do código (`/nova-spec`)
 docs/PLANO-DESENVOLVIMENTO.md
