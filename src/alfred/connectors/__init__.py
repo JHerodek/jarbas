@@ -1,5 +1,6 @@
 """Conectores de dados do Alfred (somente leitura)."""
 
+from alfred.connectors.outlook_calendar_web import EventoAgenda, OutlookCalendarWebConnector
 from alfred.connectors.outlook_web import (
     EmailCompleto,
     OutlookWebConnector,
@@ -9,6 +10,8 @@ from alfred.connectors.outlook_web import (
 )
 
 __all__ = [
+    "EventoAgenda",
+    "OutlookCalendarWebConnector",
     "EmailCompleto",
     "OutlookWebConnector",
     "PastaOutlook",

@@ -183,7 +183,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/connectors/outlook_web.py`, `src/alfred/browser/selectors/outlook.py`, `tests/connectors/test_outlook_web.py`, `tests/fixtures/pages/outlook_inbox.html`, `tests/fixtures/pages/outlook_message.html` (sintéticos).
   - Aceite: `uv run pytest tests/connectors/test_outlook_web.py` passa com as fixtures; mudança de estrutura gera `PageChangedError`, sem travar. Passo manual no Windows descrito no PR.
 
-- [ ] **F3-T03** Conector Outlook Web: agenda · P0 · depende de: F3-T01
+- [x] **F3-T03** Conector Outlook Web: agenda · P0 · depende de: F3-T01
   - Ler os eventos de hoje e dos próximos 7 dias (título, horário, local ou link, organizador) na visão de calendário do Outlook Web. Somente leitura.
   - Arquivos: `src/alfred/connectors/outlook_calendar_web.py`, `src/alfred/browser/selectors/outlook.py`, `tests/connectors/test_outlook_calendar_web.py`, `tests/fixtures/pages/outlook_calendar.html`.
   - Aceite: `uv run pytest tests/connectors/test_outlook_calendar_web.py` passa.
@@ -345,6 +345,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F3-T01 | Como detectar sessão expirada? | Redirecionamento para tela de login (host da Microsoft); sem depender de texto da página (Recomendado) |
 | 14/12/2026 | F3-T01 | Onde fica o perfil do navegador? | `browser-profile/` em `%APPDATA%\Alfred`, fora do repositório (Recomendado) |
 | 14/12/2026 | F3-T02 | Quais pastas do Outlook ler além da Caixa de Entrada? | Todas as pastas do painel lateral, somente leitura (escolha do usuário) |
+| 14/12/2026 | F3-T03 | Como ler os próximos 7 dias da agenda? | Semana atual + próxima semana (clique em "Próxima semana"), filtrando hoje + 7 dias (Recomendado) |
 
 ## 8. Estratégia de testes
 

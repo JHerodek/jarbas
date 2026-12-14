@@ -176,9 +176,9 @@ class OutlookWebConnector(BaseConnector):  # type: ignore[misc]
                 raise PageChangedError("Não encontrei o corpo do e-mail.") from erro
             return EmailCompleto(
                 id=id_mensagem,
-                remetente=await _texto(pagina, sel.CAMPO_REMETENTE),
-                assunto=await _texto(pagina, sel.CAMPO_ASSUNTO),
-                data=await _texto(pagina, sel.CAMPO_DATA),
+                remetente=await texto_de(pagina, sel.CAMPO_REMETENTE),
+                assunto=await texto_de(pagina, sel.CAMPO_ASSUNTO),
+                data=await texto_de(pagina, sel.CAMPO_DATA),
                 corpo=(await corpo.first.inner_text()).strip(),
                 url=url,
             )
@@ -201,10 +201,10 @@ class OutlookWebConnector(BaseConnector):  # type: ignore[misc]
                 ResumoEmail(
                     id=_id_da_mensagem(url),
                     pasta=pasta.nome,
-                    remetente=await _texto(item, sel.CAMPO_REMETENTE),
-                    assunto=await _texto(item, sel.CAMPO_ASSUNTO),
-                    data=await _texto(item, sel.CAMPO_DATA),
-                    previa=await _texto(item, sel.CAMPO_PREVIA),
+                    remetente=await texto_de(item, sel.CAMPO_REMETENTE),
+                    assunto=await texto_de(item, sel.CAMPO_ASSUNTO),
+                    data=await texto_de(item, sel.CAMPO_DATA),
+                    previa=await texto_de(item, sel.CAMPO_PREVIA),
                     lido=(await item.get_attribute("data-lida")) != "false",
                     url=url,
                 )
@@ -212,7 +212,7 @@ class OutlookWebConnector(BaseConnector):  # type: ignore[misc]
         return resumos
 
 
-async def _texto(alvo: Page | Locator, seletor: str) -> str:
+async def texto_de(alvo: Page | Locator, seletor: str) -> str:
     """Texto do primeiro elemento que casa o seletor; vazio se não existir."""
     campo = alvo.locator(seletor).first
     if await campo.count() == 0:
