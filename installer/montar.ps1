@@ -127,6 +127,11 @@ try {
     $pastaDesktop = Join-Path $Destino 'desktop'
     & npm --prefix (Join-Path $raiz 'desktop') ci --no-audit --no-fund
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Electron (npm ci em desktop).' }
+    # O postinstall do Electron nem sempre baixa o binário (aqui ele terminava em 1 s): baixa de forma explícita.
+    $pastaElectron = Join-Path $raiz 'desktop\node_modules\electron'
+    & node (Join-Path $pastaElectron 'install.js')
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao baixar o binário do Electron.' }
+    if (-not (Test-Path (Join-Path $pastaElectron 'dist\electron.exe'))) { throw 'dist\electron.exe não existe depois de instalar o Electron.' }
     robocopy (Join-Path $raiz 'desktop\node_modules\electron\dist') $pastaDesktop /E /NFL /NDL /NJH /NJS | Out-Null
     if ($LASTEXITCODE -ge 8) { throw 'Falha ao copiar o Electron.' }
     Rename-Item (Join-Path $pastaDesktop 'electron.exe') 'Alfred.exe'
