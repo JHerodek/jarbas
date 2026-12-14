@@ -154,15 +154,30 @@ print(revisao)
         $pastaPython = Get-ChildItem -Path $pythonEmbutido -Directory | Where-Object { $_.Name -match '^cpython-3\.13\.\d+-' } | Select-Object -First 1
         if (-not $pastaPython) { throw 'Python 3.13 do uv não encontrado no pacote.' }
         Write-Host "python embutido: $($pastaPython.FullName)"
-        & uv sync --no-dev --python (Join-Path $pastaPython.FullName 'python.exe')
+        $pythonDoPacote = Join-Path $pastaPython.FullName 'python.exe'
+        # Ambiente novo e vazio: com um .venv já pronto (criado antes, com o cache padrão) o uv não baixaria
+        # nada e o cache do pacote ficaria incompleto (faltou o pyasn1 no teste de instalação offline).
+        $pastaTemporaria = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
+        $ambienteDoCache = Join-Path $pastaTemporaria 'alfred-venv-cache'
+        Remove-Item -Recurse -Force $ambienteDoCache -ErrorAction SilentlyContinue
+        $env:UV_PROJECT_ENVIRONMENT = $ambienteDoCache
+        & uv sync --no-dev --python $pythonDoPacote
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar as dependências do Python.' }
+        # Confere já no build o que o instalador fará no PC do usuário: sync sem internet, só pelo cache.
+        $ambienteDeConferencia = $ambienteDoCache + '-conferencia'
+        Remove-Item -Recurse -Force $ambienteDeConferencia -ErrorAction SilentlyContinue
+        $env:UV_PROJECT_ENVIRONMENT = $ambienteDeConferencia
+        & uv sync --no-dev --offline --python $pythonDoPacote
+        if ($LASTEXITCODE -ne 0) { throw 'O cache de pacotes do instalador está incompleto: o uv sync --offline falhou.' }
+        Remove-Item -Recurse -Force $ambienteDeConferencia -ErrorAction SilentlyContinue
+        $env:UV_PROJECT_ENVIRONMENT = $ambienteDoCache
         & uv run --no-dev playwright install chromium
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Chromium do Playwright.' }
         # Bridge do WhatsApp já compilada (node_modules e dist), para o usuário não precisar do npm.
         & (Join-Path $raiz 'scripts\compilar-bridge.ps1') -Destino (Join-Path $Destino 'bridge')
     } finally {
         Pop-Location
-        Remove-Item Env:\UV_CACHE_DIR, Env:\UV_PYTHON_INSTALL_DIR, Env:\UV_LINK_MODE, Env:\PLAYWRIGHT_BROWSERS_PATH -ErrorAction SilentlyContinue
+        Remove-Item Env:\UV_CACHE_DIR, Env:\UV_PYTHON_INSTALL_DIR, Env:\UV_LINK_MODE, Env:\PLAYWRIGHT_BROWSERS_PATH, Env:\UV_PROJECT_ENVIRONMENT -ErrorAction SilentlyContinue
     }
     # Aplicativo desktop (Electron em versão fixa pelo package-lock): Alfred.exe com o ícone do Alfred.
     $pastaDesktop = Join-Path $Destino 'desktop'
