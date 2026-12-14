@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { MessageBubble } from './MessageBubble';
 import { InputArea } from './InputArea';
 import { CartaoAcao } from './CartaoAcao';
+import { CartaoUltimoResultado } from './CartaoUltimoResultado';
 import { listarAcoesAlfred } from '../../lib/chat-alfred';
 import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
@@ -166,6 +167,8 @@ export function ChatArea() {
           <PanelIcon size={16} />
         </button>
       </div>
+
+      <CartaoUltimoResultado />
 
       {/* Data sources banner */}
       {hasConnectedSources === false && !bannerDismissed && (

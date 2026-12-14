@@ -280,7 +280,11 @@ def test_app_com_servicos_expoe_chat_e_acoes(tmp_path: Path) -> None:
     with TestClient(app) as cliente:
         chat = cliente.post("/alfred/chat", json={"mensagens": [{"papel": "user", "texto": "Oi"}]})
         acoes = cliente.get("/alfred/acoes")
+        automacoes = cliente.get("/alfred/automacoes")
 
     assert chat.status_code == 200
     assert "texto" in chat.json() and chat.json()["acoes_pendentes"] == []
     assert acoes.status_code == 200 and acoes.json() == {"acoes": []}
+    assert automacoes.status_code == 200
+    lista = automacoes.json()
+    assert lista["automacoes"] == [] and "briefing_diario" in lista["funcoes"]
