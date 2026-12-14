@@ -29,4 +29,10 @@ O Alfred usa o OpenJarvis como dependência e não edita o código dele.
 - Alterações nesta etapa (F1-T04): apenas frontend/vite.config.ts, com
   build.outDir trocado de '../src/openjarvis/server/static' para 'dist',
   para que a saída do build não escreva dentro deste repositório.
-  Marca e textos ainda são os do OpenJarvis; serão trocados na F1-T05.
+  Marca e textos eram os do OpenJarvis nessa etapa.
+- Alterações posteriores: marca, textos em pt-BR e tema (F1-T05), layout da
+  central de comando (F1-T07) e avatar (F1-T08). A telemetria e o placar do
+  OpenJarvis foram removidos na F1-T05. Na FV-T02 foram removidos os arquivos
+  sem uso: painéis em components/Desktop (exceto UpdateChecker), a barra
+  lateral antiga, o assistente de configuração inicial (components/setup),
+  o kit components/ui, lib/utils e components.json.

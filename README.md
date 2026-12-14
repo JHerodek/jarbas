@@ -6,7 +6,7 @@ O Alfred é construído sobre o [OpenJarvis](https://github.com/open-jarvis/Open
 
 ## Status
 
-Em desenvolvimento. Hoje o comando `alfred` ainda só mostra uma mensagem de construção; a inicialização completa chega na tarefa F1-T06 de `docs/PLANO-DESENVOLVIMENTO.md`.
+Em desenvolvimento. O comando `alfred` sobe o servidor em `127.0.0.1` com a interface, o roteador de motores (Gemini online, Foundry Local offline) e a tela de configurações. Várias funcionalidades já têm backend e testes, mas ainda não estão ligadas ao app (resumos, automações, voz, telemetria); o andamento está em `docs/PLANO-DESENVOLVIMENTO.md`.
 
 ## Desenvolvimento
 
