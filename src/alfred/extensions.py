@@ -11,6 +11,8 @@ from openjarvis.core.registry import ConnectorRegistry, EngineRegistry
 
 from alfred.connectors.outlook_web import CONNECTOR_ID as ID_OUTLOOK_WEB
 from alfred.connectors.outlook_web import OutlookWebConnector
+from alfred.connectors.teams_web import CONNECTOR_ID as ID_TEAMS_WEB
+from alfred.connectors.teams_web import TeamsWebConnector
 from alfred.engines.foundry import FoundryEngine
 
 NOME_MOTOR_FOUNDRY = "foundry"
@@ -27,4 +29,8 @@ def registrar_extensoes() -> tuple[str, ...]:
         ConnectorRegistry.get(ID_OUTLOOK_WEB)
     except KeyError:
         ConnectorRegistry.register_value(ID_OUTLOOK_WEB, OutlookWebConnector)
-    return (NOME_MOTOR_FOUNDRY, ID_OUTLOOK_WEB)
+    try:
+        ConnectorRegistry.get(ID_TEAMS_WEB)
+    except KeyError:
+        ConnectorRegistry.register_value(ID_TEAMS_WEB, TeamsWebConnector)
+    return (NOME_MOTOR_FOUNDRY, ID_OUTLOOK_WEB, ID_TEAMS_WEB)
