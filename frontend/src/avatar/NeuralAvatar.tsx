@@ -6,6 +6,8 @@ import { projetar } from './projecao';
 
 const FPS_MAXIMO = 30;
 const MALHA: Malha = gerarMalhaCabeca();
+/** Índices dos botões da camisa (vértices do eixo do peito). */
+const BOTOES = MALHA.botoes;
 
 interface Props {
   estado?: EstadoAvatar;
@@ -74,7 +76,7 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       const pontos = projetar(vertices, angulo, largura, altura);
       ctx.clearRect(0, 0, largura, altura);
       const brilho = config.brilho;
-      const escala = Math.min(largura / 1.5, altura / 2.45);
+      const escala = Math.min(largura / 1.6, altura / 2.45);
 
       const cx0 = largura / 2;
       const cy0 = altura * 0.38;
@@ -153,53 +155,50 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
         ctx.stroke();
       }
 
-      // Traços: curvas suaves (quadráticas pelos pontos médios), mais firmes que as facetas.
-      const curva = (ids: number[], fechado: boolean, angular: boolean) => {
-        const pts = ids.map((k) => pontos[k]);
-        const n = pts.length;
-        if (n < 2) return;
-        if (angular) {
-          ctx.moveTo(pts[0].x, pts[0].y);
-          for (let k = 1; k < n; k++) ctx.lineTo(pts[k].x, pts[k].y);
-          if (fechado) ctx.closePath();
-          return;
-        }
-        const meio = (u: { x: number; y: number }, v: { x: number; y: number }) => ({
-          x: (u.x + v.x) / 2,
-          y: (u.y + v.y) / 2,
-        });
-        if (fechado) {
-          const m0 = meio(pts[n - 1], pts[0]);
-          ctx.moveTo(m0.x, m0.y);
-          for (let k = 0; k < n; k++) {
-            const m = meio(pts[k], pts[(k + 1) % n]);
-            ctx.quadraticCurveTo(pts[k].x, pts[k].y, m.x, m.y);
-          }
-        } else {
-          ctx.moveTo(pts[0].x, pts[0].y);
-          for (let k = 1; k < n - 1; k++) {
-            const m = meio(pts[k], pts[k + 1]);
-            ctx.quadraticCurveTo(pts[k].x, pts[k].y, m.x, m.y);
-          }
-          ctx.lineTo(pts[n - 1].x, pts[n - 1].y);
-        }
-      };
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.shadowBlur = 14;
-      for (const t of MALHA.tracos) {
-        ctx.lineWidth = t.fino ? 0.9 : 1.5;
-        const cor = t.ambar ? '253, 211, 77' : '165, 243, 252';
-        ctx.strokeStyle = `rgba(${cor}, ${(t.fino ? 0.45 : 0.75 + 0.2 * brilho).toFixed(3)})`;
-        ctx.shadowColor = t.ambar ? 'rgba(251, 191, 36, 0.8)' : 'rgba(34, 211, 238, 0.9)';
+      // Arestas fortes (as mais brilhantes da imagem): mais grossas, com halo.
+      ctx.lineWidth = 1.5;
+      for (const ambar of [false, true]) {
+        const cor = ambar ? '253, 211, 77' : '165, 243, 252';
+        ctx.strokeStyle = `rgba(${cor}, ${(0.7 + 0.25 * brilho).toFixed(3)})`;
+        ctx.shadowColor = ambar ? 'rgba(251, 191, 36, 0.8)' : 'rgba(34, 211, 238, 0.9)';
         ctx.beginPath();
-        curva(t.ids, t.fechado, t.angular);
+        for (const [a, b] of MALHA.contornos) {
+          const doisAmbar = MALHA.vertices[a].destaque && MALHA.vertices[b].destaque;
+          if (doisAmbar !== ambar) continue;
+          ctx.moveTo(pontos[a].x, pontos[a].y);
+          ctx.lineTo(pontos[b].x, pontos[b].y);
+        }
         ctx.stroke();
       }
+
+      // Curvas finas extraídas da imagem (olhos, sobrancelhas, nariz, lábios, orelhas), suaves.
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `rgba(165, 243, 252, ${(0.7 + 0.25 * brilho).toFixed(3)})`;
+      ctx.shadowColor = 'rgba(34, 211, 238, 0.9)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      for (const t of MALHA.tracos) {
+        const pts = t.ids.map((k) => pontos[k]);
+        if (pts.length < 2) continue;
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length - 1; k++) {
+          const mx = (pts[k].x + pts[k + 1].x) / 2;
+          const my = (pts[k].y + pts[k + 1].y) / 2;
+          ctx.quadraticCurveTo(pts[k].x, pts[k].y, mx, my);
+        }
+        ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+      }
+      ctx.stroke();
 
       // Nós brilhantes em todos os vértices: ciano nos comuns, âmbar nos destacados.
       const raioNo = Math.max(1.3, escala * 0.0085);
       MALHA.vertices.forEach((v, i) => {
+        if (v.curva) return;
         const p = pontos[i];
         ctx.shadowBlur = 10;
         if (v.destaque) {
@@ -215,10 +214,25 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       });
       ctx.shadowBlur = 0;
       for (const i of MALHA.iris) {
-        ctx.fillStyle = 'rgba(165, 243, 252, 0.9)';
+        // Íris com anel e pupila, como um olho de verdade.
+        ctx.strokeStyle = 'rgba(165, 243, 252, 0.9)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(pontos[i].x, pontos[i].y, Math.max(2, escala * 0.02), 0, Math.PI * 2);
+        ctx.arc(pontos[i].x, pontos[i].y, Math.max(3, escala * 0.032), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(207, 250, 254, 0.95)';
+        ctx.beginPath();
+        ctx.arc(pontos[i].x, pontos[i].y, Math.max(1.6, escala * 0.014), 0, Math.PI * 2);
         ctx.fill();
+      }
+      // Botões da camisa.
+      for (const nome of BOTOES) {
+        const p = pontos[nome];
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(2.5, escala * 0.02), 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       // Rótulo do estado e mini onda (a amplitude vem da fala real, nunca de números inventados).
