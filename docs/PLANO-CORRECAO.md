@@ -102,7 +102,7 @@ Commit a24c53c. Achados: L-1 a L-6 (`cacador-logica`) e F-1 (`cacador-fluxos`). 
 - [x] **FC-r2-T03** Eventos sem `data-id` no mesmo horário não se fundem · baixa · origem: L-3
   - Arquivos: `src/alfred/connectors/outlook_calendar_web.py`; teste em `tests/connectors/`.
   - Aceite: `test_eventos_sem_id_no_mesmo_horario_ficam_os_dois` falha antes e passa depois.
-- [ ] **FC-r2-T04** Campos curtos não passam pelo corte de histórico · baixa · origem: L-4
+- [x] **FC-r2-T04** Campos curtos não passam pelo corte de histórico · baixa · origem: L-4
   - Arquivos: `src/alfred/text/cleanup.py` (`campo_curto`), `email_summary.py`, `agenda.py`, `teams_summary.py`; testes em `tests/text/` e `tests/automations/`.
   - Aceite: `test_campo_curto_nao_corta_enviado_de_novo` falha antes e passa depois.
 - [ ] **FC-r2-T05** Campo da pasta do OneDrive mantém o texto digitado ao alternar integração · baixa · origem: L-5

@@ -16,7 +16,7 @@ from typing import Any, Protocol
 from openjarvis.core.types import Message, Role
 
 from alfred.connectors.teams_web import MensagemTeams
-from alfred.text import preparar_para_motor
+from alfred.text import campo_curto, preparar_para_motor
 
 CHAVE_NOME_USUARIO = "nome_usuario"
 LIMITE_MENSAGENS_MOTOR = 30
@@ -63,7 +63,7 @@ def mencoes_ao_usuario(mensagens: Sequence[MensagemTeams], nome: str) -> list[Me
 
 def _mensagens_motor(mensagens: Sequence[MensagemTeams]) -> list[Message]:
     linhas = [
-        f"{preparar_para_motor(m.autor, limite=60) or '(sem nome)'}: "
+        f"{campo_curto(m.autor, limite=60) or '(sem nome)'}: "
         f"{preparar_para_motor(m.texto, limite=300)}"
         for m in mensagens[-LIMITE_MENSAGENS_MOTOR:]
     ]

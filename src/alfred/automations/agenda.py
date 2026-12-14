@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from alfred.connectors.outlook_calendar_web import EventoAgenda
-from alfred.text import preparar_para_motor
+from alfred.text import campo_curto
 
 SEM_COMPROMISSOS = "Você não tem compromissos hoje."
 
@@ -27,12 +27,12 @@ def texto_agenda_do_dia(eventos: Sequence[EventoAgenda], dia: date) -> str:
         horario = evento.inicio.strftime("%H:%M")
         if evento.fim is not None:
             horario += f"–{evento.fim.strftime('%H:%M')}"
-        titulo = preparar_para_motor(evento.titulo, limite=120) or "(sem título)"
+        titulo = campo_curto(evento.titulo, limite=120, sinais=False) or "(sem título)"
         partes = [horario, titulo]
-        local = preparar_para_motor(evento.local, limite=80)
+        local = campo_curto(evento.local, limite=80, sinais=False)
         if local:
             partes.append(local)
-        organizador = preparar_para_motor(evento.organizador, limite=60)
+        organizador = campo_curto(evento.organizador, limite=60, sinais=False)
         if organizador:
             partes.append(f"organizado por {organizador}")
         if evento.link:

@@ -14,7 +14,7 @@ from typing import Any, Protocol
 from openjarvis.core.types import Message, Role
 
 from alfred.connectors.outlook_web import ResumoEmail
-from alfred.text import preparar_para_motor
+from alfred.text import campo_curto, preparar_para_motor
 
 PASTA_CAIXA = "Caixa de Entrada"
 LIMITE_EMAILS = 20
@@ -59,7 +59,7 @@ def selecionar_nao_lidos(
 
 def _uma_linha(texto: str, limite: int) -> str:
     """Campo de uma linha só: quebras viram espaço, para não forjar linhas no prompt."""
-    return preparar_para_motor(" ".join(texto.split()), limite=limite)
+    return campo_curto(texto, limite=limite)
 
 
 def montar_mensagens(incluidos: Sequence[ResumoEmail]) -> list[Message]:

@@ -62,6 +62,20 @@ def neutralizar(texto: str) -> str:
     return texto.replace("<", "‹").replace(">", "›")
 
 
+def campo_curto(texto: str, *, limite: int, sinais: bool = True) -> str:
+    """Campo de uma linha (assunto, título, nome): inteiro, sem corte de histórico ou assinatura.
+
+    Troca contatos por marcadores. Com `sinais`, também neutraliza `<` e `>` (para o motor); o
+    texto que só o usuário vê (agenda) passa com `sinais=False`.
+    """
+    limpo = encurtar_contatos(" ".join(texto.split()))
+    if sinais:
+        limpo = neutralizar(limpo)
+    if len(limpo) > limite:
+        limpo = limpo[: limite - 1].rstrip() + "…"
+    return limpo
+
+
 def preparar_para_motor(texto: str, *, limite: int = 600) -> str:
     """Texto pronto para o motor: sem histórico, assinatura, contatos completos ou excesso."""
     limpo = neutralizar(encurtar_contatos(retirar_historico(texto)))

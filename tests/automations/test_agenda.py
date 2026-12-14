@@ -56,3 +56,16 @@ def test_texto_do_dia_lista_horario_e_titulo() -> None:
     assert "https://teams.example.test/l/x" in texto
     assert "ana@empresa.com.br" not in texto
     assert "[e-mail]" in texto
+
+
+def test_titulo_com_marcadores_aparece_inteiro_na_agenda() -> None:
+    evento = EventoAgenda(
+        id="1",
+        titulo="Enviado de novo: Call <A>",
+        inicio=datetime(2026, 12, 14, 9, 0),
+        fim=None,
+        local="",
+        link=None,
+        organizador="",
+    )
+    assert "Enviado de novo: Call <A>" in texto_agenda_do_dia([evento], date(2026, 12, 14))
