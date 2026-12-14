@@ -22,7 +22,6 @@ export const central = {
   },
   avatar: {
     titulo: 'INTERFACE NEURAL // AVATAR',
-    reservado: 'O avatar chega na próxima etapa.',
     recolher: 'Recolher painel do avatar',
     expandir: 'Expandir painel do avatar',
   },

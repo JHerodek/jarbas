@@ -1,12 +1,13 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { central } from '../i18n/pt-BR/central';
+import { NeuralAvatar } from '../avatar/NeuralAvatar';
 
 interface Props {
   aberto: boolean;
   onAlternar: () => void;
 }
 
-/** Espaço reservado do avatar (F1-T08). Recolhe em telas estreitas. */
+/** Painel do avatar em malha wireframe (F1-T08). Recolhe em telas estreitas. */
 export function PainelAvatar({ aberto, onAlternar }: Props) {
   if (!aberto) {
     return (
@@ -40,8 +41,8 @@ export function PainelAvatar({ aberto, onAlternar }: Props) {
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="flex flex-1 items-center justify-center rounded-md border border-dashed border-[var(--color-border)] p-4 text-center text-xs text-[var(--color-text-tertiary)]">
-        {central.avatar.reservado}
+      <div className="flex min-h-0 flex-1 items-center justify-center">
+        <NeuralAvatar ativo={aberto} />
       </div>
     </section>
   );
