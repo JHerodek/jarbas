@@ -63,6 +63,21 @@ jobs:
           if (-not (Test-Path $python)) { throw 'O .venv não foi criado na pasta instalada.' }
           & $python -c "import alfred.app, alfred.servicos; print('pacote importado')"
           if ($LASTEXITCODE -ne 0) { throw 'O pacote instalado não importa.' }
+          # O aplicativo (Electron) abre de verdade: sobe o servidor escondido e responde em /health.
+          $exeApp = Join-Path $app 'desktop\Alfred.exe'
+          if (-not (Test-Path $exeApp)) { throw 'desktop\Alfred.exe não foi instalado.' }
+          $atalho = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'Alfred.lnk'))
+          if ($atalho.TargetPath -ne $exeApp) { throw "O atalho aponta para $($atalho.TargetPath), esperado $exeApp." }
+          Start-Process -FilePath $exeApp
+          $ok = $false
+          foreach ($i in 1..90) {
+            try { if ((Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8765/health' -TimeoutSec 2).StatusCode -eq 200) { $ok = $true; break } } catch { }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ok) { throw 'O aplicativo instalado não subiu o servidor (/health sem resposta).' }
+          Get-Process -Name 'Alfred' -ErrorAction Stop | Out-Null
+          taskkill /IM Alfred.exe /T /F | Out-Null
+          Start-Sleep -Seconds 3
           $desinstalador = Join-Path $app 'unins000.exe'
           Start-Process -Wait -FilePath $desinstalador -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
           if (Test-Path (Join-Path $app '.venv')) { throw 'A desinstalação deixou o .venv.' }
