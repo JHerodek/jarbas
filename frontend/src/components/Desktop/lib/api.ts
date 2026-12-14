@@ -1,6 +1,8 @@
 // Desktop API helpers — thin wrappers around the OpenJarvis REST API.
 // All functions accept an explicit apiUrl so the desktop can be pointed at any server.
 
+import { mensagensApi } from '../../../i18n/pt-BR/mensagens-api';
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -62,7 +64,7 @@ export interface AgentTemplate {
 
 async function request<T>(apiUrl: string, path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${apiUrl}${path}`, init);
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  if (!res.ok) throw new Error(mensagensApi.erroHttp(res.status, res.statusText));
   return res.json() as Promise<T>;
 }
 

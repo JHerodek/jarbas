@@ -17,6 +17,7 @@ import type {
 import type { ManagedAgent } from './api';
 import { isEmbedOnlyModel } from './model-capabilities';
 import { serializeToolCallArguments } from './tool-call';
+import { mensagensApi } from '../i18n/pt-BR/mensagens-api';
 
 export interface CachedConnector {
   connector_id: string;
@@ -106,6 +107,10 @@ interface Settings {
   // IANA time zone for dates in answers; '' = this device's zone.
   timeZone: string;
 }
+
+// Título inicial de conversa. 'New chat' é o valor salvo por versões antigas.
+const TITULO_NOVA_CONVERSA = 'Nova conversa';
+const TITULOS_NOVA_CONVERSA = [TITULO_NOVA_CONVERSA, 'New chat'];
 
 function loadSettings(): Settings {
   const defaults: Settings = {
@@ -307,7 +312,7 @@ export const useAppStore = create<AppState>((set, get) => {
         if (existing && existing.messages.length >= overlay.messages.length) return;
         store.conversations[overlay.id] = {
           id: overlay.id,
-          title: overlay.title || 'Overlay chat',
+          title: overlay.title || mensagensApi.conversaPadraoOverlay,
           createdAt: overlay.createdAt || Date.now(),
           updatedAt: overlay.updatedAt || Date.now(),
           model: overlay.model || 'default',
@@ -328,7 +333,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const store = loadConversations();
       const conv: Conversation = {
         id: generateId(),
-        title: 'New chat',
+        title: TITULO_NOVA_CONVERSA,
         createdAt: Date.now(),
         updatedAt: Date.now(),
         model: model || get().selectedModel || 'default',
@@ -398,7 +403,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!conv) return;
       conv.messages.push(message);
       conv.updatedAt = Date.now();
-      if (message.role === 'user' && conv.title === 'New chat') {
+      if (message.role === 'user' && TITULOS_NOVA_CONVERSA.includes(conv.title)) {
         conv.title =
           message.content.slice(0, 50) +
           (message.content.length > 50 ? '...' : '');

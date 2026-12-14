@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mensagensApi } from '../i18n/pt-BR/mensagens-api';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -42,7 +43,7 @@ describe('getMemoryStats', () => {
     fetchMock.mockResolvedValue(new Response('Internal Server Error', { status: 500 }));
     const { getMemoryStats } = await import('./api');
 
-    await expect(getMemoryStats()).rejects.toThrow('Memory status request failed (HTTP 500)');
+    await expect(getMemoryStats()).rejects.toThrow(mensagensApi.comStatusHttp(mensagensApi.falhaStatusMemoria, 500));
   });
 
   it('retries successfully against the updated API URL after a connection failure', async () => {
@@ -54,7 +55,7 @@ describe('getMemoryStats', () => {
     ));
     const { getMemoryStats } = await import('./api');
 
-    await expect(getMemoryStats()).rejects.toThrow(/Check the server status and API URL/);
+    await expect(getMemoryStats()).rejects.toThrow(mensagensApi.naoConseguiuConectarApi);
     localStorage.setItem('openjarvis-settings', JSON.stringify({ apiUrl: 'http://localhost:8010' }));
     await expect(getMemoryStats()).resolves.toEqual({ backend: 'sqlite', entries: 3 });
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
