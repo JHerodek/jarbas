@@ -76,7 +76,7 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       const pontos = projetar(vertices, angulo, largura, altura);
       ctx.clearRect(0, 0, largura, altura);
       const brilho = config.brilho;
-      const escala = Math.min(largura / 1.5, altura / 2.45);
+      const escala = Math.min(largura / 1.6, altura / 2.45);
 
       const cx0 = largura / 2;
       const cy0 = altura * 0.38;

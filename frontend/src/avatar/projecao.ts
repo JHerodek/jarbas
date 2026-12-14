@@ -17,7 +17,7 @@ export function projetar(
   const cos = Math.cos(angulo);
   const sen = Math.sin(angulo);
   // A malha ocupa cerca de 1,4 de largura por 2,35 de altura (cabeça, pescoço e ombros).
-  const escala = Math.min(largura / 1.5, altura / 2.45);
+  const escala = Math.min(largura / 1.6, altura / 2.45);
   return vertices.map((v) => {
     const x = v.x * cos + v.z * sen;
     const z = -v.x * sen + v.z * cos;

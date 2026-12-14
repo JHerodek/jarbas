@@ -57,6 +57,8 @@ interface Opcoes {
 const ABERTURA_MAXIMA = 0.1;
 
 type Ponto = [string, number, number, Opcoes?];
+import { NOS_REFERENCIA } from './nosReferencia';
+
 const A = { ambar: true };
 
 // Pontos no eixo do rosto (x = 0).
@@ -99,13 +101,6 @@ const LADO_PONTOS: Ponto[] = [
   ['cr12', 0.226, 0.336, { ambar: true, peso: 0.6 }],
   ['cr13', 0.135, 0.405, { ambar: true, peso: 0.85 }],
   // Testa
-  ['te1', 0.2, -0.823, A],
-  ['te2', 0.336, -0.733, A],
-  ['tf3', 0.301, -0.608, A],
-  ['tf4', 0.291, -0.525, A],
-  ['te5', 0.165, -0.655],
-  ['ex1', 0.1, -0.72],
-  ['ex2', 0.42, -0.58, A],
   // Sobrancelhas
   ['br1', 0.099, -0.465, A],
   ['br2', 0.187, -0.486],
@@ -148,29 +143,7 @@ const LADO_PONTOS: Ponto[] = [
   ['or4', 0.473, -0.079, A],
   ['or5', 0.408, -0.044, A],
   // Faces, medidas na imagem
-  ['bo1', 0.221, -0.203],
-  ['bo2', 0.336, -0.226, A],
-  ['bo3', 0.304, -0.088, A],
-  ['bo4', 0.213, 0.057],
-  ['bo5', 0.278, 0.142, A],
-  ['bo6', 0.232, 0.243, { peso: 0.5 }],
-  ['bo7', 0.109, 0.248, { peso: 0.6 }],
-  ['bo9', 0.392, -0.31],
-  ['bo10', 0.109, -0.252],
-  ['bo11', 0.171, -0.06],
-  ['ex3', 0.15, -0.16],
-  ['ex7', 0.14, 0.15],
-  ['jw1', 0.12, 0.31, { peso: 0.4 }],
   // Detalhes do rosto
-  ['fw1', 0.07, -0.74],
-  ['fw2', 0.17, -0.76],
-  ['fw3', 0.27, -0.73],
-  ['eb1', 0.14, -0.2],
-  ['eb2', 0.21, -0.19],
-  ['eb3', 0.29, -0.2],
-  ['nf1', 0.15, -0.03],
-  ['nf2', 0.2, 0.03],
-  ['nf3', 0.245, 0.09],
   ['ei1', 0.48, -0.32],
   ['ei2', 0.49, -0.2],
   ['ei3', 0.45, -0.1],
@@ -181,21 +154,11 @@ const LADO_PONTOS: Ponto[] = [
   ['co3', 0.16, 0.5],
   ['pk1', 0.035, 0.62],
   ['pk2', 0.035, 0.94],
-  ['se1', 0.52, 0.66],
-  ['se2', 0.46, 0.75],
-  ['pl1', 0.4, 0.69],
-  ['pl2', 0.28, 0.84],
   // Pescoço e ombros
   ['nk1', 0.3, 0.437],
-  ['bu1', 0.44, 0.538],
-  ['om3', 0.49, 0.63],
   ['sh', 0.7, 0.63, A],
   ['bu2', 0.6, 0.764],
   ['bu3', 0.25, 0.882],
-  ['bi1', 0.14, 0.613],
-  ['bi2', 0.16, 0.756, A],
-  ['bi3', 0.39, 0.764],
-  ['bi4', 0.28, 0.563],
 ];
 
 const NOMES_EIXO = new Set(EIXO_PONTOS.map((p) => p[0]));
@@ -309,6 +272,19 @@ export function gerarMalhaCabeca(): Malha {
     adicionar(`${nome}R`, x, y, opc);
     adicionar(`${nome}L`, -x, y, opc);
   }
+  // Nós extraídos da imagem de referência: só entram se não houver um ponto desenhado à mão perto.
+  NOS_REFERENCIA.forEach(([x, y, ambar], k) => {
+    const perto = vertices.some((v) => Math.hypot(Math.abs(v.x) - x, v.y - y) < 0.045 && (x > 0.02 || Math.abs(v.x) < 0.02));
+    if (perto) return;
+    // A mandíbula acompanha a boca: abaixo da linha dos lábios, o peso cresce até o queixo.
+    const peso = y > 0.2 && y < 0.44 && x < 0.4 ? Math.min(0.8, ((y - 0.2) / 0.24) * 0.8) : 0;
+    const opc = { ambar, peso };
+    if (x < 0.02) adicionar(`ax${k}`, 0, y, opc);
+    else {
+      adicionar(`au${k}R`, x, y, opc);
+      adicionar(`au${k}L`, -x, y, opc);
+    }
+  });
 
   const i = (nome: string) => {
     const achado = indice.get(nome);
@@ -343,9 +319,6 @@ export function gerarMalhaCabeca(): Malha {
   // Nariz e vincos
   dupla(['na1', 'na2', 'na3', 'nw', 'nu', 'cponta']);
   // Detalhes: rugas, olheiras, vincos, orelha, queixo
-  dupla(['fw1', 'fw2', 'fw3'], { fino: true });
-  dupla(['eb1', 'eb2', 'eb3'], { fino: true });
-  dupla(['nf1', 'nf2', 'nf3'], { fino: true });
   dupla(['ei1', 'ei2', 'ei3'], { fino: true, ambar: true });
   cadeia([id('ul1', 'L'), i('cul'), id('ul1', 'R')], { fino: true });
   // Mandíbula em âmbar
@@ -357,8 +330,6 @@ export function gerarMalhaCabeca(): Malha {
   dupla(['nk1', 'co1', 'co2'], { angular: true });
   dupla(['co3', 'co1'], { angular: true, fino: true });
   dupla(['pk1', 'pk2'], { angular: true, fino: true });
-  dupla(['bu1', 'se1', 'se2'], { angular: true, fino: true });
-  dupla(['om3', 'pl1', 'pl2'], { angular: true, fino: true });
   // Pescoço em V: da base do pescoço até o centro do peito
   dupla(['nk1', 'cbu1'], { angular: true, fino: true });
   // Bigode: um laço fechado que cruza o filtro
@@ -382,9 +353,9 @@ export function gerarMalhaCabeca(): Malha {
 
   // Silhuetas, para descartar triângulos fora do corpo.
   const bustoPoligono = [
-    ...ids(['cr11', 'nk1', 'bu1', 'om3', 'sh', 'bu2', 'bu3'], 'L'),
+    ...ids(['cr11', 'nk1', 'sh', 'bu2', 'bu3'], 'L'),
     i('cbu2'),
-    ...ids(['bu3', 'bu2', 'sh', 'om3', 'bu1', 'nk1', 'cr11'], 'R'),
+    ...ids(['bu3', 'bu2', 'sh', 'nk1', 'cr11'], 'R'),
   ];
   const orelha = (lado: 'L' | 'R') => ids(['cr7', 'or1', 'or2', 'or3', 'or4', 'or5', 'cr9'], lado);
   const poligonos = [cabeca, bustoPoligono, orelha('L'), orelha('R')].map((lista) =>
