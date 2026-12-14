@@ -19,6 +19,7 @@ from typing import Any
 
 import uvicorn
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.server.app import create_app
@@ -40,7 +41,7 @@ from alfred.engines import (
     resolver,
 )
 from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
-from alfred.engines.router import sonda_padrao
+from alfred.engines.router import ErroSemMotor, sonda_padrao
 from alfred.extensions import registrar_extensoes
 from alfred.servicos import Servicos
 from alfred.telemetry import coletar_recursos
@@ -132,6 +133,11 @@ def construir_app(
     app: FastAPI = create_app(motor, modelo, engine_name=nome_motor)
     # Os serviços do app ficam disponíveis para as rotas que vêm nas próximas tarefas (F7-T02...).
     app.state.servicos = servicos
+
+    @app.exception_handler(ErroSemMotor)
+    async def sem_motor(_requisicao: Request, erro: ErroSemMotor) -> JSONResponse:
+        # Sem isto o chat recebia um 500 sem texto; a tela mostra o `detail` ao usuário.
+        return JSONResponse(status_code=503, content={"detail": str(erro)})
 
     @app.get("/alfred/motor")
     def estado_do_motor() -> dict[str, Any]:
@@ -237,7 +243,7 @@ def main() -> None:
         preparar_ambiente(resolvido)
         modelo = resolvido.modelo
 
-    roteador = servicos.roteador(preferir_local=motor_principal == "foundry")
+    roteador = servicos.roteador(preferir_local=motor_principal == "foundry", modelo_nuvem=modelo)
     avisos = Avisos()
     iniciar_fila(servicos.fila(), criar_executor_da_fila(servicos.portao()), avisos)
     app = construir_app(
