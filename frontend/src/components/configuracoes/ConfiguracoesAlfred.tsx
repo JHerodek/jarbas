@@ -107,6 +107,7 @@ export function ConfiguracoesAlfredPage() {
             <option value="foundry">{t.motor.foundry}</option>
           </select>
         </label>
+        <p className="text-xs text-[var(--color-text-tertiary)]">{t.motor.principal}</p>
         <p className="text-xs text-[var(--color-text-tertiary)]">{t.motor.aviso}</p>
       </section>
 

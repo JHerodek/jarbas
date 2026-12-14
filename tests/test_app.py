@@ -1,0 +1,85 @@
+"""Testes de `main()` (F7-T01): a configuração salva vale ao iniciar, com Foundry como padrão.
+
+Nenhum teste sobe servidor nem abre navegador: `uvicorn` e o timer são falsos.
+"""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from alfred import app as alfred_app
+from alfred.engines.router import RoteadorMotores
+from alfred.storage.db import abrir, caminho_banco, gravar_setting
+from alfred.storage.migrate import migrar
+
+
+class _TimerFalso:
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        pass
+
+    def start(self) -> None:
+        pass
+
+
+def _preparar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ajustes: dict[str, str]
+) -> dict[str, Any]:
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
+    conexao = abrir(caminho_banco(tmp_path))
+    migrar(conexao)
+    for chave, valor in ajustes.items():
+        gravar_setting(conexao, chave, valor)
+    conexao.close()
+    monkeypatch.setattr(alfred_app.threading, "Timer", _TimerFalso)
+    monkeypatch.setattr(alfred_app.uvicorn.Server, "run", lambda self: None)
+    recebidos: dict[str, Any] = {}
+    original = alfred_app.construir_app
+
+    def espiao(**kwargs: Any) -> Any:
+        recebidos.update(kwargs)
+        return original(**kwargs)
+
+    monkeypatch.setattr(alfred_app, "construir_app", espiao)
+    return recebidos
+
+
+def test_main_usa_configuracao_salva(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    recebidos = _preparar(
+        tmp_path,
+        monkeypatch,
+        {"motor_ativo": "foundry", "integracao.outlook_web": "1"},
+    )
+
+    alfred_app.main()
+
+    assert recebidos["nome_motor"] == "foundry"
+    assert isinstance(recebidos["motor"], RoteadorMotores)
+    servicos = recebidos["servicos"]
+    assert servicos.integracao_ligada("outlook_web") is True
+    assert servicos.integracao_ligada("teams_web") is False
+
+
+def test_sem_configuracao_o_padrao_e_o_foundry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recebidos = _preparar(tmp_path, monkeypatch, {})
+
+    alfred_app.main()
+
+    assert recebidos["nome_motor"] == "foundry"
+    assert recebidos["servicos"].integracao_ligada("outlook_web") is False
+
+
+def test_motor_gemini_salvo_vira_o_principal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-falsa-de-teste")
+    recebidos = _preparar(tmp_path, monkeypatch, {"motor_ativo": "gemini"})
+
+    alfred_app.main()
+
+    assert recebidos["nome_motor"] == "gemini"
+    assert recebidos["modelo"] == "gemini-2.5-flash"

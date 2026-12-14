@@ -74,8 +74,12 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         sonda: Callable[[], bool] = sonda_padrao,
         relogio: Callable[[], float] = time.monotonic,
         validade_cache: float = VALIDADE_CACHE_SEGUNDOS,
+        preferir_local: bool = False,
     ) -> None:
         self._nuvem = nuvem
+        # Motor principal escolhido na tela: Foundry primeiro (com nuvem de reserva) ou
+        # nuvem primeiro (com Foundry de reserva, comportamento padrão deste roteador).
+        self._preferir_local = preferir_local
         self._local = local
         self._modelo_local = modelo_local
         self._sonda = sonda
@@ -113,6 +117,10 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         max_tokens: int = 1024,
         **kwargs: Any,
     ) -> dict[str, Any]:
+        if self._preferir_local:
+            return self._generate_local_primeiro(
+                messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
+            )
         if self._nuvem_disponivel():
             try:
                 resposta = self._nuvem.generate(
@@ -125,6 +133,36 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                     raise
                 self._marcar_nuvem_fora()
         return self._gerar_local(messages, temperature=temperature, max_tokens=max_tokens, **kwargs)
+
+    def _generate_local_primeiro(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float,
+        max_tokens: int,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        if self._local is not None:
+            try:
+                return self._gerar_local(
+                    messages, temperature=temperature, max_tokens=max_tokens, **kwargs
+                )
+            except ErroSemMotor:
+                pass
+        if self._nuvem_disponivel():
+            try:
+                resposta = self._nuvem.generate(
+                    messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
+                )
+            except Exception as exc:
+                if not e_falha_recuperavel(exc):
+                    raise
+                self._marcar_nuvem_fora()
+            else:
+                self.ultimo_motor = NOME_NUVEM
+                return {**resposta, "motor": NOME_NUVEM}
+        raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
 
     def _gerar_local(
         self,
@@ -159,6 +197,41 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         max_tokens: int = 1024,
         **kwargs: Any,
     ) -> AsyncIterator[str]:
+        if self._preferir_local:
+            if self._local is not None:
+                primeiro = True
+                try:
+                    async for pedaco in self._local.stream(
+                        messages,
+                        model=self._modelo_local,
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                        **kwargs,
+                    ):
+                        primeiro = False
+                        yield pedaco
+                    self.ultimo_motor = NOME_LOCAL
+                    return
+                except Exception as exc:
+                    if not e_falha_recuperavel(exc) or not primeiro:
+                        raise
+            if self._nuvem_disponivel():
+                try:
+                    async for pedaco in self._nuvem.stream(
+                        messages,
+                        model=model,
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                        **kwargs,
+                    ):
+                        yield pedaco
+                    self.ultimo_motor = NOME_NUVEM
+                    return
+                except Exception as exc:
+                    if not e_falha_recuperavel(exc):
+                        raise
+                    self._marcar_nuvem_fora()
+            raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
         if self._nuvem_disponivel():
             try:
                 primeiro = True

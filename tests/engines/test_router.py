@@ -241,3 +241,70 @@ def test_sem_motor_local_lista_modelos_e_saude_seguem_a_nuvem() -> None:
 
     assert roteador.list_models() == ["modelo-nuvem"]
     assert roteador.health() is False
+
+
+def _roteador_local_primeiro(
+    nuvem: MotorFalso, local: MotorFalso | None, sonda: Sonda
+) -> RoteadorMotores:
+    return RoteadorMotores(
+        nuvem,
+        local,
+        modelo_local=MODELO_LOCAL,
+        sonda=sonda,
+        relogio=Relogio(),
+        validade_cache=30.0,
+        preferir_local=True,
+    )
+
+
+def test_foundry_primeiro_responde_pelo_foundry_sem_tocar_na_nuvem() -> None:
+    nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
+    roteador = _roteador_local_primeiro(nuvem, local, Sonda(True))
+
+    resposta = roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_LOCAL
+    assert local.modelos_usados == [MODELO_LOCAL]
+    assert nuvem.modelos_usados == []
+
+
+def test_foundry_primeiro_cai_para_a_nuvem_quando_o_foundry_falha() -> None:
+    nuvem = MotorFalso("nuvem")
+    local = MotorFalso("local", erro=EngineConnectionError("foundry fora"))
+    roteador = _roteador_local_primeiro(nuvem, local, Sonda(True))
+
+    resposta = roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_NUVEM
+    assert nuvem.modelos_usados == [MODELO_NUVEM]
+
+
+def test_foundry_primeiro_sem_foundry_instalado_usa_a_nuvem() -> None:
+    nuvem = MotorFalso("nuvem")
+    roteador = _roteador_local_primeiro(nuvem, None, Sonda(True))
+
+    resposta = roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_NUVEM
+
+
+def test_foundry_primeiro_com_os_dois_fora_gera_erro_claro() -> None:
+    nuvem = MotorFalso("nuvem")
+    local = MotorFalso("local", erro=EngineConnectionError("foundry fora"))
+    roteador = _roteador_local_primeiro(nuvem, local, Sonda(False))
+
+    with pytest.raises(ErroSemMotor, match="Não há motor disponível"):
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+    assert nuvem.modelos_usados == []
+
+
+@pytest.mark.asyncio
+async def test_foundry_primeiro_stream_usa_o_foundry() -> None:
+    nuvem, local = MotorFalso("nuvem"), MotorFalso("local", texto="oi")
+    roteador = _roteador_local_primeiro(nuvem, local, Sonda(True))
+
+    pedacos = [p async for p in roteador.stream(MENSAGENS, model=MODELO_NUVEM)]
+
+    assert pedacos == ["oi"]
+    assert roteador.ultimo_motor == NOME_LOCAL
+    assert nuvem.modelos_usados == []

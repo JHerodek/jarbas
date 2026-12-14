@@ -201,7 +201,7 @@ def test_ler_configuracoes_com_banco_vazio_tem_padroes(pasta: Path) -> None:
     dados = ler_configuracoes(conexao, {})
     conexao.close()
 
-    assert dados["motor_ativo"] == "gemini"
+    assert dados["motor_ativo"] == "foundry"
     assert dados["chave_gemini"]["mascarada"] is None
     assert dados["pasta_onedrive"] is None
     assert set(dados["integracoes"].values()) == {False}

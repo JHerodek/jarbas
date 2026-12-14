@@ -51,7 +51,7 @@ def test_criar_pastas_cria_subpastas_esperadas(tmp_path: Path) -> None:
 def test_configuracao_padrao_tem_integracoes_desligadas() -> None:
     configuracao = ConfiguracaoAlfred()
 
-    assert configuracao.motor_ativo == "gemini"
+    assert configuracao.motor_ativo == "foundry"
     assert configuracao.modelos["gemini"] == "gemini-2.5-flash"
     assert configuracao.modelos["foundry"] == "qwen3-4b"
     assert configuracao.pasta_onedrive is None

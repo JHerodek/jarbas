@@ -31,7 +31,7 @@ CHAVE_GEMINI = config.VARIAVEL_CHAVE_GEMINI
 MOTORES_VALIDOS = ("gemini", "foundry")
 INTEGRACOES_VALIDAS = ("outlook_web", "teams_web", "whatsapp_baileys", "onedrive_folder")
 URL_MICROSOFT_365 = "https://outlook.office.com/mail/"
-_PREFIXO_INTEGRACAO = "integracao."
+PREFIXO_INTEGRACAO = "integracao."
 _CHAVE_SEM_ESPACO = re.compile(r"^\S+$")
 _TAMANHO_MINIMO_CHAVE = 20
 _TAMANHO_MAXIMO_CHAVE = 200
@@ -90,10 +90,10 @@ def ler_configuracoes(
     chave_ambiente = (ambiente or {}).get(CHAVE_GEMINI, "").strip()
     chave_guardada = guardados.get(CHAVE_GEMINI, "").strip()
     integracoes = {
-        nome: guardados.get(f"{_PREFIXO_INTEGRACAO}{nome}") == "1" for nome in INTEGRACOES_VALIDAS
+        nome: guardados.get(f"{PREFIXO_INTEGRACAO}{nome}") == "1" for nome in INTEGRACOES_VALIDAS
     }
     return {
-        "motor_ativo": guardados.get("motor_ativo", "gemini"),
+        "motor_ativo": guardados.get("motor_ativo", config.ConfiguracaoAlfred().motor_ativo),
         "chave_gemini": {
             "mascarada": mascarar_chave(chave_ambiente or chave_guardada),
             "vem_do_ambiente": bool(chave_ambiente),
@@ -123,7 +123,7 @@ def gravar_pasta_onedrive(conexao: sqlite3.Connection, caminho: str) -> None:
 def gravar_integracao(conexao: sqlite3.Connection, nome: str, ligada: bool) -> None:
     if nome not in INTEGRACOES_VALIDAS:
         raise ErroConfiguracao("Essa integração não existe. Atualize a tela e tente de novo.")
-    gravar_setting(conexao, f"{_PREFIXO_INTEGRACAO}{nome}", "1" if ligada else "0")
+    gravar_setting(conexao, f"{PREFIXO_INTEGRACAO}{nome}", "1" if ligada else "0")
 
 
 class EntradaChave(BaseModel):
