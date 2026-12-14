@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { central } from '../i18n/pt-BR/central';
 import { NeuralAvatar } from '../avatar/NeuralAvatar';
@@ -9,10 +10,12 @@ import { useTtsStore } from '../lib/tts';
 interface Props {
   aberto: boolean;
   onAlternar: () => void;
+  /** Conteúdo abaixo do avatar (a telemetria compacta). */
+  children?: ReactNode;
 }
 
 /** Painel do avatar em malha wireframe (F1-T08). Recolhe em telas estreitas. */
-export function PainelAvatar({ aberto, onAlternar }: Props) {
+export function PainelAvatar({ aberto, onAlternar, children }: Props) {
   const boca = useBocaStore((s) => s.boca);
   const ouvindo = useBocaStore((s) => s.ouvindo);
   const falando = useTtsStore((s) => s.state === 'speaking');
@@ -44,7 +47,7 @@ export function PainelAvatar({ aberto, onAlternar }: Props) {
   return (
     <section
       aria-label={central.avatar.titulo}
-      className="hidden xl:flex w-80 shrink-0 flex-col gap-3 p-3"
+      className="hidden xl:flex w-80 shrink-0 flex-col gap-3 overflow-y-auto p-3"
     >
       <div className="flex items-center justify-between">
         <h2 className="titulo-painel">{central.avatar.titulo}</h2>
@@ -58,9 +61,10 @@ export function PainelAvatar({ aberto, onAlternar }: Props) {
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 items-center justify-center">
+      <div className="flex min-h-[16rem] flex-1 items-center justify-center">
         <NeuralAvatar ativo={aberto} estado={estado} mouthOpen={boca} />
       </div>
+      {children}
     </section>
   );
 }
