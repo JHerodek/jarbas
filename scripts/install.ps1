@@ -102,7 +102,13 @@ try {
     }
 
     Escrever-Passo 'Baixando o modelo base do faster-whisper (escuta)'
-    Executar 'uv' @('run', 'python', '-c', "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')")
+    # Falha de rede aqui (ex.: TLS interceptado pela rede da empresa) não derruba a instalação:
+    # o modelo também baixa no primeiro uso da escuta.
+    try {
+        Executar 'uv' @('run', 'python', '-c', "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')")
+    } catch {
+        Write-Warning "Não consegui baixar o modelo base do faster-whisper agora ($($_.Exception.Message)). A escuta fica indisponível até o modelo ser baixado. Depois, rode de novo este script ou: uv run python -c `"from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')`""
+    }
 
     Escrever-Passo 'Conferindo a voz pt-BR do Windows'
     $contagemVozes = 0
