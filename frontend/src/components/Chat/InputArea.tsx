@@ -145,12 +145,16 @@ export function InputArea() {
     }
   }, [speechError]);
 
+  // Envio do texto ditado: `sendMessage` é declarado mais abaixo, então chega pela referência.
+  const enviarDitadoRef = useRef<(texto: string) => void>(() => undefined);
+
   const handleMicClick = useCallback(async () => {
+    if (speechState === 'transcribing') return;
     if (speechState === 'recording') {
       try {
         const text = await stopRecording();
         if (text) {
-          setInput((prev) => (prev ? prev + ' ' + text : text));
+          enviarDitadoRef.current(text);
         }
       } catch {
         // Error is captured in useSpeech
@@ -215,8 +219,11 @@ export function InputArea() {
     [addMessage, resetStream, setStreamState],
   );
 
-  const sendMessage = useCallback(async () => {
-    const content = input.trim();
+  const sendMessage = useCallback(async (ditado?: string) => {
+    const digitado = input.trim();
+    // Com `ditado` (texto da voz), a mensagem é o que foi digitado mais o que foi ditado.
+    const content =
+      typeof ditado === 'string' ? [digitado, ditado.trim()].filter(Boolean).join(' ') : digitado;
     if (!content || streamState.isStreaming) return;
     if (!selectedModel) {
       toast.error(chat.entrada.escolhaModelo);
@@ -597,6 +604,24 @@ export function InputArea() {
     responderPeloAlfred,
   ]);
 
+  useEffect(() => {
+    enviarDitadoRef.current = (texto: string) => {
+      void sendMessage(texto);
+    };
+  }, [sendMessage]);
+
+  // Ctrl+Espaço liga e desliga o microfone, como o botão.
+  useEffect(() => {
+    const aoApertar = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        if (!micDisabled) void handleMicClick();
+      }
+    };
+    window.addEventListener('keydown', aoApertar);
+    return () => window.removeEventListener('keydown', aoApertar);
+  }, [handleMicClick, micDisabled]);
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -675,7 +700,7 @@ export function InputArea() {
               reason={micReason}
             />
             <button
-              onClick={sendMessage}
+              onClick={() => void sendMessage()}
               disabled={streamState.isStreaming || !input.trim() || modelLoading || !selectedModel}
               title={selectedModel ? chat.entrada.enviarMensagem : chat.entrada.escolhaModelo}
               className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-default"

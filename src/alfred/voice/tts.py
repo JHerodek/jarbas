@@ -2,7 +2,7 @@
 
 Decisão do usuário: SAPI pt-BR (offline, sem custo). O texto nunca vai para `subprocess`,
 `eval` ou comando de shell: entra como argumento de uma função Python que chama a API.
-O motor SAPI é injetado (`MotorSapi`). A implementação real no Windows (ctypes na API COM)
+O motor SAPI é injetado (`MotorSapi`). A implementação real no Windows (comtypes na API COM)
 não é verificável neste contêiner: fica para teste manual no Windows.
 """
 

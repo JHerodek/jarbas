@@ -1,0 +1,107 @@
+"""Rotas de voz do app (F7-T07): falar, ouvir e disponibilidade (`/alfred/voz/*`).
+
+A escuta devolve só o texto transcrito. Quem chama (a interface) põe o texto na caixa e o envia pelo
+`/alfred/chat`, como mensagem digitada. Nada aqui chama shell, `subprocess` ou `eval`.
+A origem é conferida antes de ler o corpo, e o corpo do áudio tem teto de tamanho na leitura.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import threading
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from openjarvis.speech._stubs import SpeechBackend
+from starlette.concurrency import run_in_threadpool
+
+from alfred.chat import conferir_origem
+from alfred.voice.stt import MAX_BYTES_AUDIO, ErroEscuta, transcrever
+from alfred.voice.tts import MAX_CARACTERES, ErroFala, MotorSapi, TTSSapi
+
+MENSAGEM_SEM_FALA = "A fala não está disponível neste computador. Sigo só em texto."
+MENSAGEM_AUDIO_LONGO = "O áudio é longo demais. Fale uma frase de cada vez."
+
+
+def _tem_faster_whisper() -> bool:
+    return importlib.util.find_spec("faster_whisper") is not None
+
+
+async def _ler_audio_limitado(request: Request) -> bytes:
+    """Lê o corpo em pedaços e para ao passar do teto, mesmo sem Content-Length."""
+    tamanho = request.headers.get("content-length")
+    if tamanho is not None and tamanho.isdigit() and int(tamanho) > MAX_BYTES_AUDIO:
+        raise HTTPException(status_code=422, detail=MENSAGEM_AUDIO_LONGO)
+    partes: list[bytes] = []
+    lido = 0
+    async for pedaco in request.stream():
+        lido += len(pedaco)
+        if lido > MAX_BYTES_AUDIO:
+            raise HTTPException(status_code=422, detail=MENSAGEM_AUDIO_LONGO)
+        partes.append(pedaco)
+    return b"".join(partes)
+
+
+def registrar_rotas_voz(
+    app: FastAPI,
+    *,
+    motor: MotorSapi,
+    pasta_temp: Path,
+    fabrica_escuta: Callable[[], SpeechBackend],
+    origens: frozenset[str],
+) -> None:
+    """Monta as rotas de voz. `fabrica_escuta` cria o transcritor uma vez, na primeira escuta."""
+    fala = TTSSapi(motor, pasta_temp)
+    escuta: list[SpeechBackend] = []
+    trava = threading.Lock()
+
+    # Limpa WAVs que uma queda do app possa ter deixado para trás.
+    if pasta_temp.is_dir():
+        for sobra in pasta_temp.glob("fala-*.wav"):
+            sobra.unlink(missing_ok=True)
+
+    def backend_de_escuta() -> SpeechBackend:
+        with trava:
+            if not escuta:
+                escuta.append(fabrica_escuta())
+            return escuta[0]
+
+    @app.get("/alfred/voz/disponivel")
+    def disponivel(request: Request) -> dict[str, bool]:
+        conferir_origem(request, origens)
+        return {"falar": fala.health(), "ouvir": _tem_faster_whisper()}
+
+    @app.post("/alfred/voz/falar")
+    async def falar(request: Request) -> Response:
+        conferir_origem(request, origens)
+        try:
+            corpo: Any = await request.json()
+        except ValueError as erro:
+            raise HTTPException(status_code=422, detail="Envie o texto em JSON.") from erro
+        texto = corpo.get("texto") if isinstance(corpo, dict) else None
+        if not isinstance(texto, str) or not texto.strip():
+            raise HTTPException(status_code=422, detail="Informe o texto para falar.")
+        if len(texto) > MAX_CARACTERES:
+            raise HTTPException(
+                status_code=422,
+                detail=f"O texto para falar tem no máximo {MAX_CARACTERES} caracteres.",
+            )
+        if not fala.health():
+            raise HTTPException(status_code=503, detail=MENSAGEM_SEM_FALA)
+        try:
+            resultado = await run_in_threadpool(fala.synthesize, texto)
+        except ErroFala as erro:
+            raise HTTPException(status_code=503, detail=str(erro)) from erro
+        return Response(content=resultado.audio, media_type="audio/wav")
+
+    @app.post("/alfred/voz/ouvir")
+    async def ouvir(request: Request) -> dict[str, str]:
+        conferir_origem(request, origens)
+        audio = await _ler_audio_limitado(request)
+        try:
+            texto = await run_in_threadpool(transcrever, backend_de_escuta(), audio)
+        except ErroEscuta as erro:
+            raise HTTPException(status_code=422, detail=str(erro)) from erro
+        return {"texto": texto}

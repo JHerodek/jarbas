@@ -1,6 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
 import { voz } from '../i18n/pt-BR/voz';
+import { gravacaoParaWav } from '../lib/wav';
+import { useBocaStore } from '../avatar/bocaStore';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
@@ -41,6 +43,7 @@ export function useSpeech() {
       recorder.start();
       mediaRecorderRef.current = recorder;
       setState('recording');
+      useBocaStore.getState().definirOuvindo(true);
     } catch (err) {
       setError(voz.acessoMicrofoneNegado);
       setState('idle');
@@ -57,6 +60,7 @@ export function useSpeech() {
 
       recorder.onstop = async () => {
         setState('transcribing');
+        useBocaStore.getState().definirOuvindo(false);
 
         // Stop all audio tracks
         streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -66,7 +70,8 @@ export function useSpeech() {
         chunksRef.current = [];
 
         try {
-          const result = await transcribeAudio(blob);
+          const wav = await gravacaoParaWav(blob);
+          const result = await transcribeAudio(wav, 'gravacao.wav');
           setState('idle');
           resolve(result.text);
         } catch (err) {
