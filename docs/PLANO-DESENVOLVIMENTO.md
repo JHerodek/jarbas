@@ -253,7 +253,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 
 ### F6: Automações e uso diário
 
-- [ ] **F6-T01** Automações agendadas · P0 · depende de: F2-T06, F1-T03
+- [x] **F6-T01** Automações agendadas · P0 · depende de: F2-T06, F1-T03 · Feito: backend (agendador próprio com relógio injetado, migração `0006_automations`, criar, ligar, rodar e falhar isolado). Pendente: tela de criar e editar em pt-BR (`frontend/`) e o agendador ainda não é chamado pelo app. Não usa o agendador do OpenJarvis (escolha do usuário).
   - Usar o agendador do OpenJarvis (`openjarvis.scheduler`) para automações recorrentes do Alfred, guardadas no SQLite (migração `0005_automations`), criadas e editadas pela interface em pt-BR. Automação com ação `external` sempre pede confirmação na hora de agir.
   - Arquivos: `src/alfred/automations/scheduler.py`, `src/alfred/storage/migrations/0005_automations.py`, `frontend/src/**`, `tests/automations/test_scheduler.py`.
   - Aceite: `uv run pytest tests/automations/test_scheduler.py tests/storage` passa, com relógio falso.
@@ -362,6 +362,8 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F5-T04 | Documentos com CPF, CNPJ ou número de processo podem ir ao Gemini gratuito? | Reduzir CPF e CNPJ para marcadores e enviar ao Gemini (escolha do usuário, Recomendado). Números de processo ficam |
 | 14/12/2026 | F5-T04 | Pergunta sem nenhuma palavra em comum com o documento? | Não chamar o motor; devolver pedido de reformulação (escolha do usuário, Recomendado) |
 | 14/12/2026 | F5-T05 | Quais tarefas com documentos entram primeiro? | Relatório a partir de modelo .docx (escolha do usuário, Recomendado). Planilha e ata ficam para depois |
+| 14/12/2026 | F6-T01 | Como as automações rodam, já que o agendador do OpenJarvis usa o agente com ferramentas? | Só funções de leitura do Alfred; ação externa não roda pelo agendador (escolha do usuário, Recomendado) |
+| 14/12/2026 | F6-T01 | A migração `0005_automations` do plano colide com a do WhatsApp? | `0006_automations` (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
 
