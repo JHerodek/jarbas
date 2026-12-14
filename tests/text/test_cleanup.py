@@ -83,7 +83,7 @@ def test_texto_com_de_dois_pontos_no_meio_fica_intacto() -> None:
 
 
 def test_numero_longo_nao_vira_telefone() -> None:
-    texto = "Protocolo 20231214123456 e chave 1234567890123456"
+    texto = "Protocolo 202312141234567 e chave 1234567890123456"
     assert encurtar_contatos(texto) == texto
     assert encurtar_contatos("ligue (11) 91234-5678") == "ligue [telefone]"
 
@@ -114,3 +114,11 @@ def test_traco_duplo_no_meio_da_frase_mantem_o_resto() -> None:
 
 def test_traco_duplo_com_nome_curto_no_fim_continua_assinatura() -> None:
     assert preparar_para_motor("Pode confirmar? -- Ana Exemplo") == "Pode confirmar?\n[…]"
+
+
+def test_cpf_e_cnpj_sao_mascarados() -> None:
+    trocado = encurtar_contatos("CPF 123.456.789-09 e CNPJ 12.345.678/0001-95 no contrato")
+    assert "123.456.789-09" not in trocado
+    assert "12.345.678/0001-95" not in trocado
+    assert "[CPF]" in trocado
+    assert "[CNPJ]" in trocado

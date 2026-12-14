@@ -348,7 +348,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Rota `POST /alfred/chat` (resposta inteira, sem streaming) com o laço de ferramentas do Alfred sobre `generate(..., tools=...)`, no máximo 5 rodadas; `GET /alfred/acoes` e `POST /alfred/acoes/{id}/confirmar|recusar`, recusando `Origin` estranho. Lista fechada passa a ter `responder_email`, `criar_relatorio` e `abrir_claude`. A interface troca o chat para `/alfred/chat`, mostra o cartão de ação e o botão Abrir Claude no menu lateral. Revisar com `security-auditor` e `privacy-auditor`.
   - Arquivos: `src/alfred/chat.py`, `src/alfred/tools/registry.py`, `src/alfred/app.py`, `frontend/src/pages/ChatPage.tsx`, `frontend/src/components/Chat/CartaoAcao.tsx`, `frontend/src/layout/MenuLateral.tsx`, `frontend/src/lib/chat-alfred.ts`, `tests/test_chat.py`, `tests/smoke/`.
   - Aceite: CA-2 a CA-8 e CA-17.
-- [ ] **F7-T03** Resumos como ferramentas de leitura · P0 · depende de: F7-T02
+- [x] **F7-T03** Resumos como ferramentas de leitura · P0 · depende de: F7-T02 · Feito: sete ferramentas `read` (`resumir_emails`, `agenda_do_dia`, `resumir_teams`, `resumir_reuniao`, `listar_documentos`, `resumir_documento`, `perguntar_documento`) sobre as funções de `automations/`, cada uma com a integração conferida na hora; saída volta ao motor entre `<dados>`; com o Foundry principal, conteúdo de terceiros não cai para a nuvem; documento com teto de 30 mil caracteres e aviso; CPF e CNPJ mascarados em todos os caminhos.
   - Ferramentas `read`: `resumir_emails`, `agenda_do_dia`, `resumir_teams`, `resumir_reuniao`, `listar_documentos`, `resumir_documento`, `perguntar_documento`, cada uma sobre a função existente em `automations/` e respeitando a integração ligada. Revisar com `privacy-auditor`.
   - Arquivos: `src/alfred/tools/resumos.py`, `src/alfred/tools/registry.py`, `tests/tools/test_resumos.py`.
   - Aceite: CA-9 e CA-17.
@@ -415,6 +415,14 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 - (F7-T02) Quando a primeira ferramenta de leitura de conteúdo externo entrar, envolver o resultado em `<dados>` (com `neutralizar`) e registrar a exigência na spec.
 
 - (F1-T04) Telemetria do frontend copiado do OpenJarvis (`posthog-js`, `src/lib/analytics.ts`, `OptInModal`): resolvida, removida na F1-T05.
+
+- (F7-T03, auditoria de privacidade) Teams: na primeira leitura não há ponto guardado, então todas as mensagens da janela seguem ao motor, sem limite de chats nem de tempo. Limitar a primeira leitura (ex.: 24 horas) e o número de chats por pedido.
+- (F7-T03, auditoria de privacidade) Teams: mensagens além das 30 enviadas ao motor são marcadas como lidas sem serem resumidas (`automations/teams_summary.py`). Marcar como lida só a última mensagem efetivamente resumida. Isto é bug, não só privacidade.
+- (F7-T03, auditoria de privacidade) Agenda: o link de entrada da reunião vai à lista enviada ao motor. Tirar o link da lista e considerar devolver a lista direto ao usuário, sem nova rodada. Exige ajustar o teste `tests/automations/test_agenda.py`.
+- (F7-T03, auditoria de privacidade) Lista de documentos: caminhos completos vão ao motor; devolver a lista só ao usuário.
+- (F7-T03, auditoria de privacidade) Cache de reunião no SQLite é chaveado por título e dia; o título vem do modelo. Chavear pelo id da reunião.
+- (F7-T03, auditoria de privacidade) Histórico do chat: respostas com resumos de terceiros voltam ao motor nos turnos seguintes. Excluir do histórico o conteúdo de ferramentas de leitura (manter turnos do usuário e o texto final curto). Frontend não verificado.
+- (F7-T03, auditoria de privacidade) Visibilidade: o rótulo do motor nos resumos mostra o principal, não o que respondeu. Com o Foundry principal a queda não usa a nuvem, então hoje não há divergência; reavaliar se a reserva para a nuvem voltar.
 
 ## 7. Decisões tomadas
 
@@ -534,6 +542,8 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T01 | Pedido posterior do usuário: o Foundry deve ser o padrão e a escolha deve ser parametrizável na tela | Padrão Foundry. O motor escolhido na tela vira o principal e o outro vira reserva (roteador com `preferir_local`) |
 | 14/12/2026 | F7-T02 | Nome da ferramenta de relatório na lista fechada: a spec diz `criar_relatorio`, o código tem `criar_relatorio_de_modelo` | Manter `criar_relatorio_de_modelo` (nome já usado pela F5-T05 e pelo portão) |
 | 14/12/2026 | F7-T02 | Envio real de e-mail pelo chat com a confirmação na tela | Continua desligado (decisão da F3-T05): confirmar mostra o texto e avisa que nada foi enviado |
+| 14/12/2026 | F7-T03 | Foundry principal fora: e-mail, Teams, reunião e documento podem ir ao Gemini? | Bloquear com mensagem clara; conteúdo de terceiros não sai da máquina (Recomendado) |
+| 14/12/2026 | F7-T03 | Resumo de documento grande: qual limite de texto enviado ao Gemini? | Teto de 30 mil caracteres com aviso ao usuário (Recomendado) |
 
 ## 12. Próximos passos
 

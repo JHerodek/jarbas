@@ -119,13 +119,16 @@ class Servicos:
     # Arquivos, canal, portão, telemetria e fila -----------------------------------------
 
     def pasta_onedrive(self) -> PastaOneDrive | None:
-        """Pasta do OneDrive guardada na configuração, ou None se não houver."""
+        """Pasta do OneDrive guardada na configuração, ou None se não houver.
 
-        def construir() -> PastaOneDrive | None:
-            caminho = self.configuracoes_guardadas().get("pasta_onedrive")
-            return PastaOneDrive(Path(caminho)) if caminho else None
-
-        return self._obter("onedrive", construir)
+        Não fica em cache: a pasta é lida do banco a cada chamada, então trocar a
+        configuração vale sem reiniciar o app.
+        """
+        if (fabrica := self._fabricas.get("onedrive")) is not None:
+            pasta: PastaOneDrive | None = fabrica()
+            return pasta
+        caminho = self.configuracoes_guardadas().get("pasta_onedrive")
+        return PastaOneDrive(Path(caminho)) if caminho else None
 
     def canal_whatsapp(self) -> CanalWhatsApp:
         return self._obter("whatsapp", lambda: CanalWhatsApp(self._pasta / "whatsapp-auth"))
@@ -148,17 +151,17 @@ class Servicos:
         return self._obter("fila", construir)
 
     def roteador(self, *, preferir_local: bool) -> RoteadorMotores:
-        """Roteador de motores. Não fica em cache: é criado uma vez, depois de `preparar_ambiente`.
+        """Roteador de motores, criado uma vez (depois de `preparar_ambiente`) e reaproveitado.
 
+        `preferir_local` vale só na primeira criação: o motor escolhido na tela fica no início.
         `preferir_local=True` põe o Foundry Local como principal (com a nuvem de reserva).
         """
-        fabrica = self._fabricas.get("roteador")
-        if fabrica is not None:
-            roteador: RoteadorMotores = fabrica()
-            return roteador
-        return RoteadorMotores(
-            criar_motor_nuvem(),
-            _motor_local_ou_none(),
-            modelo_local=MODELO_LOCAL,
-            preferir_local=preferir_local,
+        return self._obter(
+            "roteador",
+            lambda: RoteadorMotores(
+                criar_motor_nuvem(),
+                _motor_local_ou_none(),
+                modelo_local=MODELO_LOCAL,
+                preferir_local=preferir_local,
+            ),
         )

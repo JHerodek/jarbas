@@ -8,9 +8,14 @@ esquemas (`ESQUEMAS`) são o que o motor recebe em `tools=`, no formato de funç
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
+from alfred.tools.comum import (
+    INTEGRACAO_ARQUIVOS,
+    INTEGRACAO_EMAIL,
+    esquema_funcao,
+    protegida_por_integracao,
+)
 from alfred.tools.documents import NOME_FERRAMENTA as NOME_RELATORIO
 from alfred.tools.documents import ErroDocumento, criar_ferramenta_relatorio
 from alfred.tools.email_reply import (
@@ -24,44 +29,28 @@ from alfred.tools.email_reply import (
 from alfred.tools.open_claude import NOME_FERRAMENTA as NOME_ABRIR
 from alfred.tools.open_claude import criar_ferramenta_abrir_claude
 from alfred.tools.registry import Ferramenta, TipoFerramenta
+from alfred.tools.resumos import (
+    NOME_AGENDA,
+    NOME_EMAILS,
+    NOME_LISTAR_DOCUMENTOS,
+    NOME_PERGUNTAR_DOCUMENTO,
+    NOME_RESUMIR_DOCUMENTO,
+    NOME_REUNIAO,
+    NOME_TEAMS,
+    criar_ferramentas_de_leitura,
+)
 
 if TYPE_CHECKING:
     from alfred.servicos import Servicos
 
-INTEGRACAO_EMAIL = "outlook_web"
-INTEGRACAO_ARQUIVOS = "onedrive_folder"
 # Envio real de e-mail fica desligado por escolha do usuário (F3-T05): confirmar falha com
 # mensagem clara e nada sai da máquina.
 ENVIO_EMAIL_HABILITADO = False
 MENSAGEM_SEM_PASTA = "Escolha a pasta do OneDrive em Configurações antes de criar relatórios."
 
 
-class ErroIntegracaoDesligada(Exception):
-    """A integração necessária está desligada na tela de configurações."""
-
-    def __init__(self, nome: str) -> None:
-        super().__init__(f"A integração {nome} está desligada. Ligue em Configurações.")
-
-
-def _esquema(
-    nome: str, descricao: str, propriedades: dict[str, Any], obrigatorios: list[str]
-) -> dict[str, Any]:
-    return {
-        "type": "function",
-        "function": {
-            "name": nome,
-            "description": descricao,
-            "parameters": {
-                "type": "object",
-                "properties": propriedades,
-                "required": obrigatorios,
-            },
-        },
-    }
-
-
 ESQUEMAS: dict[str, dict[str, Any]] = {
-    NOME_EMAIL: _esquema(
+    NOME_EMAIL: esquema_funcao(
         NOME_EMAIL,
         "Responde a um e-mail. O usuário confirma o texto na tela antes do envio.",
         {
@@ -70,7 +59,7 @@ ESQUEMAS: dict[str, dict[str, Any]] = {
         },
         ["id", "texto"],
     ),
-    NOME_RELATORIO: _esquema(
+    NOME_RELATORIO: esquema_funcao(
         NOME_RELATORIO,
         "Cria um relatório .docx a partir de um modelo. O usuário confirma antes.",
         {
@@ -80,29 +69,52 @@ ESQUEMAS: dict[str, dict[str, Any]] = {
         },
         ["modelo", "destino"],
     ),
-    NOME_ABRIR: _esquema(NOME_ABRIR, "Abre o Claude (claude.ai) no navegador.", {}, []),
+    NOME_ABRIR: esquema_funcao(NOME_ABRIR, "Abre o Claude (claude.ai) no navegador.", {}, []),
+    NOME_EMAILS: esquema_funcao(
+        NOME_EMAILS, "Resume os e-mails não lidos da caixa de entrada.", {}, []
+    ),
+    NOME_AGENDA: esquema_funcao(
+        NOME_AGENDA, "Lista os compromissos de hoje na agenda do Outlook.", {}, []
+    ),
+    NOME_TEAMS: esquema_funcao(
+        NOME_TEAMS, "Resume as conversas do Teams com mensagens novas.", {}, []
+    ),
+    NOME_REUNIAO: esquema_funcao(
+        NOME_REUNIAO,
+        "Resume a transcrição de uma reunião do Teams.",
+        {
+            "titulo": {"type": "string", "description": "Título da reunião."},
+            "dia": {"type": "string", "description": "Dia da reunião, no formato AAAA-MM-DD."},
+        },
+        ["titulo", "dia"],
+    ),
+    NOME_LISTAR_DOCUMENTOS: esquema_funcao(
+        NOME_LISTAR_DOCUMENTOS, "Lista os documentos da pasta do OneDrive.", {}, []
+    ),
+    NOME_RESUMIR_DOCUMENTO: esquema_funcao(
+        NOME_RESUMIR_DOCUMENTO,
+        "Resume um documento da pasta do OneDrive.",
+        {"caminho": {"type": "string", "description": "Caminho relativo, como listar_documentos."}},
+        ["caminho"],
+    ),
+    NOME_PERGUNTAR_DOCUMENTO: esquema_funcao(
+        NOME_PERGUNTAR_DOCUMENTO,
+        "Responde a uma pergunta sobre um documento da pasta do OneDrive.",
+        {
+            "caminho": {
+                "type": "string",
+                "description": "Caminho relativo, como listar_documentos.",
+            },
+            "pergunta": {"type": "string", "description": "Pergunta a responder, em português."},
+        },
+        ["caminho", "pergunta"],
+    ),
 }
 
 
 def esquemas_para_motor(ferramentas: Mapping[str, Ferramenta]) -> list[dict[str, Any]]:
     """Esquemas `tools=` para o motor, só das ferramentas da lista fechada."""
     return [ESQUEMAS[nome] for nome in ferramentas if nome in ESQUEMAS]
-
-
-def _protegida(ferramenta: Ferramenta, servicos: Servicos, integracao: str) -> Ferramenta:
-    """Ferramenta que só roda com a integração ligada, conferida na hora."""
-
-    def descrever(argumentos: Mapping[str, Any]) -> str:
-        if not servicos.integracao_ligada(integracao):
-            return f"Não será feito: {ErroIntegracaoDesligada(integracao)}"
-        return ferramenta.descrever(argumentos)
-
-    def executor(argumentos: Mapping[str, Any]) -> str:
-        if not servicos.integracao_ligada(integracao):
-            raise ErroIntegracaoDesligada(integracao)
-        return ferramenta.executor(argumentos)
-
-    return replace(ferramenta, executor=executor, descrever=descrever)
 
 
 class _ConectorSobDemanda:
@@ -121,7 +133,7 @@ def _responder_email(servicos: Servicos) -> Ferramenta:
         enviador_do_outlook(conector, habilitado=ENVIO_EMAIL_HABILITADO),
         abridor_do_outlook(conector),
     )
-    return _protegida(ferramenta, servicos, INTEGRACAO_EMAIL)
+    return protegida_por_integracao(ferramenta, servicos, INTEGRACAO_EMAIL)
 
 
 def _relatorio(servicos: Servicos) -> Ferramenta:
@@ -153,7 +165,7 @@ def _relatorio(servicos: Servicos) -> Ferramenta:
     def executor(argumentos: Mapping[str, Any]) -> str:
         return ferramenta_atual().executor(argumentos)
 
-    return _protegida(
+    return protegida_por_integracao(
         Ferramenta(
             nome=NOME_RELATORIO,
             tipo=TipoFerramenta.EXTERNA,
@@ -176,4 +188,5 @@ def criar_catalogo(
         NOME_EMAIL: _responder_email(servicos),
         NOME_RELATORIO: _relatorio(servicos),
         NOME_ABRIR: criar_ferramenta_abrir_claude(abrir_url),
+        **criar_ferramentas_de_leitura(servicos),
     }
