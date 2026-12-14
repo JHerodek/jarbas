@@ -100,7 +100,7 @@ export function CartoesTelemetria({ cartoes }: { cartoes: CartaoTelemetria[] }) 
   return (
     <aside
       aria-label={central.telemetria.titulo}
-      className="hidden lg:flex w-64 shrink-0 flex-col gap-3 p-3 overflow-y-auto"
+      className="hidden 2xl:flex w-64 shrink-0 flex-col gap-3 p-3 overflow-y-auto"
     >
       <h2 className="titulo-painel">{central.telemetria.titulo}</h2>
       {cartoes.map((cartao) => (

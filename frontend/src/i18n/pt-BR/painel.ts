@@ -1,6 +1,6 @@
-// Textos da página de painel (visão geral do sistema).
+// Textos da página de painel (telemetria).
 export const painel = {
-  titulo: 'Visão geral do sistema',
+  titulo: 'Telemetria',
   descricao:
-    'Telemetria ao vivo do motor de inferência neste dispositivo: consumo de energia, vazão de tokens e economia em relação às APIs de nuvem.',
+    'Registros das respostas do motor, para ver o que aconteceu em cada conversa.',
 } as const;

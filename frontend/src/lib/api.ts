@@ -367,17 +367,6 @@ export async function checkHealth(): Promise<boolean> {
   return probe('/v1/connectors');
 }
 
-export async function fetchEnergy(): Promise<unknown> {
-  if (isTauri()) {
-    try {
-      return await tauriInvoke('fetch_energy', { apiUrl: getBase() });
-    } catch {}
-  }
-  const res = await apiFetch(`/v1/telemetry/energy`);
-  if (!res.ok) throw new Error(mensagensApi.falha(res.status));
-  return res.json();
-}
-
 export async function fetchTelemetry(): Promise<unknown> {
   if (isTauri()) {
     try {
