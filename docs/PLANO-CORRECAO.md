@@ -61,12 +61,12 @@ Commit 4369772. Achados: L-1 a L-6 (`cacador-logica`) e F-1 a F-4 (`cacador-flux
   - Defeito: `</dados>` em fala, mensagem ou e-mail fecha o bloco de dados.
   - Arquivos: `src/alfred/text/cleanup.py` (dentro de `preparar_para_motor`), `meeting_summary.py`; testes em `tests/automations/` e `tests/tools/`.
   - Aceite: `test_prompt_nao_contem_fechamento_de_dados` nos três módulos falha antes e passa depois.
-- [ ] **FC-r1-T05** `campos` que não é mapa vira recusa, não erro 500 · baixa · origem: L-4
+- [x] **FC-r1-T05** `campos` que não é mapa vira recusa, não erro 500 · baixa · origem: L-4
   - Arquivos: `src/alfred/tools/documents.py`; `tests/tools/test_documents.py`.
   - Aceite: `test_campos_em_lista_viram_pendencia_recusada` falha antes e passa depois.
-- [ ] **FC-r1-T06** Login M365 com erro inesperado vira estado `erro` · baixa · origem: L-5 / F-4
+- [x] **FC-r1-T06** Login M365 com erro inesperado vira estado `erro` · baixa · origem: L-5 / F-4
   - Arquivos: `src/alfred/configuracoes.py`; `tests/test_configuracoes.py`.
   - Aceite: `test_login_com_excecao_inesperada_vira_erro` falha antes e passa depois.
-- [ ] **FC-r1-T07** `validar_horario` recusa quebra de linha final · baixa · origem: L-6
+- [x] **FC-r1-T07** `validar_horario` recusa quebra de linha final · baixa · origem: L-6
   - Arquivos: `src/alfred/automations/scheduler.py`; `tests/automations/test_scheduler.py`.
   - Aceite: `test_horario_com_quebra_de_linha_e_recusado` falha antes e passa depois.

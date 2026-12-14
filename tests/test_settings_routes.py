@@ -47,6 +47,8 @@ class PerfilFalso:
             raise LoginRequiredError("O tempo para entrar na conta acabou. Tente o login de novo.")
         if self.comportamento == "fechou":
             raise ErroNavegador("A janela de login foi fechada antes de terminar.")
+        if self.comportamento == "inesperado":
+            raise RuntimeError("detalhe interno que não deve aparecer")
 
 
 def _cliente(
@@ -182,6 +184,15 @@ def test_login_m365_janela_fechada_vira_erro_claro(pasta: Path) -> None:
 
     assert estado["estado"] == "erro"
     assert "fechada" in estado["mensagem"]
+
+
+def test_login_com_excecao_inesperada_vira_erro(pasta: Path) -> None:
+    for cliente in _cliente(pasta, perfil=PerfilFalso("inesperado")):
+        cliente.post("/alfred/configuracoes/microsoft-365/entrar")
+        estado = _esperar(cliente, {"conectado", "erro"})
+
+    assert estado["estado"] == "erro"
+    assert "detalhe interno" not in estado["mensagem"]
 
 
 def test_ler_configuracoes_com_banco_vazio_tem_padroes(pasta: Path) -> None:

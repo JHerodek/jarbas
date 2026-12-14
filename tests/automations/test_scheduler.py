@@ -168,3 +168,9 @@ def test_apagar_remove_a_automacao(conexao: sqlite3.Connection) -> None:
     assert sc.listar_automacoes(conexao) == []
     with pytest.raises(sc.ErroAutomacao, match="não encontrada"):
         sc.ler_automacao(conexao, automacao_id)
+
+
+def test_horario_com_quebra_de_linha_e_recusado() -> None:
+    with pytest.raises(sc.ErroAutomacao, match="Horário"):
+        sc.validar_horario("07:30\n")
+    assert sc.validar_horario("07:30") == "07:30"
