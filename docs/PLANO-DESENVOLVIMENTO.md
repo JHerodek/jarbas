@@ -141,7 +141,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/engines/{__init__,presets}.py`, `tests/engines/test_presets.py`.
   - Aceite: `uv run pytest tests/engines/test_presets.py` passa, incluindo um teste que troca o preset para `claude` e verifica que o motor de nuvem do OpenJarvis é chamado com um modelo Anthropic (com cliente falso).
 
-- [ ] **F2-T02** Motor Foundry Local · P0 · depende de: F1-T06
+- [x] **F2-T02** Motor Foundry Local · P0 · depende de: F1-T06
   - Registrar o motor `foundry` no `EngineRegistry` com a mesma base de `openjarvis/engine/openai_compat_engines.py`. Descobrir o endereço rodando `foundry service status` com argumentos fixos (a porta muda) e aceitar só `localhost`/`127.0.0.1`. Modelo padrão `qwen3-4b` (confirmar o apelido no catálogo do Foundry e registrar no PR).
   - **Pergunta pronta:** "F2-T02: como o Foundry Local será instalado na máquina corporativa?" Opções:
     - "winget sem administrador (Recomendado)": `winget install Microsoft.FoundryLocal` no escopo do usuário, se a política permitir.
