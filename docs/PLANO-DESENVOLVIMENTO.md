@@ -124,7 +124,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/app.py`, `src/alfred/extensions.py`, `tests/smoke/test_app_starts.py`.
   - Aceite: `uv run pytest tests/smoke` passa, com motor falso, servidor subindo em `127.0.0.1` e rota de chat respondendo. Passo manual no Windows, descrito no PR: `uv run alfred` com a chave e uma pergunta em pt-BR.
 
-- [ ] **F1-T07** Layout da central de comando · P0 · depende de: F1-T05
+- [x] **F1-T07** Layout da central de comando · P0 · depende de: F1-T05
   - Montar a estrutura de `docs/design/LAYOUT.md`: cabeçalho, menu lateral (Chat, Agentes, Memória, Ferramentas, Telemetria, Configurações), chat, painel do avatar (por enquanto um espaço reservado) e coluna de telemetria com cartões de dados simulados. As telas que já existem no frontend do OpenJarvis são reaproveitadas dentro dos itens do menu. Em telas estreitas, telemetria e avatar recolhem.
   - Arquivos: `frontend/src/layout/**`, `frontend/src/components/**`.
   - Aceite: `npm --prefix frontend test` passa, com teste que renderiza o layout e encontra os cinco itens do menu e os quatro cartões de telemetria; `npm --prefix frontend run build` passa.
@@ -334,6 +334,9 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F1-T05 | Rótulos de telas de terceiros (Slack, Google etc.) e "Client ID"/"Client Secret": inglês ou português? | Manter em inglês entre aspas (Recomendado) |
 | 14/12/2026 | F1-T05 | Nome do agente criado automaticamente ("My Assistant") é payload da API. Trocar? | Manter por ora (Recomendado) |
 | 14/12/2026 | F1-T05 | Logo: qual usar? | Logo enviado pelo autor (image_b9c40b39.jpg), redimensionado para todos os ícones |
+| 14/12/2026 | F1-T07 | Menu da central: o que acontece com as rotas que saem do menu (Fontes de dados, Registros, Primeiros passos)? | Continuam acessíveis pela URL, fora do menu (decidido sem pergunta, a pedido de continuar o plano) |
+| 14/12/2026 | F1-T07 | A lista de conversas da barra lateral antiga? | Fica dentro do item Chat, abaixo do botão Nova conversa |
+| 14/12/2026 | F1-T07 | Ferramentas, sem tela própria ainda? | Página de espera, até a F3 (decidido sem pergunta) |
 
 ## 8. Estratégia de testes
 

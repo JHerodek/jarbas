@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router';
+import { Menu } from 'lucide-react';
 import { ApprovalBell } from './ApprovalBell';
-import { Sidebar } from './Sidebar/Sidebar';
 import { SystemPulse } from './SystemPulse';
+import { ColunaTelemetria } from '../layout/ColunaTelemetria';
+import { MenuLateral } from '../layout/MenuLateral';
+import { PainelAvatar } from '../layout/PainelAvatar';
 import { useAppStore } from '../lib/store';
 import { checkHealth } from '../lib/api';
+import { central } from '../i18n/pt-BR/central';
 import { navegacao } from '../i18n/pt-BR/navegacao';
 
+/** Central de comando: cabeçalho, menu, área central, avatar e telemetria. */
 export function Layout() {
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const [apiReachable, setApiReachable] = useState<boolean | null>(null);
+  const [avatarAberto, setAvatarAberto] = useState(true);
 
   useEffect(() => {
     const check = () => checkHealth().then(setApiReachable);
@@ -30,6 +37,21 @@ export function Layout() {
       <div className="hud-backdrop" aria-hidden="true" />
       <SystemPulse apiReachable={apiReachable} />
       <ApprovalBell />
+
+      <header className="flex items-center gap-3 px-4 py-2 shrink-0 border-b border-[var(--color-border)] relative z-10">
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          aria-label={sidebarOpen ? central.menu.fecharMenu : central.menu.abrirMenu}
+          className="md:hidden rounded-md p-1 text-[var(--color-text-tertiary)]"
+        >
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <span className="titulo-painel">{central.titulo}</span>
+        <span className="ml-auto text-xs text-[var(--color-text-tertiary)]" data-status>
+          {apiReachable === false ? central.statusOffline : central.statusOnline}
+        </span>
+      </header>
 
       {/* Health check banner */}
       {apiReachable === false && (
@@ -57,18 +79,27 @@ export function Layout() {
       )}
 
       <div className="flex flex-1 min-h-0 relative z-10">
-        <Sidebar />
+        <div className="hidden md:flex h-full">
+          <MenuLateral />
+        </div>
         {sidebarOpen && (
-          <div
-            className="fixed inset-0 z-20 bg-black/40 md:hidden"
-            onClick={() => useAppStore.getState().setSidebarOpen(false)}
-          />
+          <>
+            <div
+              className="fixed inset-0 z-20 bg-black/40 md:hidden"
+              onClick={() => setSidebarOpen(false)}
+            />
+            <div className="fixed inset-y-0 left-0 z-30 flex md:hidden">
+              <MenuLateral />
+            </div>
+          </>
         )}
         <main className="flex-1 flex flex-col min-w-0 h-full relative overflow-hidden" style={{ background: 'transparent' }}>
           <div className="flex-1 flex flex-col min-w-0 min-h-0 relative z-[2]">
             <Outlet />
           </div>
         </main>
+        <PainelAvatar aberto={avatarAberto} onAlternar={() => setAvatarAberto(!avatarAberto)} />
+        <ColunaTelemetria />
       </div>
     </div>
   );
