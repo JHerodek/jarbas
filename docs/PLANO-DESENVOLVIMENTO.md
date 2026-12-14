@@ -242,7 +242,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/automations/document_summary.py`, `tests/automations/test_document_summary.py`.
   - Aceite: `uv run pytest tests/automations/test_document_summary.py` passa.
 
-- [ ] **F5-T05** Tarefas com documentos (criar e editar) · P1 · depende de: F5-T04, F2-T06
+- [x] **F5-T05** Tarefas com documentos (criar e editar) · P1 · depende de: F5-T04, F2-T06 · Feito nesta tarefa: criar relatório a partir de modelo (escolha do usuário). Ficam para tarefa seguinte: preencher planilha .xlsx e acrescentar seção (a cópia de segurança já existe, `copia_de_seguranca`, para elas).
   - Ferramentas `external`: criar documento a partir de modelo, preencher planilha e acrescentar seção. Sempre com prévia e confirmação; guardam uma cópia da versão anterior na pasta de dados antes de alterar.
   - **Pergunta pronta:** "F5-T05: quais tarefas com documentos entram primeiro?" Opções:
     - "Relatório a partir de modelo .docx (Recomendado)": cobre o caso de relatórios recorrentes.
@@ -361,6 +361,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F5-T03 | Ler .xlsx e .pptx, que não têm biblioteca no projeto? | Adicionar openpyxl e python-pptx (escolha do usuário). Stubs de tipo `types-openpyxl` em dev (Recomendado para o mypy) |
 | 14/12/2026 | F5-T04 | Documentos com CPF, CNPJ ou número de processo podem ir ao Gemini gratuito? | Reduzir CPF e CNPJ para marcadores e enviar ao Gemini (escolha do usuário, Recomendado). Números de processo ficam |
 | 14/12/2026 | F5-T04 | Pergunta sem nenhuma palavra em comum com o documento? | Não chamar o motor; devolver pedido de reformulação (escolha do usuário, Recomendado) |
+| 14/12/2026 | F5-T05 | Quais tarefas com documentos entram primeiro? | Relatório a partir de modelo .docx (escolha do usuário, Recomendado). Planilha e ata ficam para depois |
 
 ## 8. Estratégia de testes
 
