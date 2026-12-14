@@ -26,6 +26,16 @@ def url_de_login(url: str, hosts_login: Sequence[str] = HOSTS_LOGIN_MICROSOFT) -
     return host.lower() in {h.lower() for h in hosts_login}
 
 
+async def garantir_sessao(pagina: Page, hosts_login: Sequence[str] = HOSTS_LOGIN_MICROSOFT) -> None:
+    """Lança `LoginRequiredError` se a página atual está numa tela de login.
+
+    Usar depois de cada navegação dentro de uma mesma sessão, porque a Microsoft
+    pode redirecionar para o login no meio da leitura.
+    """
+    if url_de_login(pagina.url, hosts_login):
+        raise LoginRequiredError()
+
+
 class PerfilNavegador:
     """Contexto persistente do Chromium, guardado na pasta de dados do Alfred.
 
@@ -121,6 +131,5 @@ class PerfilNavegador:
                 await pagina.goto(url, timeout=tempo_limite_ms)
             except PlaywrightTimeoutError as erro:
                 raise ErroNavegador("A página demorou demais para abrir.") from erro
-            if url_de_login(pagina.url, hosts_login):
-                raise LoginRequiredError()
+            await garantir_sessao(pagina, hosts_login)
             yield pagina

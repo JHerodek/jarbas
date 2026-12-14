@@ -125,8 +125,8 @@ def test_sem_pasta_de_interface_nao_monta_nada() -> None:
 
 
 def test_registrar_extensoes_e_idempotente() -> None:
-    assert registrar_extensoes() == ("foundry",)
-    assert registrar_extensoes() == ("foundry",)
+    assert registrar_extensoes() == ("foundry", "outlook_web")
+    assert registrar_extensoes() == ("foundry", "outlook_web")
 
 
 def test_main_sem_chave_para_com_mensagem_em_portugues(
