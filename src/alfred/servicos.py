@@ -32,6 +32,7 @@ from alfred.storage.db import abrir, caminho_banco, ler_settings
 from alfred.storage.migrate import migrar
 from alfred.telemetry import Telemetria
 from alfred.tools import PortaoConfirmacao
+from alfred.tools.catalogo import criar_catalogo
 
 _T = TypeVar("_T")
 
@@ -130,7 +131,8 @@ class Servicos:
         return self._obter("whatsapp", lambda: CanalWhatsApp(self._pasta / "whatsapp-auth"))
 
     def portao(self) -> PortaoConfirmacao:
-        return self._obter("portao", PortaoConfirmacao)
+        """Portão com a lista fechada do Alfred, ligada a estes serviços."""
+        return self._obter("portao", lambda: PortaoConfirmacao(criar_catalogo(self)))
 
     def telemetria(self) -> Telemetria:
         return self._obter("telemetria", Telemetria)

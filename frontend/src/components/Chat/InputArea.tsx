@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { useAppStore, generateId } from '../../lib/store';
 import { streamChat, streamResearch } from '../../lib/sse';
 import { fetchSavings } from '../../lib/api';
+import { enviarAoAlfred } from '../../lib/chat-alfred';
+import { alfredChat } from '../../i18n/pt-BR/alfred-chat';
 import { listConnectors, getSyncStatus } from '../../lib/connectors-api';
 import { serializeToolCallArguments } from '../../lib/tool-call';
 import {
@@ -173,6 +175,45 @@ export function InputArea() {
     resetStream();
   }, [resetStream]);
 
+  const responderPeloAlfred = useCallback(
+    async (convId: string) => {
+      setStreamState({
+        conversationId: convId,
+        isStreaming: true,
+        phase: chat.fase.gerando,
+        elapsedMs: 0,
+        activeToolCalls: [],
+        content: '',
+      });
+      try {
+        // Só os últimos turnos; o servidor limpa o conteúdo antes de mandar ao motor.
+        const historico = useAppStore
+          .getState()
+          .messages.filter((m) => m.content.trim() !== '')
+          .slice(-20)
+          .map((m) => ({ papel: m.role, texto: m.content }));
+        const resposta = await enviarAoAlfred(historico);
+        addMessage(convId, {
+          id: generateId(),
+          role: 'assistant',
+          content: resposta.texto,
+          timestamp: Date.now(),
+          // Mostra qual motor respondeu, como nas demais respostas do chat.
+          telemetry: { engine: resposta.motor },
+        });
+        if (resposta.acoes_pendentes.length > 0) {
+          const { acoesAlfred, setAcoesAlfred } = useAppStore.getState();
+          setAcoesAlfred([...acoesAlfred, ...resposta.acoes_pendentes]);
+        }
+      } catch (erro) {
+        toast.error(erro instanceof Error ? erro.message : alfredChat.falhaEnvio);
+      } finally {
+        resetStream();
+      }
+    },
+    [addMessage, resetStream, setStreamState],
+  );
+
   const sendMessage = useCallback(async () => {
     const content = input.trim();
     if (!content || streamState.isStreaming) return;
@@ -195,6 +236,13 @@ export function InputArea() {
       timestamp: Date.now(),
     };
     addMessage(convId, userMsg);
+
+    // Chat comum vai ao Alfred (/alfred/chat), com ferramentas e confirmação na tela.
+    // A pesquisa profunda continua pelo fluxo de streaming.
+    if (!deepResearch) {
+      await responderPeloAlfred(convId);
+      return;
+    }
 
     // Build API messages before adding assistant placeholder
     const currentMessages = useAppStore.getState().messages;
@@ -545,6 +593,7 @@ export function InputArea() {
     deepResearch,
     temperature,
     maxTokens,
+    responderPeloAlfred,
   ]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

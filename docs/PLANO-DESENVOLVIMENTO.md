@@ -344,7 +344,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Link para Configurações no menu lateral (pendência da F6-T04). `main()` usa o motor, a pasta do OneDrive e as integrações salvos em `settings`. Novo `src/alfred/servicos.py` cria sob demanda conectores (perfil Playwright único), pasta, canal, portão, telemetria e fila, trocáveis por falsos nos testes; `integracao_ligada(nome)` lê o banco na hora.
   - Arquivos: `src/alfred/app.py`, `src/alfred/servicos.py`, `frontend/src/layout/MenuLateral.tsx`, `tests/test_app.py`, `tests/test_servicos.py`.
   - Aceite: CA-1 e CA-17 da spec.
-- [ ] **F7-T02** Chat com ferramentas e portão de confirmação · P0 · depende de: F7-T01
+- [x] **F7-T02** Chat com ferramentas e portão de confirmação · P0 · depende de: F7-T01 · Feito: `POST /alfred/chat` com laço de até 5 rodadas (mesmas regras para todos os motores); lista fechada `responder_email`, `criar_relatorio_de_modelo` (nome real da ferramenta; a spec dizia `criar_relatorio`) e `abrir_claude`, com integração conferida na hora; rotas `/alfred/acoes` (confirmar e recusar com checagem de `Origin`) e `/alfred/atalhos/abrir-claude`; chat da interface usa `/alfred/chat` e mostra cartões de confirmação; envio de e-mail continua desligado (F3-T05).
   - Rota `POST /alfred/chat` (resposta inteira, sem streaming) com o laço de ferramentas do Alfred sobre `generate(..., tools=...)`, no máximo 5 rodadas; `GET /alfred/acoes` e `POST /alfred/acoes/{id}/confirmar|recusar`, recusando `Origin` estranho. Lista fechada passa a ter `responder_email`, `criar_relatorio` e `abrir_claude`. A interface troca o chat para `/alfred/chat`, mostra o cartão de ação e o botão Abrir Claude no menu lateral. Revisar com `security-auditor` e `privacy-auditor`.
   - Arquivos: `src/alfred/chat.py`, `src/alfred/tools/registry.py`, `src/alfred/app.py`, `frontend/src/pages/ChatPage.tsx`, `frontend/src/components/Chat/CartaoAcao.tsx`, `frontend/src/layout/MenuLateral.tsx`, `frontend/src/lib/chat-alfred.ts`, `tests/test_chat.py`, `tests/smoke/`.
   - Aceite: CA-2 a CA-8 e CA-17.
@@ -408,6 +408,11 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Aceite: o workflow de release gera `Alfred-Setup-<versão>.exe` numa tag de teste; o instalador roda em `windows-latest` em modo silencioso (`/VERYSILENT /CURRENTUSER`) e depois `uv run alfred --help` (ou o smoke test) passa na pasta instalada; passo manual no PR.
 
 ## 6. Sugestões fora do escopo
+- (F7-T02, auditoria de segurança) Checagem de `Host` além de `Origin` em todas as rotas do Alfred. Origens de desenvolvimento (Vite em outra porta) e da webview do Tauri ainda não estão na lista: hoje Confirmar e Recusar dão 403 nesses modos. Validar no build Windows.
+- (F7-T02, auditoria de privacidade) Mostrar o endereço do destinatário no cartão de resposta, não só o nome. Imagens em markdown da resposta do motor deveriam ser trocadas por texto (CSP `img-src`).
+- (F7-T02, auditoria de segurança) `abrir_claude` é classificada como leitura, então abre sem confirmação. Decidir se abrir página é leitura ou ação externa.
+- (F7-T02) Pendências de ação não têm prazo nem limite de quantidade; limpar as antigas.
+- (F7-T02) Quando a primeira ferramenta de leitura de conteúdo externo entrar, envolver o resultado em `<dados>` (com `neutralizar`) e registrar a exigência na spec.
 
 - (F1-T04) Telemetria do frontend copiado do OpenJarvis (`posthog-js`, `src/lib/analytics.ts`, `OptInModal`): resolvida, removida na F1-T05.
 
@@ -527,6 +532,8 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | FC-r3-T02 | Qual regra para ` -- ` no meio da linha na limpeza de texto? | Cortar só se o resto tiver até 4 palavras sem pontuação final (Recomendado) |
 | 14/12/2026 | F7-T01 | Quando o motor salvo é Foundry, o chat usa só o Foundry, ou a nuvem continua sendo a primeira opção? | Foundry só como reserva (primeira resposta; substituída pela decisão abaixo) |
 | 14/12/2026 | F7-T01 | Pedido posterior do usuário: o Foundry deve ser o padrão e a escolha deve ser parametrizável na tela | Padrão Foundry. O motor escolhido na tela vira o principal e o outro vira reserva (roteador com `preferir_local`) |
+| 14/12/2026 | F7-T02 | Nome da ferramenta de relatório na lista fechada: a spec diz `criar_relatorio`, o código tem `criar_relatorio_de_modelo` | Manter `criar_relatorio_de_modelo` (nome já usado pela F5-T05 e pelo portão) |
+| 14/12/2026 | F7-T02 | Envio real de e-mail pelo chat com a confirmação na tela | Continua desligado (decisão da F3-T05): confirmar mostra o texto e avisa que nada foi enviado |
 
 ## 12. Próximos passos
 

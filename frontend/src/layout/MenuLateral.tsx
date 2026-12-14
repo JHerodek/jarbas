@@ -1,5 +1,8 @@
 import { NavLink, useLocation, useNavigate } from 'react-router';
-import { Bot, BrainCircuit, MessageSquare, Plus, Settings, Wrench, BarChart3, type LucideIcon } from 'lucide-react';
+import { Bot, BrainCircuit, ExternalLink, MessageSquare, Plus, Settings, Wrench, BarChart3, type LucideIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import { abrirClaudeAlfred } from '../lib/chat-alfred';
+import { alfredChat } from '../i18n/pt-BR/alfred-chat';
 import { ConversationList } from '../components/Sidebar/ConversationList';
 import { useAppStore } from '../lib/store';
 import { central } from '../i18n/pt-BR/central';
@@ -72,6 +75,19 @@ export function MenuLateral() {
           <ConversationList searchQuery="" />
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={() =>
+          void abrirClaudeAlfred()
+            .then((r) => toast.success(r.mensagem))
+            .catch(() => toast.error(alfredChat.abrirClaudeFalha))
+        }
+        className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-[var(--color-text)]"
+      >
+        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {alfredChat.abrirClaude}
+      </button>
 
       <div className="mt-auto border-t border-[var(--color-border)] pt-2">
         <NavLink

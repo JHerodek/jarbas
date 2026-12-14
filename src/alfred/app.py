@@ -22,6 +22,7 @@ from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.server.app import create_app
 
 from alfred.channels import CanalWhatsApp, estado_do_pareamento
+from alfred.chat import registrar_rotas_chat
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
 from alfred.configuracoes import LoginM365, registrar_rotas
 from alfred.engines import (
@@ -35,6 +36,8 @@ from alfred.servicos import Servicos
 
 HOST = "127.0.0.1"
 PORTA = 8765
+# Origens aceitas nas rotas que confirmam ações: só a própria interface local.
+ORIGENS_PERMITIDAS = frozenset({f"http://{HOST}:{PORTA}", f"http://localhost:{PORTA}"})
 PASTA_INTERFACE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 
@@ -73,6 +76,15 @@ def construir_app(
             abrir_banco=abrir_banco,
             login_m365=login_m365,
             ambiente=os.environ if ambiente is None else ambiente,
+        )
+
+    if servicos is not None:
+        registrar_rotas_chat(
+            app,
+            motor=motor,
+            modelo=modelo,
+            portao=servicos.portao(),
+            origens=ORIGENS_PERMITIDAS,
         )
 
     if pasta_interface is not None and (pasta_interface / "index.html").is_file():
