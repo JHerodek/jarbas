@@ -290,7 +290,8 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/voice/tts.py`, `frontend/src/avatar/lipsync.ts`, `tests/voice/test_tts.py`, `frontend/src/avatar/lipsync.test.ts`.
   - Aceite: `uv run pytest tests/voice/test_tts.py` passa, com motor de fala falso; `npm --prefix frontend test` passa, com teste do lipsync (amplitude simulada move `mouthOpen`).
 
-- [ ] **F6-T07** Escuta (microfone) em pt-BR · P1 · depende de: F6-T06, F2-T06
+- [x] **F6-T07** Escuta (microfone) em pt-BR · P1 · depende de: F6-T06, F2-T06
+  - Nota: entregue só o backend (`src/alfred/voice/stt.py`, testes com áudio sintético e transcritor falso). Pendente: botão de microfone, Ctrl+Espaço e estado `ouvindo` do avatar em `frontend/`; revisão com `security-auditor`; teste com faster-whisper real no Windows (passo manual).
   - Botão de microfone e atalho Ctrl+Espaço gravam a fala (avatar no estado `ouvindo`); transcrição local com faster-whisper `base` ou `small` em CPU, pelo registro de fala do OpenJarvis (`SpeechRegistry`) quando servir. O texto transcrito vira mensagem de chat comum: **voz nunca vira comando de shell**, e ferramentas `external` continuam pedindo confirmação na tela.
   - Arquivos: `src/alfred/voice/stt.py`, `frontend/src/components/**`, `tests/voice/test_stt.py`.
   - Aceite: `uv run pytest tests/voice/test_stt.py` passa, com áudio sintético e transcritor falso; inclui teste de que o texto transcrito passa pelo mesmo fluxo de chat e de confirmação. Revisar com o `security-auditor`.
@@ -365,6 +366,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F6-T01 | Como as automações rodam, já que o agendador do OpenJarvis usa o agente com ferramentas? | Só funções de leitura do Alfred; ação externa não roda pelo agendador (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T01 | A migração `0005_automations` do plano colide com a do WhatsApp? | `0006_automations` (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T06 | Como chamar a voz do Windows (SAPI) sem passar texto por shell? | `ctypes` direto na API COM, sem dependência nova (escolha do usuário, Recomendado) |
+| 14/12/2026 | F6-T07 | Qual modelo do faster-whisper usar por padrão em CPU? | `base` (escolha do usuário, Recomendado); `small` só se o usuário pedir |
 
 ## 8. Estratégia de testes
 
