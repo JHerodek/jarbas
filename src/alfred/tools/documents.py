@@ -82,6 +82,8 @@ def _caminho_destino(pasta: PastaOneDrive, relativo: str) -> Path:
 
 
 def _validar_campos(campos: Mapping[str, Any]) -> dict[str, str]:
+    if not isinstance(campos, Mapping):
+        raise ErroDocumento("Os campos precisam ser pares de nome e valor.")
     if len(campos) > MAX_CAMPOS:
         raise ErroDocumento(f"Use no máximo {MAX_CAMPOS} campos.")
     limpos: dict[str, str] = {}

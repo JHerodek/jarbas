@@ -18,7 +18,7 @@ from typing import Final
 
 DIAS_SEMANA: Final = ("seg", "ter", "qua", "qui", "sex", "sab", "dom")
 TODOS_OS_DIAS: Final = "todos"
-_HORARIO = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+_HORARIO = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 MAX_NOME = 80
 MAX_ERRO = 200
 
@@ -41,7 +41,7 @@ class Automacao:
 
 
 def validar_horario(horario: str) -> str:
-    if not _HORARIO.match(horario):
+    if not _HORARIO.fullmatch(horario):
         raise ErroAutomacao("Horário inválido. Use HH:MM, de 00:00 a 23:59.")
     return horario
 

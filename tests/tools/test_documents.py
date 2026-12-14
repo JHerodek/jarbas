@@ -231,3 +231,16 @@ def test_copia_de_seguranca_guarda_a_versao_anterior(tmp_path: Path) -> None:
     assert copia.read_bytes() == b"versao 1"
     assert copia.name.startswith("relatorio.")
     assert copia.suffix == ".docx"
+
+
+@pytest.mark.parametrize("campos", [["a", "b"], "texto", 3])
+def test_campos_em_lista_viram_pendencia_recusada(pasta: PastaOneDrive, campos: object) -> None:
+    resultado = _portao(pasta).solicitar(
+        ChamadaFerramenta(
+            NOME_FERRAMENTA, {"modelo": "modelo.docx", "destino": "n.docx", "campos": campos}
+        )
+    )
+
+    assert resultado.executada is False
+    assert resultado.acao is not None
+    assert "Não será criado" in resultado.acao.texto

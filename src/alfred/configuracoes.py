@@ -42,6 +42,7 @@ MENSAGEM_PASTA_SALVA = "Pasta salva."
 MENSAGEM_INTEGRACAO_ATUALIZADA = "Integração atualizada."
 MENSAGEM_JANELA_ABERTA = "A janela de login já está aberta."
 MENSAGEM_AGUARDANDO_LOGIN = "Entre na sua conta na janela que abriu."
+MENSAGEM_ERRO_LOGIN_M365 = "Não consegui abrir a janela de login. Tente de novo."
 MENSAGEM_CONECTADO_M365 = "Conta do Microsoft 365 conectada."
 _T = TypeVar("_T")
 
@@ -171,6 +172,9 @@ class LoginM365:
             self._definir("erro", str(erro))
         except ErroNavegador as erro:
             self._definir("erro", str(erro))
+        except Exception:
+            # Sem repassar o texto da exceção; senão o estado ficaria "aguardando" para sempre.
+            self._definir("erro", MENSAGEM_ERRO_LOGIN_M365)
         else:
             self._definir("conectado", MENSAGEM_CONECTADO_M365)
 

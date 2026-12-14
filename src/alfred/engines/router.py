@@ -195,11 +195,19 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         return self._local
 
     def list_models(self) -> list[str]:
-        if self._nuvem_disponivel() or self._local is None:
-            modelos: list[str] = self._nuvem.list_models()
-            return modelos
-        modelos_locais: list[str] = self._local.list_models()
-        return modelos_locais
+        """Modelos da nuvem e do Foundry, sempre juntos.
+
+        O servidor do OpenJarvis só passa pelo roteador se o modelo pedido for anunciado aqui;
+        senão ele chama a nuvem direto e o fallback para o Foundry não acontece.
+        """
+        modelos: list[str] = list(self._nuvem.list_models())
+        if self._local is not None:
+            try:
+                locais = list(self._local.list_models())
+            except Exception:
+                locais = []
+            modelos.extend(m for m in locais if m not in modelos)
+        return modelos
 
     def health(self) -> bool:
         return self._nuvem_disponivel() or (self._local is not None and self._local.health())
