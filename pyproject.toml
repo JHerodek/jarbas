@@ -13,6 +13,7 @@ dependencies = [
     "openjarvis[server]",
     "platformdirs>=4",
     "playwright>=1.47",
+    "qrcode>=8.2",
 ]
 
 [project.scripts]
@@ -26,6 +27,7 @@ dev = [
     "respx>=0.22",
     "ruff>=0.4",
     "mypy>=1.10",
+    "types-qrcode>=8.2.0.20261205",
 ]
 
 [tool.uv]

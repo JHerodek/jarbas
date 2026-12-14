@@ -222,7 +222,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 
 ### F5: WhatsApp e documentos
 
-- [ ] **F5-T01** Canal WhatsApp via Baileys · P0 · depende de: F1-T06, F2-T06
+- [x] **F5-T01** Canal WhatsApp via Baileys · P0 · depende de: F1-T06, F2-T06
   - Ativar o canal `whatsapp_baileys` do OpenJarvis com a autenticação em `whatsapp-auth/` dos dados do Alfred; mostrar o QR code de pareamento na interface, em pt-BR, com aviso do risco de banimento. Envio só pelo portão de confirmação. Requer Node.js no Windows (registrar no README).
   - Arquivos: `src/alfred/channels/whatsapp.py`, `frontend/src/**` (tela de pareamento), `tests/channels/test_whatsapp.py`.
   - Aceite: `uv run pytest tests/channels/test_whatsapp.py` passa com processo de bridge falso (protocolo JSON-line), cobrindo QR, mensagem recebida e envio bloqueado sem confirmação.
@@ -352,6 +352,8 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F4-T02 | Qual formato de transcrição baixar quando o Teams oferecer os dois? | .vtt (Recomendado) |
 | 14/12/2026 | F4-T04 | Como o Alfred sabe quem é o usuário, para destacar menções a ele? | Nome guardado nas configurações (tabela settings), informado pelo usuário (Recomendado) |
 | 14/12/2026 | F4-T04 | O "último resumo" de cada chat deve guardar o quê no SQLite? | Data e id da última mensagem resumida (Recomendado) |
+| 14/12/2026 | F5-T01 | Onde o QR code do WhatsApp deve aparecer para o primeiro login? | Na própria interface do Alfred (Recomendado) |
+| 14/12/2026 | F5-T01 | Qual biblioteca desenha o QR code? | Biblioteca Python `qrcode` no servidor, mostrando SVG na interface (Recomendado) |
 
 ## 8. Estratégia de testes
 

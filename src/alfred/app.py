@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.server.app import create_app
 
+from alfred.channels import CanalWhatsApp, estado_do_pareamento
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
 from alfred.engines import ErroPreset, criar_motor_nuvem, preparar_ambiente, resolver
 from alfred.engines.foundry import MODELO_PADRAO as MODELO_LOCAL
@@ -41,6 +42,7 @@ def construir_app(
     nome_motor: str = "nuvem",
     pasta_interface: Path | None = None,
     estado_motor: Callable[[], dict[str, Any]] | None = None,
+    canal_whatsapp: CanalWhatsApp | None = None,
 ) -> FastAPI:
     """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
@@ -51,6 +53,10 @@ def construir_app(
         if estado_motor is not None:
             return estado_motor()
         return {"motor": nome_motor, "modelo_local": None, "nuvem_online": None}
+
+    @app.get("/alfred/whatsapp/pareamento")
+    def estado_do_pareamento_whatsapp() -> dict[str, Any]:
+        return estado_do_pareamento(canal_whatsapp)
 
     if pasta_interface is not None and (pasta_interface / "index.html").is_file():
         app.mount("/", StaticFiles(directory=pasta_interface, html=True), name="interface")

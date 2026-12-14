@@ -9,6 +9,7 @@ import { AgentsPage } from './pages/AgentsPage';
 import { DataSourcesPage } from './pages/DataSourcesPage';
 import { LogsPage } from './pages/LogsPage';
 import { MemoriaPage } from './pages/MemoriaPage';
+import { WhatsAppPage } from './pages/WhatsAppPage';
 import { FerramentasPage } from './pages/FerramentasPage';
 import { CommandPalette } from './components/CommandPalette';
 import { SetupScreen } from './components/SetupScreen';
@@ -119,6 +120,7 @@ export default function App() {
           <Route path="logs" element={<LogsPage />} />
           <Route path="memoria" element={<MemoriaPage />} />
           <Route path="ferramentas" element={<FerramentasPage />} />
+          <Route path="whatsapp" element={<WhatsAppPage />} />
         </Route>
       </Routes>
       <Toaster position="bottom-right" />

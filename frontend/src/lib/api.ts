@@ -306,6 +306,18 @@ export interface EstadoMotor {
   nuvem_online: boolean;
 }
 
+export type EstadoPareamentoWhatsApp = {
+  estado: 'desligado' | 'aguardando_qr' | 'conectado' | 'desconectado';
+  qr: string | null;
+  aviso: string;
+};
+
+export async function fetchPareamentoWhatsApp(): Promise<EstadoPareamentoWhatsApp> {
+  const res = await apiFetch(`/alfred/whatsapp/pareamento`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 export async function fetchEstadoMotor(): Promise<EstadoMotor> {
   const res = await apiFetch(`/alfred/motor`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
