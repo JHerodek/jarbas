@@ -16,13 +16,14 @@ export function projetar(
 ): PontoTela[] {
   const cos = Math.cos(angulo);
   const sen = Math.sin(angulo);
-  const escala = Math.min(largura, altura) * 0.36;
+  // A malha ocupa cerca de 1,7 de largura por 2,1 de altura (cabeça, pescoço e ombros).
+  const escala = Math.min(largura / 1.75, altura / 2.15);
   return vertices.map((v) => {
     const x = v.x * cos + v.z * sen;
     const z = -v.x * sen + v.z * cos;
     return {
       x: largura / 2 + x * escala,
-      y: altura / 2 + v.y * escala,
+      y: altura / 2 + (v.y - 0.02) * escala,
       profundidade: (z + 1) / 2,
     };
   });

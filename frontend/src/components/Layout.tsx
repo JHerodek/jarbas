@@ -102,8 +102,9 @@ export function Layout() {
             <Outlet />
           </div>
         </main>
-        <PainelAvatar aberto={avatarAberto} onAlternar={() => setAvatarAberto(!avatarAberto)} />
-        <ColunaTelemetria />
+        <PainelAvatar aberto={avatarAberto} onAlternar={() => setAvatarAberto(!avatarAberto)}>
+          <ColunaTelemetria />
+        </PainelAvatar>
       </div>
     </div>
   );

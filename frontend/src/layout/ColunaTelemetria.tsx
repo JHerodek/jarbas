@@ -95,30 +95,29 @@ export function ColunaTelemetria() {
   return <CartoesTelemetria cartoes={montarCartoes(foto, voz)} />;
 }
 
-/** Apresentação pura dos cartões, separada do polling para teste. */
+/** Apresentação pura dos cartões, compacta (grade 2x2), separada do polling para teste. */
 export function CartoesTelemetria({ cartoes }: { cartoes: CartaoTelemetria[] }) {
   return (
-    <aside
-      aria-label={central.telemetria.titulo}
-      className="hidden 2xl:flex w-64 shrink-0 flex-col gap-3 p-3 overflow-y-auto"
-    >
+    <aside aria-label={central.telemetria.titulo} className="flex shrink-0 flex-col gap-2">
       <h2 className="titulo-painel">{central.telemetria.titulo}</h2>
-      {cartoes.map((cartao) => (
-        <section
-          key={cartao.id}
-          data-cartao={cartao.id}
-          className="rounded-md border border-[var(--color-border)] p-3"
-        >
-          <h3 className="text-xs uppercase tracking-wide text-[var(--color-text-tertiary)]">
-            {TITULOS[cartao.id].titulo}
-          </h3>
-          <p className="mt-1 text-lg font-semibold text-[var(--color-accent)]">{cartao.valor}</p>
-          <p className="text-xs text-[var(--color-text-tertiary)]">{cartao.detalhe}</p>
-          <p className="mt-1 text-[10px] text-[var(--color-text-tertiary)]">
-            {TITULOS[cartao.id].descricao}
-          </p>
-        </section>
-      ))}
+      <div className="grid grid-cols-2 gap-2">
+        {cartoes.map((cartao) => (
+          <section
+            key={cartao.id}
+            data-cartao={cartao.id}
+            title={TITULOS[cartao.id].descricao}
+            className="min-w-0 rounded-md border border-[var(--color-border)] px-2 py-1.5"
+          >
+            <h3 className="truncate text-[10px] uppercase tracking-wide text-[var(--color-text-tertiary)]">
+              {TITULOS[cartao.id].titulo}
+            </h3>
+            <p className="truncate text-sm font-semibold text-[var(--color-accent)]">{cartao.valor}</p>
+            <p className="truncate text-[10px] text-[var(--color-text-tertiary)]" title={cartao.detalhe}>
+              {cartao.detalhe}
+            </p>
+          </section>
+        ))}
+      </div>
       <p className="text-[10px] text-[var(--color-text-tertiary)]">{central.telemetria.aviso}</p>
     </aside>
   );
