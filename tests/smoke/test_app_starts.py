@@ -165,6 +165,39 @@ def test_main_sem_chave_tambem_nao_deixa_a_variavel_no_ambiente(
     assert "GEMINI_API_KEY" not in os.environ
 
 
+def test_tela_nao_trata_a_chave_guardada_como_variavel_do_usuario(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alfred.storage.db import abrir, caminho_banco, gravar_setting
+    from alfred.storage.migrate import migrar
+
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
+    conexao = abrir(caminho_banco(tmp_path))
+    migrar(conexao)
+    gravar_setting(conexao, "GEMINI_API_KEY", "chave-guardada")
+    conexao.close()
+    monkeypatch.setattr(alfred_app.threading, "Timer", _TimerFalso)
+    monkeypatch.setattr(alfred_app.uvicorn.Server, "run", lambda self: None)
+    recebidos: dict[str, Any] = {}
+    original = alfred_app.construir_app
+
+    def espiao(**kwargs: Any) -> Any:
+        recebidos.update(kwargs)
+        return original(**kwargs)
+
+    monkeypatch.setattr(alfred_app, "construir_app", espiao)
+
+    main()
+
+    assert "GEMINI_API_KEY" not in recebidos["ambiente"]
+    with TestClient(original(**{**recebidos})) as cliente:
+        chave = cliente.get("/alfred/configuracoes").json()["chave_gemini"]
+    assert chave["vem_do_ambiente"] is False
+    assert chave["guardada"] is True
+
+
 def test_main_com_motor_desconhecido_continua_saindo_com_erro(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -11,7 +11,7 @@ import os
 import sqlite3
 import threading
 import webbrowser
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +54,7 @@ def construir_app(
     canal_whatsapp: CanalWhatsApp | None = None,
     abrir_banco: Callable[[], sqlite3.Connection] | None = None,
     login_m365: LoginM365 | None = None,
+    ambiente: Mapping[str, str] | None = None,
 ) -> FastAPI:
     """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
@@ -70,7 +71,12 @@ def construir_app(
         return estado_do_pareamento(canal_whatsapp)
 
     if abrir_banco is not None and login_m365 is not None:
-        registrar_rotas(app, abrir_banco=abrir_banco, login_m365=login_m365, ambiente=os.environ)
+        registrar_rotas(
+            app,
+            abrir_banco=abrir_banco,
+            login_m365=login_m365,
+            ambiente=os.environ if ambiente is None else ambiente,
+        )
 
     if pasta_interface is not None and (pasta_interface / "index.html").is_file():
         app.mount("/", StaticFiles(directory=pasta_interface, html=True), name="interface")
@@ -106,6 +112,9 @@ def main() -> None:
     """Ponto de entrada do comando `alfred`."""
     pasta = pasta_dados()
     criar_pastas(pasta)
+    # A tela mostra só a variável do usuário; `preparar_ambiente` copia a chave guardada para
+    # `os.environ` e isso não pode passar por variável do usuário.
+    ambiente_do_usuario = dict(os.environ)
     modelo: str
     nome_motor: str
     try:
@@ -137,6 +146,7 @@ def main() -> None:
         estado_motor=roteador.estado,
         abrir_banco=lambda: _abrir_banco_migrado(pasta),
         login_m365=LoginM365(PerfilNavegador(pasta / "browser-profile")),
+        ambiente=ambiente_do_usuario,
     )
 
     threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
