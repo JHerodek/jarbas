@@ -58,21 +58,33 @@ export async function initApiBase(): Promise<void> {
 
 const DESKTOP_API_FALLBACK = 'http://127.0.0.1:8000';
 
-const getSettingsApiUrl = (): string => {
+const CHAVE_CONFIGURACOES = 'openjarvis-settings';
+
+/**
+ * Remove o endereço de servidor salvo por versões antigas. A tela só fala com o
+ * servidor que a entregou; um `apiUrl` velho fazia o app apontar para o vazio.
+ */
+export function limparApiUrlAntigo(): void {
   try {
-    const raw = localStorage.getItem('openjarvis-settings');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.apiUrl) return parsed.apiUrl.replace(/\/+$/, '');
+    const raw = localStorage.getItem(CHAVE_CONFIGURACOES);
+    if (!raw) return;
+    const salvo = JSON.parse(raw);
+    if (salvo && typeof salvo === 'object' && 'apiUrl' in salvo) {
+      delete salvo.apiUrl;
+      localStorage.setItem(CHAVE_CONFIGURACOES, JSON.stringify(salvo));
     }
   } catch {}
-  return '';
-};
+}
 
+// Só para testes: simula um servidor em outra origem. Em produção fica nulo.
+let _baseParaTeste: string | null = null;
+export function definirBaseParaTeste(base: string | null): void {
+  _baseParaTeste = base;
+}
+
+/** Sempre o mesmo servidor que serviu a tela (vazio = mesma origem). */
 export const getBase = (): string => {
-  const settingsUrl = getSettingsApiUrl();
-  if (settingsUrl) return settingsUrl;
-  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  if (_baseParaTeste) return _baseParaTeste.replace(/\/+$/, '');
   if (isTauri()) return _tauriApiBase || DESKTOP_API_FALLBACK;
   return '';
 };

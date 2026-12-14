@@ -43,7 +43,16 @@ afterEach(() => {
 
 async function freshApi() {
   // Re-import to pick up the current localStorage stub.
-  return await import('./api');
+  const api = await import('./api');
+  // A tela só fala com o servidor de origem; o teste simula outra origem
+  // pelo gancho de teste, usando o endereço que cada caso já declara.
+  try {
+    const salvo = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+    api.definirBaseParaTeste(salvo.apiUrl ?? null);
+  } catch {
+    api.definirBaseParaTeste(null);
+  }
+  return api;
 }
 
 describe('Desktop transcription', () => {
@@ -354,5 +363,33 @@ describe('tool credentials', () => {
       '/v1/tools/web_search/credentials/TAVILY_API_KEY',
       { method: 'DELETE', headers: {} },
     );
+  });
+});
+
+describe('servidor único (FU-T02)', () => {
+  it('ignora o apiUrl salvo por versões antigas e fala com a mesma origem', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ apiUrl: 'http://outro-servidor:9999', apiKey: 'k' }),
+    );
+    const { getBase } = await import('./api');
+    expect(getBase()).toBe('');
+  });
+
+  it('limparApiUrlAntigo remove só o apiUrl e preserva o resto', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ apiUrl: 'http://velho:1', apiKey: 'k', theme: 'dark' }),
+    );
+    const { limparApiUrlAntigo } = await import('./api');
+    limparApiUrlAntigo();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toEqual({ apiKey: 'k', theme: 'dark' });
+  });
+
+  it('limparApiUrlAntigo tolera configuração ausente ou corrompida', async () => {
+    const { limparApiUrlAntigo } = await import('./api');
+    expect(() => limparApiUrlAntigo()).not.toThrow();
+    localStorage.setItem(SETTINGS_KEY, '{quebrado');
+    expect(() => limparApiUrlAntigo()).not.toThrow();
   });
 });

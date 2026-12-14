@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { definirBaseParaTeste } from './api';
 import { buildWsProtocols, buildWsUrl } from './useAgentEvents';
 
 const SETTINGS_KEY = 'openjarvis-settings';
@@ -22,19 +23,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  definirBaseParaTeste(null);
   (globalThis as unknown as { localStorage?: MemoryStorage }).localStorage =
     undefined;
 });
 
 describe('buildWsUrl', () => {
   it('builds the agent-events URL without leaking the API key into it', () => {
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({
-        apiUrl: 'https://jarvis.example.com:8443',
-        apiKey: 'secret+/=',
-      }),
-    );
+    definirBaseParaTeste('https://jarvis.example.com:8443');
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ apiKey: 'secret+/=' }));
 
     const url = new URL(buildWsUrl('agent/one'));
 
@@ -46,10 +43,7 @@ describe('buildWsUrl', () => {
   });
 
   it('normalizes a versioned API base without duplicating /v1', () => {
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({ apiUrl: 'http://192.0.2.10:8000/v1/' }),
-    );
+    definirBaseParaTeste('http://192.0.2.10:8000/v1/');
 
     expect(buildWsUrl()).toBe('ws://192.0.2.10:8000/v1/agents/events');
   });

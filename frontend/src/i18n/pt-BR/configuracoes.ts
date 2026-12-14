@@ -29,8 +29,6 @@ export const configuracoes = {
   conectado: 'Conectado',
   desconectado: 'Desconectado',
   verificando: 'Verificando…',
-  urlApi: 'URL da API',
-  urlApiDescricao: 'Preencha só se o backend rodar em outra porta ou host',
   chaveApi: 'Chave de API',
   chaveApiDescricao: 'Obrigatória só se o servidor foi iniciado com uma chave de API',
 
