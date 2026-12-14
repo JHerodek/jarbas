@@ -54,7 +54,7 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
   - Malha de cabeça humana low-poly de frente: testa, sobrancelhas, olhos, nariz, lábios, maçãs do rosto, mandíbula, queixo e pescoço; vértices ciano com destaques âmbar e anéis de HUD ao redor. Em vez de girar 360°, um balanço leve de ±20°. A boca e o maxilar abrem com `mouthOpen`; os olhos piscam; os quatro estados continuam.
   - Arquivos: `frontend/src/avatar/malha.ts`, `projecao.ts`, `estados.ts`, `NeuralAvatar.tsx`, testes.
   - Aceite: vitest geométrico (dois olhos simétricos, nariz à frente do plano do rosto, região da boca abre); captura do Playwright com o avatar lado a lado com a referência para o usuário aprovar.
-- [ ] **FU-T06** Voz: fala · P0 · depende de: decisão abaixo
+- [x] **FU-T06** Voz: fala · P0 · depende de: decisão abaixo
   - Hoje a fala depende da voz pt-BR do Windows (SAPI). Detectar a falta, explicar na tela e abrir `ms-settings:speech` com um botão. Alternativa maior (decisão pendente): voz neural offline embutida (Piper, pt-BR).
   - Aceite: teste da rota `/alfred/voz/disponivel` com e sem voz e mensagem na interface; passo manual no Windows.
 - [ ] **FU-T07** Voz: escuta · P0 · depende de: FU-T09

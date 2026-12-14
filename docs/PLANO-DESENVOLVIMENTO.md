@@ -519,6 +519,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 14/12/2026 | FU-T02 | Manter a opção de apontar para outro servidor? | Não: a tela fala só com o servidor que a serviu; PWA removido (decisão do plano, pedido do usuário por um aplicativo, não uma aba) |
 | 14/12/2026 | FU-T03 | Qual o motor padrão de uma instalação nova? | Gemini (Recomendado): combina com o CLAUDE.md e com o cartão de chave; sem chave o app cai no Foundry |
 | 14/12/2026 | FU-T03 | Como integrar o ChatGPT? | Usuário pediu login com a conta do ChatGPT; sem API oficial conhecida para isso, fica pendente de verificação (ver plano FU-T17) |
+| 14/12/2026 | FU-T06 | Como resolver a fala sem voz pt-BR no Windows? | Embutir a voz neural do Piper (baixada no build, pelo GitHub Actions) com a voz do Windows de reserva; licença GPL do Piper e da voz a conferir pelo autor |
 
 ## 8. Estratégia de testes
 

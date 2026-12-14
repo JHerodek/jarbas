@@ -63,6 +63,11 @@ jobs:
           if (-not (Test-Path $python)) { throw 'O .venv não foi criado na pasta instalada.' }
           & $python -c "import alfred.app, alfred.servicos; print('pacote importado')"
           if ($LASTEXITCODE -ne 0) { throw 'O pacote instalado não importa.' }
+          # Voz neural embutida: sintetiza uma frase de verdade com o Piper instalado (modelo copiado do pacote).
+          $wav = Join-Path $env:TEMP 'alfred-teste-voz.wav'
+          & $python -c "from pathlib import Path; import os; from alfred.voice.piper_local import PiperLocal; m = PiperLocal(Path(os.environ['APPDATA']) / 'Alfred' / 'voz' / 'piper'); assert m.disponivel(), 'modelo do Piper não foi copiado'; m.falar_para_wav('Olá, eu sou o Alfred.', Path(r'$wav'), voz='', velocidade=1.0); print('voz:', m.vozes())"
+          if ($LASTEXITCODE -ne 0) { throw 'A voz embutida (Piper) não sintetizou.' }
+          if ((Get-Item $wav).Length -lt 10000) { throw 'O WAV da voz embutida é pequeno demais.' }
           # O aplicativo (Electron) abre de verdade: sobe o servidor escondido e responde em /health.
           $exeApp = Join-Path $app 'desktop\Alfred.exe'
           if (-not (Test-Path $exeApp)) { throw 'desktop\Alfred.exe não foi instalado.' }
