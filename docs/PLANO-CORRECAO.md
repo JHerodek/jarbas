@@ -27,6 +27,13 @@ Itens analisados e recusados. Os agentes recebem esta tabela para não repetir; 
 
 | Rodada | Tarefa | ID de origem | Resumo |
 |---|---|---|---|
+| 1 | FC-r1-T01 | F-1 | `list_models` do roteador anuncia nuvem e Foundry juntos |
+| 1 | FC-r1-T02 | L-1 | Marcadores de histórico só cortam no início da linha (ou com contexto no meio) |
+| 1 | FC-r1-T03 | L-2 | Telefone não casa dentro de número maior |
+| 1 | FC-r1-T04 | L-3 / F-3 | `neutralizar` em `preparar_para_motor` e no prompt da reunião |
+| 1 | FC-r1-T05 | L-4 | `campos` que não é mapa vira recusa |
+| 1 | FC-r1-T06 | L-5 / F-4 | Exceção inesperada no login M365 vira estado `erro` |
+| 1 | FC-r1-T07 | L-6 | `validar_horario` usa `fullmatch` |
 
 ## Rodadas
 
