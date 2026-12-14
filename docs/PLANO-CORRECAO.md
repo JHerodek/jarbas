@@ -40,6 +40,9 @@ Itens analisados e recusados. Os agentes recebem esta tabela para não repetir; 
 | 2 | FC-r2-T04 | L-4 (r2) | `campo_curto` não corta histórico; agenda mostra o título inteiro |
 | 2 | FC-r2-T05 | L-5 (r2) | Campo da pasta mantém o texto digitado |
 | 2 | FC-r2-T06 | L-6 (r2) | `resolver` recusa caractere nulo |
+| 3 | FC-r3-T01 | F-1 (r3) | `alfred` sobe sem chave do Gemini (`ErroChaveAusente`), com a tela de configurações e o Foundry |
+| 3 | FC-r3-T02 | L-1 (r3) | ` -- ` no meio da linha só corta resto de até 4 palavras sem pontuação final |
+| 3 | FC-r3-T03 | L-2 (r3) | Primeiro parágrafo selecionado não conta a quebra de linha |
 
 ## Rodadas
 
