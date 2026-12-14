@@ -155,7 +155,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/engines/router.py`, `tests/engines/test_router.py`.
   - Aceite: `uv run pytest tests/engines/test_router.py` passa, cobrindo nuvem ok, queda de rede, 429, nuvem e local ambos fora (erro claro em pt-BR) e volta da rede.
 
-- [ ] **F2-T04** Indicador do motor ativo na interface · P1 · depende de: F2-T03, F1-T07
+- [ ] **F2-T04** Indicador do motor ativo na interface · P1 · depende de: F2-T03, F1-T07 · BLOQUEADA: dúvida — o rótulo em cada resposta depende de o OpenJarvis (pacote fixado) repassar o campo `motor` no chat; a resposta de chat atual (`server/routes.py`) não tem esse campo. Desbloqueia quando o OpenJarvis expuser o campo ou quando o usuário escolher outra forma.
   - Mostrar no chip do cabeçalho (`docs/design/LAYOUT.md`), com latência, e em cada resposta qual motor respondeu ("Gemini (online)" ou "Local (offline)"), com aviso de que o Gemini gratuito pode usar os dados (`.claude/rules/security.md`).
   - **Estado:** chip no cabeçalho com latência e endpoint `/alfred/motor` feitos (roteador ligado ao `app.py`). **Pendente:** o rótulo em cada resposta, que depende de o OpenJarvis repassar o campo `motor` na resposta de chat. Tarefa mantida em aberto até isso.
   - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
@@ -227,9 +227,9 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/channels/whatsapp.py`, `frontend/src/**` (tela de pareamento), `tests/channels/test_whatsapp.py`.
   - Aceite: `uv run pytest tests/channels/test_whatsapp.py` passa com processo de bridge falso (protocolo JSON-line), cobrindo QR, mensagem recebida e envio bloqueado sem confirmação.
 
-- [ ] **F5-T02** Armazenar e resumir mensagens do WhatsApp · P1 · depende de: F5-T01, F2-T03
-  - Guardar as mensagens recebidas no SQLite (migração `0004_whatsapp_messages`), com retenção configurável (padrão de 30 dias). Ferramenta `read` "resumir WhatsApp" por conversa, desde o último resumo.
-  - Arquivos: `src/alfred/connectors/whatsapp_store.py`, `src/alfred/automations/whatsapp_summary.py`, `src/alfred/storage/migrations/0004_whatsapp_messages.py`, `tests/automations/test_whatsapp_summary.py`.
+- [x] **F5-T02** Armazenar e resumir mensagens do WhatsApp · P1 · depende de: F5-T01, F2-T03
+  - Guardar as mensagens recebidas no SQLite (migração `0005_whatsapp_messages`), com retenção configurável (padrão de 30 dias). Ferramenta `read` "resumir WhatsApp" por conversa, desde o último resumo.
+  - Arquivos: `src/alfred/connectors/whatsapp_store.py`, `src/alfred/automations/whatsapp_summary.py`, `src/alfred/storage/migrations/0005_whatsapp_messages.py`, `tests/automations/test_whatsapp_summary.py`.
   - Aceite: `uv run pytest tests/automations/test_whatsapp_summary.py tests/storage` passa, incluindo a retenção. Revisar com o `privacy-auditor`.
 
 - [ ] **F5-T03** Conector da pasta do OneDrive · P0 · depende de: F1-T02
@@ -354,6 +354,10 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F4-T04 | O "último resumo" de cada chat deve guardar o quê no SQLite? | Data e id da última mensagem resumida (Recomendado) |
 | 14/12/2026 | F5-T01 | Onde o QR code do WhatsApp deve aparecer para o primeiro login? | Na própria interface do Alfred (Recomendado) |
 | 14/12/2026 | F5-T01 | Qual biblioteca desenha o QR code? | Biblioteca Python `qrcode` no servidor, mostrando SVG na interface (Recomendado) |
+| 14/12/2026 | F2-T04 | O rótulo do motor em cada resposta, sem o campo `motor` do OpenJarvis? | Verificado: o campo não existe no pacote fixado. Tarefa marcada BLOQUEADA (escolha do usuário: bloquear se não der para verificar agora) |
+| 14/12/2026 | F5-T02 | A migração do WhatsApp usa o número 0004, já ocupado por F4-T04? | `0005_whatsapp_messages` (Recomendado) |
+| 14/12/2026 | F5-T02 | Auditoria: guardar o nome de exibição do WhatsApp para o resumo dizer quem falou? | Escolha do usuário: nome, enviando só o primeiro nome. Não é possível: o bridge Baileys do OpenJarvis fixado não envia nome (só `sender` e texto). Substituída pelo rótulo "Contato N" (escolha do usuário, Recomendado) |
+| 14/12/2026 | F5-T02 | Mensagens que não cabem nas 30 do resumo? | Manter com aviso no texto (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
 
