@@ -16,11 +16,12 @@ Assistente pessoal em pt-BR para Windows que resume e-mails, Teams e WhatsApp, c
 
 ## Comandos
 
-Todos **não verificados**: o código ainda não existe; a tarefa F1-T01 do plano cria o projeto.
+Verificados no contêiner (linha de base da FV-T01), exceto o build desktop, que só roda no Windows e não foi verificado. O `npm ci` exige npm 11.19 ou novo (`engine-strict` no `frontend/.npmrc`).
 
 | Ação | Comando |
 |---|---|
 | Instalar | `uv sync` e `npm --prefix frontend ci` |
+| Instalar e rodar no Windows | `scripts\install.ps1` e `scripts\start.ps1` |
 | Rodar | `uv run alfred` |
 | Testar | `uv run pytest` e `npm --prefix frontend test` |
 | Lint | `uv run ruff check .` |
@@ -29,19 +30,25 @@ Todos **não verificados**: o código ainda não existe; a tarefa F1-T01 do plan
 | Build da interface | `npm --prefix frontend run build` |
 | Build desktop (Windows) | `npm --prefix frontend run tauri build` |
 
-## Arquitetura (alvo do plano)
+## Arquitetura
 
 ```
 src/alfred/
   app.py          # entrada `alfred`: carrega config, registra extensões e sobe servidor + interface
+  extensions.py   # único ponto de registro das extensões do Alfred
   config.py       # configuração do usuário (motor ativo, pastas, perfis), pasta de dados
-  engines/        # Foundry Local, roteador online/offline, presets Gemini/Claude
-  browser/        # perfil Playwright persistente, login assistido, helpers de página
-  connectors/     # outlook_web, teams_web, onedrive_folder, whatsapp_store
+  configuracoes.py # rotas da tela de configurações (`/alfred/configuracoes*`)
+  telemetry.py    # CPU, RAM, tokens por segundo e latência (backend da telemetria)
+  engines/        # Foundry Local, roteador online/offline, presets Gemini/Claude, fila offline
+  browser/        # perfil Playwright persistente, login assistido, seletores por página
+  channels/       # canal WhatsApp (Baileys) e pareamento
+  connectors/     # outlook_web, outlook_calendar_web, teams_web, teams_transcripts, onedrive_folder, whatsapp_store
   tools/          # ferramentas do Alfred (lista fechada) e portão de confirmação
+  text/           # limpeza de texto e parser de VTT
   voice/          # fala (TTS) e escuta (STT) em pt-BR
   automations/    # resumos, briefing diário, automações agendadas
   storage/        # SQLite e migrações
+scripts/          # install.ps1 e start.ps1 (instalação e uso no Windows)
 frontend/         # interface (cópia rebatizada do OpenJarvis; ver NOTICE); avatar em frontend/src/avatar/
 specs/            # specs de features antes do código (`/nova-spec`)
 docs/PLANO-DESENVOLVIMENTO.md
