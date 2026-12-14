@@ -8,6 +8,7 @@ from openjarvis.core.types import Message, Role
 
 from alfred.engines import (
     PRESETS,
+    ErroChaveAusente,
     ErroPreset,
     criar_motor_nuvem,
     preparar_ambiente,
@@ -52,6 +53,14 @@ def test_chave_pode_vir_da_tabela_settings() -> None:
 def test_chave_ausente_gera_mensagem_em_portugues() -> None:
     with pytest.raises(ErroPreset, match="GEMINI_API_KEY"):
         resolver("gemini", ambiente={})
+
+
+def test_resolver_sem_chave_levanta_erro_com_modelo() -> None:
+    with pytest.raises(ErroChaveAusente) as erro:
+        resolver("gemini", ambiente={})
+
+    assert erro.value.nome == "gemini"
+    assert erro.value.modelo == "gemini-2.5-flash"
 
 
 def test_claude_fica_desligado_sem_modelo_liberado() -> None:

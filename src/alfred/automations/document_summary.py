@@ -150,7 +150,7 @@ def trechos_relevantes(
     escolhidos: list[int] = []
     total = 0
     for indice in ordem:
-        tamanho = len(paragrafos[indice]) + 1
+        tamanho = len(paragrafos[indice]) + (1 if escolhidos else 0)  # `\n` entre trechos
         if total + tamanho > orcamento:
             continue
         escolhidos.append(indice)

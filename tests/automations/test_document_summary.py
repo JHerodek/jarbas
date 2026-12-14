@@ -188,3 +188,10 @@ def test_saida_de_parcial_com_marcador_nao_fecha_o_bloco_na_juncao() -> None:
     juncao = motor.chamadas[-1][1].content
     assert juncao.count("<dados>") == 1
     assert juncao.count("</dados>") == 1
+
+
+def test_paragrafo_do_tamanho_do_orcamento_e_escolhido() -> None:
+    texto = "contrato " + "x" * 3991
+    assert len(texto) == ds.LIMITE_CARACTERES_PARTE
+    trechos = ds.trechos_relevantes(texto, "contrato")
+    assert trechos == [texto]

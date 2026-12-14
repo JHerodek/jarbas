@@ -25,7 +25,13 @@ from alfred.browser.profile import PerfilNavegador
 from alfred.channels import CanalWhatsApp, estado_do_pareamento
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
 from alfred.configuracoes import LoginM365, registrar_rotas
-from alfred.engines import ErroPreset, criar_motor_nuvem, preparar_ambiente, resolver
+from alfred.engines import (
+    ErroChaveAusente,
+    ErroPreset,
+    criar_motor_nuvem,
+    preparar_ambiente,
+    resolver,
+)
 from alfred.engines.foundry import MODELO_PADRAO as MODELO_LOCAL
 from alfred.engines.foundry import ErroFoundry, FoundryEngine
 from alfred.engines.router import RoteadorMotores
@@ -100,24 +106,33 @@ def main() -> None:
     """Ponto de entrada do comando `alfred`."""
     pasta = pasta_dados()
     criar_pastas(pasta)
+    modelo: str
+    nome_motor: str
     try:
         resolvido = resolver(
             ConfiguracaoAlfred().motor_ativo,
             ambiente=os.environ,
             guardado=_ler_chave_guardada(pasta),
         )
+    except ErroChaveAusente as erro:
+        # Sem chave o app sobe mesmo assim: a tela de configurações é onde a chave é informada,
+        # e o chat usa o Foundry Local, se houver.
+        print(f"{erro} Enquanto isso, o Alfred abre só com o Foundry Local.")
+        modelo, nome_motor = erro.modelo, erro.nome
     except ErroPreset as erro:
         print(str(erro))
         raise SystemExit(1) from erro
+    else:
+        preparar_ambiente(resolvido)
+        modelo, nome_motor = resolvido.modelo, resolvido.nome
 
-    preparar_ambiente(resolvido)
     roteador = RoteadorMotores(
         criar_motor_nuvem(), _motor_local_ou_none(), modelo_local=MODELO_LOCAL
     )
     app = construir_app(
         motor=roteador,
-        modelo=resolvido.modelo,
-        nome_motor=resolvido.nome,
+        modelo=modelo,
+        nome_motor=nome_motor,
         pasta_interface=PASTA_INTERFACE,
         estado_motor=roteador.estado,
         abrir_banco=lambda: _abrir_banco_migrado(pasta),
