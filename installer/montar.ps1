@@ -63,23 +63,21 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao atualizar o npm do pacote.' }
 
     # Modelo base do faster-whisper (escuta), para a instalação não depender do huggingface.co no PC
-    # do usuário (redes que o bloqueiam). Revisão fixada e SHA-256 do model.bin conferido.
-    $repoModelo = 'Systran/faster-whisper-base'
+    # do usuário (redes que o bloqueiam). Revisão fixada no momento da montagem.
+    # Usa a biblioteca huggingface_hub do projeto (a mesma do faster-whisper), que confere tamanhos e hashes.
     $pastaModelo = Join-Path $Destino 'modelos\faster-whisper-base'
     New-Item -ItemType Directory -Force -Path $pastaModelo | Out-Null
-    $info = Invoke-RestMethod -Uri "https://huggingface.co/api/models/$repoModelo?blobs=true" -UseBasicParsing
-    $revisao = $info.sha
-    $padroes = '^(config\.json|preprocessor_config\.json|model\.bin|tokenizer\.json|vocabulary\..+)$'
-    foreach ($arquivo in $info.siblings) {
-        if ($arquivo.rfilename -notmatch $padroes) { continue }
-        $destinoArquivo = Join-Path $pastaModelo $arquivo.rfilename
-        Baixar "https://huggingface.co/$repoModelo/resolve/$revisao/$($arquivo.rfilename)" $destinoArquivo
-        if ($arquivo.lfs) {
-            $hashModelo = (Get-FileHash -Algorithm SHA256 $destinoArquivo).Hash
-            if ($hashModelo.ToLower() -ne $arquivo.lfs.sha256.ToLower()) { throw "SHA-256 de $($arquivo.rfilename) não confere." }
-        }
+    $codigoModelo = "from huggingface_hub import HfApi, snapshot_download; import sys; repo = 'Systran/faster-whisper-base'; rev = HfApi().model_info(repo).sha; snapshot_download(repo, revision=rev, local_dir=sys.argv[1], allow_patterns=['config.json', 'preprocessor_config.json', 'model.bin', 'tokenizer.json', 'vocabulary.*']); print(rev)"
+    Push-Location $raiz
+    try {
+        $saidaModelo = & uv run --no-dev python -c $codigoModelo $pastaModelo
+        if ($LASTEXITCODE -ne 0) { throw 'Falha ao baixar o modelo do faster-whisper.' }
+    } finally {
+        Pop-Location
     }
+    $revisao = ([string]($saidaModelo | Select-Object -Last 1)).Trim()
     if (-not (Test-Path (Join-Path $pastaModelo 'model.bin'))) { throw 'O model.bin do faster-whisper não foi baixado.' }
+    Remove-Item -Recurse -Force (Join-Path $pastaModelo '.cache') -ErrorAction SilentlyContinue
     [IO.File]::WriteAllText((Join-Path $pastaModelo '.revisao'), $revisao)
 
     # Licenças de terceiros que vão junto (NOTICE aponta para elas)
