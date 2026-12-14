@@ -94,7 +94,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 
 ### F1: Fundação
 
-- [ ] **F1-T01** Criar o projeto Python do Alfred · P0 · estimativa [PREENCHER] · depende de: nenhuma
+- [x] **F1-T01** Criar o projeto Python do Alfred · P0 · estimativa [PREENCHER] · depende de: nenhuma
   - Criar `pyproject.toml` (pacote `alfred`, Python `>=3.11,<3.14`, script `alfred = "alfred.app:main"`), com `openjarvis` em `[tool.uv.sources]` apontando para `https://github.com/open-jarvis/OpenJarvis` no `rev = "049fae8e3cdbf4951e3516c20063d66ea40f1d6b"`. Dependências de desenvolvimento: pytest, pytest-cov, pytest-asyncio, respx, ruff, mypy. Configurar ruff, mypy (`src/alfred`) e pytest (`--cov=src/alfred --cov-fail-under=80`). Criar `README.md` curto em pt-BR, `LICENSE` Apache 2.0 e `NOTICE` com os créditos ao OpenJarvis (autores e link, como no NOTICE dele).
   - Arquivos: `pyproject.toml`, `uv.lock`, `src/alfred/__init__.py`, `src/alfred/app.py` (stub `main()`), `tests/test_package.py`, `README.md`, `LICENSE`, `NOTICE`.
   - Aceite: `uv sync` termina sem erro; `uv run python -c "import alfred, openjarvis"` roda; `uv run pytest tests/test_package.py` passa; ruff e mypy passam.
@@ -324,6 +324,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 
 | Data | Tarefa | Pergunta | Escolha |
 |---|---|---|---|
+| 14/12/2026 | F1-T01 | Qual branch usar por tarefa: `feat/<ID>-<slug>` (um PR por tarefa, encadeado) ou só `claude/brave-edison-mkwnxt` (um PR acumulado)? | `feat/<ID>-<slug>` por tarefa, com PR contra a `main` (Recomendado) |
 
 ## 8. Estratégia de testes
 
