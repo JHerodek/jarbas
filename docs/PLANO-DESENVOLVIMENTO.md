@@ -188,7 +188,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/connectors/outlook_calendar_web.py`, `src/alfred/browser/selectors/outlook.py`, `tests/connectors/test_outlook_calendar_web.py`, `tests/fixtures/pages/outlook_calendar.html`.
   - Aceite: `uv run pytest tests/connectors/test_outlook_calendar_web.py` passa.
 
-- [ ] **F3-T04** Resumo de e-mails e da agenda · P0 · depende de: F3-T02, F3-T03, F2-T03
+- [x] **F3-T04** Resumo de e-mails e da agenda · P0 · depende de: F3-T02, F3-T03, F2-T03
   - Ferramentas `read` "resumir e-mails" e "agenda do dia". Por código: filtrar o período, agrupar por remetente ou conversa e retirar assinaturas e históricos citados. Ao motor, mandar só o necessário. Resposta em pt-BR com destaques (ação pedida, prazo).
   - Arquivos: `src/alfred/automations/email_summary.py`, `src/alfred/automations/agenda.py`, `src/alfred/text/cleanup.py`, `tests/automations/test_email_summary.py`, `tests/automations/test_agenda.py`.
   - Aceite: `uv run pytest tests/automations` passa, conferindo com motor falso o prompt montado (sem assinaturas nem endereços completos). Revisar com o `privacy-auditor`.
@@ -346,6 +346,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F3-T01 | Onde fica o perfil do navegador? | `browser-profile/` em `%APPDATA%\Alfred`, fora do repositório (Recomendado) |
 | 14/12/2026 | F3-T02 | Quais pastas do Outlook ler além da Caixa de Entrada? | Todas as pastas do painel lateral, somente leitura (escolha do usuário) |
 | 14/12/2026 | F3-T03 | Como ler os próximos 7 dias da agenda? | Semana atual + próxima semana (clique em "Próxima semana"), filtrando hoje + 7 dias (Recomendado) |
+| 14/12/2026 | F3-T04 | Qual período o resumo de e-mails deve cobrir quando o usuário pede só "resuma meus e-mails"? | Todos os não lidos da Caixa de Entrada (escolha do usuário; a recomendação era últimas 24 h) |
 
 ## 8. Estratégia de testes
 
