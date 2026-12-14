@@ -86,6 +86,7 @@ flowchart LR
 | F6 Automações, voz e telemetria | Uso diário | Automações agendadas, briefing diário, atalho do Claude, configurações, pacote para Windows, fala com boca sincronizada, escuta e telemetria | Testes do agendador passam; build da interface passa |
 | FC Correção | Código sem bugs conhecidos | Rodadas de caça a bugs e correção até dois agentes independentes não acharem nada | Última rodada com os dois agentes sem achados; registro em `docs/PLANO-CORRECAO.md` |
 | FV Validação e limpeza | Projeto limpo e validado | PR de limpeza com inventário | Tudo que passava na linha de base continua passando |
+| F7 Ligar tudo e gerar a aplicação | O app usa o que já existe e é instalado por um `.exe` | Dependências completas, chat com ferramentas e confirmação, resumos, WhatsApp, briefing agendado, voz, telemetria, fila offline, CI no Windows e instalador | CA-1 a CA-17 de `specs/ligar-tudo/spec.md` passam; CI no Windows verde; instalador gerado |
 
 Estimativas: [PREENCHER] (sem prazo definido).
 
@@ -162,7 +163,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
   - Aceite: `npm --prefix frontend test` passa, com teste do componente do indicador; `uv run pytest` passa.
 
-- [ ] **F2-T04b** Rótulo do motor em cada resposta · P1 · depende de: F2-T04 · BLOQUEADA: dúvida — o rótulo em cada resposta depende de o OpenJarvis (pacote fixado) repassar o campo `motor` no chat; a resposta de chat atual (`server/routes.py`) não tem esse campo. Desbloqueia quando o OpenJarvis expuser o campo ou quando o usuário escolher outra forma (ex.: o Alfred anexar o motor à resposta pelo próprio roteador).
+- [ ] **F2-T04b** Rótulo do motor em cada resposta · P1 · depende de: F2-T04, F7-T02 · Desbloqueada pela F7: o `/alfred/chat` devolve o campo `motor` em cada resposta, sem depender do OpenJarvis.
   - Em cada resposta, qual motor respondeu ("Gemini (online)" ou "Local (offline)"), com aviso de que o Gemini gratuito pode usar os dados (`.claude/rules/security.md`).
   - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
   - Aceite: `npm --prefix frontend test` passa, com teste do rótulo; `uv run pytest` passa.
@@ -335,9 +336,80 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6 e 
 - [x] **FV-T06** Validação final · executor: sonnet · depende de: FV-T05
   - Aceite: tudo que passava na linha de base continua passando; PR aberto com base na `main`.
 
+### F7: Ligar ao app o que já existe
+
+Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17). Cada tarefa é um PR contra a `main`. Nada liga sozinho: integrações e briefing só funcionam depois de ligados na tela de configurações.
+
+- [ ] **F7-T01** Configuração salva vale ao iniciar; serviços montados no app · P0 · depende de: F6-T04, F7-T09
+  - Link para Configurações no menu lateral (pendência da F6-T04). `main()` usa o motor, a pasta do OneDrive e as integrações salvos em `settings`. Novo `src/alfred/servicos.py` cria sob demanda conectores (perfil Playwright único), pasta, canal, portão, telemetria e fila, trocáveis por falsos nos testes; `integracao_ligada(nome)` lê o banco na hora.
+  - Arquivos: `src/alfred/app.py`, `src/alfred/servicos.py`, `frontend/src/layout/MenuLateral.tsx`, `tests/test_app.py`, `tests/test_servicos.py`.
+  - Aceite: CA-1 e CA-17 da spec.
+- [ ] **F7-T02** Chat com ferramentas e portão de confirmação · P0 · depende de: F7-T01
+  - Rota `POST /alfred/chat` (resposta inteira, sem streaming) com o laço de ferramentas do Alfred sobre `generate(..., tools=...)`, no máximo 5 rodadas; `GET /alfred/acoes` e `POST /alfred/acoes/{id}/confirmar|recusar`, recusando `Origin` estranho. Lista fechada passa a ter `responder_email`, `criar_relatorio` e `abrir_claude`. A interface troca o chat para `/alfred/chat`, mostra o cartão de ação e o botão Abrir Claude no menu lateral. Revisar com `security-auditor` e `privacy-auditor`.
+  - Arquivos: `src/alfred/chat.py`, `src/alfred/tools/registry.py`, `src/alfred/app.py`, `frontend/src/pages/ChatPage.tsx`, `frontend/src/components/Chat/CartaoAcao.tsx`, `frontend/src/layout/MenuLateral.tsx`, `frontend/src/lib/chat-alfred.ts`, `tests/test_chat.py`, `tests/smoke/`.
+  - Aceite: CA-2 a CA-8 e CA-17.
+- [ ] **F7-T03** Resumos como ferramentas de leitura · P0 · depende de: F7-T02
+  - Ferramentas `read`: `resumir_emails`, `agenda_do_dia`, `resumir_teams`, `resumir_reuniao`, `listar_documentos`, `resumir_documento`, `perguntar_documento`, cada uma sobre a função existente em `automations/` e respeitando a integração ligada. Revisar com `privacy-auditor`.
+  - Arquivos: `src/alfred/tools/resumos.py`, `src/alfred/tools/registry.py`, `tests/tools/test_resumos.py`.
+  - Aceite: CA-9 e CA-17.
+- [ ] **F7-T04** WhatsApp ligado ao app · P1 · depende de: F7-T02
+  - Com `whatsapp_baileys` ligado, o app sobe `CanalWhatsApp`, chama `ligar_ao_canal` e liga a tela de pareamento ao canal real; ao desligar, desconecta. A bridge Baileys do OpenJarvis vem só com o fonte TypeScript (sem `dist/bridge.js`), e o canal falha ao conectar: o `CanalWhatsApp` passa a usar uma pasta de execução da bridge dentro da pasta de dados do Alfred (`whatsapp-bridge/`, em vez de `~/.openjarvis`), onde o `install.ps1` (F7-T10) a compila; sem ela, a tela de pareamento mostra o erro em pt-BR. Ferramentas `resumir_whatsapp` (leitura) e `enviar_whatsapp` (externa, destino só de conversa guardada no banco, envio só por `enviar_confirmado`). Revisar com `security-auditor` e `privacy-auditor`.
+  - Arquivos: `src/alfred/servicos.py`, `src/alfred/tools/whatsapp.py`, `src/alfred/tools/registry.py`, `tests/channels/test_whatsapp_app.py`.
+  - Aceite: CA-10 e CA-17.
+- [ ] **F7-T05** Agendador e briefing no app, tela de automações · P1 · depende de: F7-T03, F7-T04
+  - Thread do app chama `executar_vencidas` a cada 60 s com `briefing_diario` (fontes reais) e as ferramentas de leitura; nunca ferramenta externa. `garantir_automacao_padrao` cria o briefing desligado às 07:30. Último resultado guardado (migração `0007_automation_result` com `up` e `down`, se faltar coluna) e mostrado num cartão no chat. Rotas `/alfred/automacoes` e tela Automações (item Agentes do menu).
+  - Arquivos: `src/alfred/automations/app_scheduler.py`, `src/alfred/automations/rotas.py`, `src/alfred/storage/migrations/`, `frontend/src/pages/AgentsPage.tsx`, `tests/automations/test_agendador_app.py`, `tests/automations/test_rotas_automacoes.py`.
+  - Aceite: CA-11, CA-12 e CA-17.
+- [ ] **F7-T06** Fila offline ligada às ferramentas · P2 · depende de: F7-T03
+  - Ferramenta de leitura que precisa de rede, sem rede, vira pedido na `FilaOffline`; a cada 60 s, com rede (`sonda_padrao`), `processar` roda e cada resultado vira aviso em `GET /alfred/avisos`, mostrado na interface.
+  - Arquivos: `src/alfred/engines/offline_queue.py`, `src/alfred/chat.py`, `src/alfred/app.py`, `frontend/src/`, `tests/engines/test_fila_app.py`.
+  - Aceite: CA-13 e CA-17.
+- [ ] **F7-T07** Voz no app: fala com boca do avatar e escuta pelo microfone · P1 · depende de: F7-T02
+  - `MotorSapi` real por `comtypes` (dependência só no Windows: `comtypes; sys_platform == 'win32'`), `POST /alfred/voz/falar` (WAV; 503 em pt-BR sem SAPI) e `POST /alfred/voz/ouvir` (faster-whisper local, devolve só texto, que entra no chat como mensagem digitada). Interface: microfone e Ctrl+Espaço, estados ouvindo/pensando/falando, lipsync no `NeuralAvatar`. Revisar com `security-auditor`. Passo manual no Windows no PR.
+  - Arquivos: `src/alfred/voice/sapi_windows.py`, `src/alfred/voice/rotas.py`, `pyproject.toml`, `uv.lock`, `frontend/src/hooks/`, `frontend/src/avatar/`, `frontend/src/pages/ChatPage.tsx`, `tests/voice/test_rotas_voz.py`.
+  - Aceite: CA-14, CA-15 e CA-17.
+- [ ] **F7-T08** Telemetria real na coluna da direita · P2 · depende de: F7-T02
+  - `/alfred/chat` alimenta `Telemetria` (tokens pelo `usage`, ferramentas em uso); `GET /alfred/telemetria` devolve `instantaneo(coletar_recursos())`; a coluna troca `telemetria-simulada.ts` pelos dados reais (polling de 2 s).
+  - Arquivos: `src/alfred/telemetry.py`, `src/alfred/chat.py`, `src/alfred/app.py`, `frontend/src/layout/ColunaTelemetria.tsx`, `tests/test_telemetry.py`, `frontend/src/layout/ColunaTelemetria.test.tsx`.
+  - Aceite: CA-16 e CA-17.
+
+- [ ] **F7-T09** Dependências de produção que faltam · P0 · depende de: —
+  - Verificado em 14/12/2026: o `pyproject.toml` instala só `openjarvis[server]`. Falta `google-genai` (extra `inference-google`): com a chave configurada, o Gemini falha com `Google client not available`, ou seja, o chat online não funciona na instalação real. Falta também `faster-whisper` (extra `speech`), sem o qual a escuta não funciona. Trocar para `openjarvis[server,inference-google,speech]`, atualizar o `uv.lock` e conferir as licenças novas.
+  - Arquivos: `pyproject.toml`, `uv.lock`, `tests/test_dependencias.py`.
+  - Aceite: `uv run pytest tests/test_dependencias.py` passa (importa `google.genai` e `faster_whisper`; com chave falsa, o `CloudEngine` cria o cliente do Google); `uv run pytest` passa.
+- [ ] **F7-T10** Instalação completa no Windows · P0 · depende de: F7-T04, F7-T07, F7-T09
+  - O `install.ps1` passa a deixar tudo pronto:
+    - compila a bridge do WhatsApp (`npm ci` e `tsc`) em `%APPDATA%\Alfred\whatsapp-bridge`;
+    - baixa o modelo `qwen3-4b` quando o Foundry Local existe;
+    - pré-baixa o modelo `base` do faster-whisper;
+    - confere se há voz pt-BR no SAPI e avisa como instalar se faltar;
+    - cria atalhos "Alfred" no menu Iniciar e na área de trabalho, que abrem o `start.ps1` sem janela de terminal.
+  - O script continua idempotente e sem administrador. Passo manual no Windows no PR.
+  - Arquivos: `scripts/install.ps1`, `scripts/start.ps1`, `README.md`.
+  - Aceite: o CI da F7-T11 roda o `install.ps1` (sem Foundry) e confere a bridge compilada e os atalhos; passo manual no PR.
+- [ ] **F7-T11** CI no Windows (GitHub Actions) · P0 · depende de: F7-T09
+  - Workflow `windows-latest` em cada PR e na `main`, que roda:
+    - `scripts\install.ps1`;
+    - `uv run pytest` e `npm --prefix frontend test`;
+    - ruff e mypy;
+    - o build da interface e `uv run pytest tests/smoke`.
+  - Sem segredos: os testes usam motores e conectores falsos. Um job Linux roda o mesmo conjunto, sem o `install.ps1`.
+  - Arquivos: `.github/workflows/ci.yml`, `README.md`.
+  - Aceite: o workflow passa no PR da própria tarefa (link no PR).
+- [ ] **F7-T12** Instalador `.exe` do Alfred · P1 · depende de: F7-T10, F7-T11
+  - Instalador Inno Setup por usuário (`PrivilegesRequired=lowest`, sem administrador e sem Rust). Ele leva:
+    - o projeto e a interface compilada;
+    - a bridge do WhatsApp compilada;
+    - o `uv.exe` e um Node.js portátil.
+  - Ao instalar, roda os passos do `install.ps1` com essas cópias e cria os atalhos. Na desinstalação, remove o programa e pergunta antes de apagar `%APPDATA%\Alfred`, onde ficam o banco, o perfil do navegador e a sessão do WhatsApp.
+  - O CI gera o `.exe` em tag `v*` e o publica como release do GitHub, com as licenças de terceiros (`NOTICE`, uv, Node). O `.exe` não é assinado: o README explica o aviso do SmartScreen. A instalação precisa de internet para as dependências do Python e o Chromium.
+  - Atualiza a linha "Build desktop" do `CLAUDE.md`.
+  - Arquivos: `installer/alfred.iss`, `.github/workflows/release.yml`, `README.md`, `NOTICE`, `CLAUDE.md`.
+  - Aceite: o workflow de release gera `Alfred-Setup-<versão>.exe` numa tag de teste; o instalador roda em `windows-latest` em modo silencioso (`/VERYSILENT /CURRENTUSER`) e depois `uv run alfred --help` (ou o smoke test) passa na pasta instalada; passo manual no PR.
+
 ## 6. Sugestões fora do escopo
 
-- (F1-T04) O frontend copiado do OpenJarvis traz telemetria: `posthog-js` e `src/lib/analytics.ts`, com tela de opt-in (`OptInModal`). Para o Alfred, que trata dados pessoais e corporativos, convém decidir entre remover, desligar por padrão ou manter. Decisão pendente: pergunta a fazer na F1-T05, que já mexe em textos e tela.
+- (F1-T04) Telemetria do frontend copiado do OpenJarvis (`posthog-js`, `src/lib/analytics.ts`, `OptInModal`): resolvida, removida na F1-T05.
 
 ## 7. Decisões tomadas
 
@@ -393,6 +465,18 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6 e 
 | 14/12/2026 | F6-T08 | Declarar psutil no pyproject.toml, já que ele vem do OpenJarvis? | Declarar `psutil` (versão já travada no uv.lock) e `types-psutil` para o mypy (escolha do usuário, Recomendado) |
 | 14/12/2026 | FV-T02 | Remover o código morto do frontend herdado do OpenJarvis (24 arquivos, `components.json` e 5 dependências npm)? | Remover (escolha do usuário, Recomendado) |
 | 14/12/2026 | FV-T02 | O shell Tauri (`src-tauri`, scripts e plugins npm do Tauri) ainda serve, com a F6-T05 entregue em scripts .ps1? | Manter por ora (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | Como entregar a ligação ao app dos blocos já prontos? | Uma spec e um PR por bloco (F7-T01 a F7-T08) (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | Como o chat usa as ferramentas com o portão? | Rota própria `/alfred/chat` com o laço de ferramentas do Alfred (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | O que o app liga sozinho ao subir? | Nada: integrações e briefing só depois de ligados pelo usuário (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | Onde roda a voz? | No servidor Python (SAPI e faster-whisper) (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | Como os resumos chegam ao usuário? | Ferramentas de leitura no chat; o briefing usa as mesmas funções (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | A rota `/alfred/chat` responde com streaming? | Não: resposta inteira (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | Como implementar o SAPI real? | `comtypes`, só no Windows; substitui a decisão de `ctypes` da F6-T06 (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | Incluir envio de WhatsApp pelo chat? | Sim, ferramenta externa com portão (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7 | Quem executa os blocos da F7? | `/executar-plano` (escolha do usuário) |
+| 14/12/2026 | F7 | O que falta para gerar a aplicação? | Verificado: faltam `google-genai` e `faster-whisper` (F7-T09), a bridge compilada do WhatsApp (F7-T04/T10) e os modelos e atalhos na instalação (F7-T10) |
+| 14/12/2026 | F7 | Como distribuir a aplicação pronta? | Instalador `.exe` (Inno Setup, por usuário, sem administrador), gerado no CI como release; os scripts `.ps1` continuam como alternativa (escolha do usuário) |
+| 14/12/2026 | F7 | Incluir CI no Windows? | Sim, GitHub Actions em `windows-latest` (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
 
@@ -444,6 +528,6 @@ Uma tarefa está pronta quando:
 
 ## 12. Próximos passos
 
-1. F2-T04b: continua bloqueada até o OpenJarvis expor o campo `motor` no chat ou o usuário escolher outra forma.
-2. Ligar ao `app.py` o que já tem backend e testes: resumos, agendador, briefing diário, telemetria, fala e escuta (ver as notas "Pendente" de F6-T01 a F6-T08).
+1. Executar a F7 com `/executar-plano`, começando pela F7-T09 (dependências: hoje o Gemini não funciona na instalação real) e pela F7-T11 (CI no Windows).
+2. F2-T04b: desbloqueada, depende da F7-T02.
 3. Validar à mão no Windows os passos manuais descritos nos PRs (Outlook, Teams, WhatsApp, Foundry, `scripts\install.ps1`).
