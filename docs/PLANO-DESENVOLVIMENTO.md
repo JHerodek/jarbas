@@ -155,11 +155,16 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/engines/router.py`, `tests/engines/test_router.py`.
   - Aceite: `uv run pytest tests/engines/test_router.py` passa, cobrindo nuvem ok, queda de rede, 429, nuvem e local ambos fora (erro claro em pt-BR) e volta da rede.
 
-- [ ] **F2-T04** Indicador do motor ativo na interface · P1 · depende de: F2-T03, F1-T07 · BLOQUEADA: dúvida — o rótulo em cada resposta depende de o OpenJarvis (pacote fixado) repassar o campo `motor` no chat; a resposta de chat atual (`server/routes.py`) não tem esse campo. Desbloqueia quando o OpenJarvis expuser o campo ou quando o usuário escolher outra forma.
+- [x] **F2-T04** Indicador do motor ativo na interface · P1 · depende de: F2-T03, F1-T07 · entregue em parte: chip do cabeçalho e `/alfred/motor`. O rótulo por resposta foi para **F2-T04b**.
   - Mostrar no chip do cabeçalho (`docs/design/LAYOUT.md`), com latência, e em cada resposta qual motor respondeu ("Gemini (online)" ou "Local (offline)"), com aviso de que o Gemini gratuito pode usar os dados (`.claude/rules/security.md`).
   - **Estado:** chip no cabeçalho com latência e endpoint `/alfred/motor` feitos (roteador ligado ao `app.py`). **Pendente:** o rótulo em cada resposta, que depende de o OpenJarvis repassar o campo `motor` na resposta de chat. Tarefa mantida em aberto até isso.
   - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
   - Aceite: `npm --prefix frontend test` passa, com teste do componente do indicador; `uv run pytest` passa.
+
+- [ ] **F2-T04b** Rótulo do motor em cada resposta · P1 · depende de: F2-T04 · BLOQUEADA: dúvida — o rótulo em cada resposta depende de o OpenJarvis (pacote fixado) repassar o campo `motor` no chat; a resposta de chat atual (`server/routes.py`) não tem esse campo. Desbloqueia quando o OpenJarvis expuser o campo ou quando o usuário escolher outra forma (ex.: o Alfred anexar o motor à resposta pelo próprio roteador).
+  - Em cada resposta, qual motor respondeu ("Gemini (online)" ou "Local (offline)"), com aviso de que o Gemini gratuito pode usar os dados (`.claude/rules/security.md`).
+  - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
+  - Aceite: `npm --prefix frontend test` passa, com teste do rótulo; `uv run pytest` passa.
 
 - [x] **F2-T05** Fila de tarefas offline · P1 · depende de: F2-T03, F1-T03
   - Pedidos que exigem rede (ler o Outlook, o Teams ou o WhatsApp) feitos offline entram numa fila no SQLite (migração `0002_offline_queue`) e rodam quando a rede volta, com aviso ao usuário.
@@ -368,6 +373,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F6-T01 | A migração `0005_automations` do plano colide com a do WhatsApp? | `0006_automations` (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T06 | Como chamar a voz do Windows (SAPI) sem passar texto por shell? | `ctypes` direto na API COM, sem dependência nova (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T07 | Qual modelo do faster-whisper usar por padrão em CPU? | `base` (escolha do usuário, Recomendado); `small` só se o usuário pedir |
+| 14/12/2026 | F2-T04 | Como destravar a F2-T04 sem o campo `motor` do OpenJarvis? | Dividir: F2-T04 fica concluída com chip e endpoint; o rótulo por resposta vira F2-T04b, ainda bloqueada (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T08 | Declarar psutil no pyproject.toml, já que ele vem do OpenJarvis? | Declarar `psutil` (versão já travada no uv.lock) e `types-psutil` para o mypy (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
