@@ -99,7 +99,7 @@ Commit a24c53c. Achados: L-1 a L-6 (`cacador-logica`) e F-1 (`cacador-fluxos`). 
 - [x] **FC-r2-T02** Menção no Teams só casa `@Nome` inteiro · baixa · origem: L-2
   - Arquivos: `src/alfred/automations/teams_summary.py`; `tests/automations/test_teams_summary.py`.
   - Aceite: `test_mencao_nao_casa_nome_parcial_nem_email` falha antes e passa depois.
-- [ ] **FC-r2-T03** Eventos sem `data-id` no mesmo horário não se fundem · baixa · origem: L-3
+- [x] **FC-r2-T03** Eventos sem `data-id` no mesmo horário não se fundem · baixa · origem: L-3
   - Arquivos: `src/alfred/connectors/outlook_calendar_web.py`; teste em `tests/connectors/`.
   - Aceite: `test_eventos_sem_id_no_mesmo_horario_ficam_os_dois` falha antes e passa depois.
 - [ ] **FC-r2-T04** Campos curtos não passam pelo corte de histórico · baixa · origem: L-4

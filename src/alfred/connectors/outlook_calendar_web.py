@@ -110,11 +110,13 @@ class OutlookCalendarWebConnector:
             if inicio is None:
                 raise PageChangedError("Evento sem data de início.")
             fim = _data_iso(await item.get_attribute("data-fim"), "fim")
-            id_evento = (await item.get_attribute("data-id")) or inicio.isoformat()
+            titulo = await texto_de(item, sel.CAMPO_TITULO)
+            # Sem `data-id`, o início sozinho fundiria compromissos simultâneos.
+            id_evento = (await item.get_attribute("data-id")) or f"{inicio.isoformat()}|{titulo}"
             eventos.append(
                 EventoAgenda(
                     id=id_evento,
-                    titulo=await texto_de(item, sel.CAMPO_TITULO),
+                    titulo=titulo,
                     inicio=inicio,
                     fim=fim,
                     local=await texto_de(item, sel.CAMPO_LOCAL),
