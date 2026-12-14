@@ -108,6 +108,6 @@ Commit a24c53c. Achados: L-1 a L-6 (`cacador-logica`) e F-1 (`cacador-fluxos`). 
 - [ ] **FC-r2-T05** Campo da pasta do OneDrive mantém o texto digitado ao alternar integração · baixa · origem: L-5
   - Arquivos: `frontend/src/components/configuracoes/ConfiguracoesAlfred.tsx`; teste vitest ao lado.
   - Aceite: o teste vitest novo falha antes e passa depois.
-- [ ] **FC-r2-T06** `PastaOneDrive.resolver` recusa caractere nulo · baixa · origem: L-6
+- [x] **FC-r2-T06** `PastaOneDrive.resolver` recusa caractere nulo · baixa · origem: L-6
   - Arquivos: `src/alfred/connectors/onedrive_folder.py`; `tests/connectors/test_onedrive_folder.py`.
   - Aceite: `test_resolver_recusa_caractere_nulo` falha antes e passa depois.
