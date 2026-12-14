@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 ```
 
-- `install.ps1` confere uv, Node.js e Foundry Local, instala as dependências do Python, baixa o Chromium do Playwright, compila a interface e a bridge do WhatsApp, baixa o modelo `base` da escuta e o `qwen3-4b` (se o Foundry existir), confere a voz pt-BR do Windows e cria os atalhos "Alfred" no menu Iniciar e na área de trabalho. Pode ser rodado de novo sem problemas.
+- `install.ps1` confere uv, Node.js e Foundry Local, instala as dependências do Python, baixa o Chromium do Playwright e compila a interface. Pode ser rodado de novo sem problemas.
 - `start.ps1` sobe o Alfred em `127.0.0.1` e abre o navegador. Antes, configure a chave do Gemini (variável `GEMINI_API_KEY` ou a tela de configurações).
 
 Se a política do computador bloquear os scripts, rode os comandos `uv` e `npm` que eles chamam, na ordem do `install.ps1`.
