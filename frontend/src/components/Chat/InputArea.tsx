@@ -186,9 +186,11 @@ export function InputArea() {
         content: '',
       });
       try {
+        // Só os últimos turnos; o servidor limpa o conteúdo antes de mandar ao motor.
         const historico = useAppStore
           .getState()
           .messages.filter((m) => m.content.trim() !== '')
+          .slice(-20)
           .map((m) => ({ papel: m.role, texto: m.content }));
         const resposta = await enviarAoAlfred(historico);
         addMessage(convId, {
@@ -196,6 +198,8 @@ export function InputArea() {
           role: 'assistant',
           content: resposta.texto,
           timestamp: Date.now(),
+          // Mostra qual motor respondeu, como nas demais respostas do chat.
+          telemetry: { engine: resposta.motor },
         });
         if (resposta.acoes_pendentes.length > 0) {
           const { acoesAlfred, setAcoesAlfred } = useAppStore.getState();

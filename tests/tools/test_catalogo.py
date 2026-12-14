@@ -70,7 +70,7 @@ def test_integracao_ligada_na_hora_libera_a_ferramenta(tmp_path: Path) -> None:
 
 
 def test_relatorio_sem_pasta_explica_o_que_falta(tmp_path: Path) -> None:
-    _banco(tmp_path)
+    _banco(tmp_path, {"integracao.onedrive_folder": "1"})
     servicos, _ = _servicos_com_navegador_espiado(tmp_path)
     ferramenta = criar_catalogo(servicos)[NOME_RELATORIO]
 

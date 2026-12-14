@@ -293,3 +293,54 @@ def test_atalho_abrir_claude_roda_sem_motor() -> None:
         ).status_code
         == 403
     )
+
+
+def test_historico_enviado_ao_motor_vem_limpo_e_curto() -> None:
+    """Privacidade: assinatura, telefone e e-mail do histórico não chegam ao motor."""
+    motor = MotorRoteiro("nuvem", [{"content": "ok"}])
+    historico = [
+        TurnoChat(
+            "user",
+            "Resuma isto.\n-- \nAna Souza\nTel.: (11) 99999-1234\nana.souza@empresa.example\n"
+            "De: outra pessoa\nEnviado: segunda-feira\nAssunto: antigo",
+        ),
+    ] + [TurnoChat("assistant", f"turno {i}") for i in range(30)]
+
+    conversar(historico, motor=motor, modelo="m", portao=_portao({}))
+
+    enviadas = motor.recebidas[0]
+    textos = " ".join(str(m.content) for m in enviadas)
+    assert "99999-1234" not in textos
+    assert "ana.souza@empresa.example" not in textos
+    assert "turno 0" not in textos  # só os 10 últimos turnos seguem
+    assert "turno 29" in textos
+
+
+def test_limite_de_chamadas_por_rodada() -> None:
+    """Auditoria: mais de 5 ações numa rodada não rodam; as demais recebem o aviso."""
+    abertos: list[str] = []
+    portao = _portao(
+        {NOME_ABRIR: criar_ferramenta_abrir_claude(lambda url: abertos.append(url) or True)}
+    )
+    muitas = [_chamada(NOME_ABRIR, id_=f"c{i}") for i in range(8)]
+    motor = MotorRoteiro("nuvem", [{"content": "", "tool_calls": muitas}, {"content": "fim"}])
+
+    conversar(TURNO, motor=motor, modelo="m", portao=portao)
+
+    assert len(abertos) == alfred_chat.MAX_CHAMADAS_POR_RODADA
+    resultados = [m.content for m in motor.recebidas[1] if m.role.value == "tool"]
+    assert resultados[-1] == alfred_chat.MENSAGEM_LIMITE_CHAMADAS
+
+
+def test_rotas_de_chat_e_acoes_recusam_origem_estranha() -> None:
+    cliente = _app(_portao({}), MotorRoteiro("nuvem", []))
+    corpo = {"mensagens": [{"papel": "user", "texto": "Oi"}]}
+
+    assert cliente.get("/alfred/acoes", headers={"Origin": "https://x.example"}).status_code == 403
+    assert (
+        cliente.post(
+            "/alfred/chat", json=corpo, headers={"Origin": "https://x.example"}
+        ).status_code
+        == 403
+    )
+    assert cliente.get("/alfred/acoes", headers={"Origin": ORIGEM_PROPRIA}).status_code == 200

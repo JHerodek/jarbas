@@ -408,6 +408,11 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Aceite: o workflow de release gera `Alfred-Setup-<versão>.exe` numa tag de teste; o instalador roda em `windows-latest` em modo silencioso (`/VERYSILENT /CURRENTUSER`) e depois `uv run alfred --help` (ou o smoke test) passa na pasta instalada; passo manual no PR.
 
 ## 6. Sugestões fora do escopo
+- (F7-T02, auditoria de segurança) Checagem de `Host` além de `Origin` em todas as rotas do Alfred. Origens de desenvolvimento (Vite em outra porta) e da webview do Tauri ainda não estão na lista: hoje Confirmar e Recusar dão 403 nesses modos. Validar no build Windows.
+- (F7-T02, auditoria de privacidade) Mostrar o endereço do destinatário no cartão de resposta, não só o nome. Imagens em markdown da resposta do motor deveriam ser trocadas por texto (CSP `img-src`).
+- (F7-T02, auditoria de segurança) `abrir_claude` é classificada como leitura, então abre sem confirmação. Decidir se abrir página é leitura ou ação externa.
+- (F7-T02) Pendências de ação não têm prazo nem limite de quantidade; limpar as antigas.
+- (F7-T02) Quando a primeira ferramenta de leitura de conteúdo externo entrar, envolver o resultado em `<dados>` (com `neutralizar`) e registrar a exigência na spec.
 
 - (F1-T04) Telemetria do frontend copiado do OpenJarvis (`posthog-js`, `src/lib/analytics.ts`, `OptInModal`): resolvida, removida na F1-T05.
 

@@ -18,6 +18,7 @@ from openjarvis.core.types import Message, Role, ToolCall
 from openjarvis.engine._stubs import InferenceEngine
 from pydantic import BaseModel, Field
 
+from alfred.text import preparar_para_motor
 from alfred.tools.catalogo import ErroIntegracaoDesligada, esquemas_para_motor
 from alfred.tools.confirm import (
     AcaoPendente,
@@ -32,6 +33,12 @@ from alfred.tools.email_reply import ErroEnvioDesligado, ErroResposta
 from alfred.tools.open_claude import NOME_FERRAMENTA as NOME_ABRIR_CLAUDE
 
 MAX_RODADAS = 5
+# Só os últimos turnos seguem ao motor, e cada um passa pela limpeza de conteúdo (privacidade).
+MAX_TURNOS_HISTORICO = 10
+# Ações por rodada: o que passar disso não roda (evita abrir muitas páginas de uma vez).
+MAX_CHAMADAS_POR_RODADA = 5
+MENSAGEM_LIMITE_CHAMADAS = "Limite de ações por pedido atingido. Nada foi executado."
+LIMITE_TURNO_HISTORICO = 2000
 PROMPT_SISTEMA = (
     "Você é o Alfred, assistente pessoal. Responda em português do Brasil, de forma curta e clara. "
     "Use uma ferramenta quando o usuário pedir uma ação. Ações que mudam algo fora do Alfred "
@@ -115,9 +122,11 @@ def conversar(
 ) -> RespostaChat:
     """Laço de ferramentas: pede ao motor, roda as chamadas e repete até a resposta final."""
     mensagens: list[Message] = [Message(role=Role.SYSTEM, content=PROMPT_SISTEMA)]
-    for turno in historico:
+    for turno in historico[-MAX_TURNOS_HISTORICO:]:
         papel = Role.USER if turno.papel == "user" else Role.ASSISTANT
-        mensagens.append(Message(role=papel, content=turno.texto))
+        limpo = preparar_para_motor(turno.texto, limite=LIMITE_TURNO_HISTORICO)
+        if limpo:
+            mensagens.append(Message(role=papel, content=limpo))
     esquemas = esquemas_para_motor(portao.ferramentas)
     criadas: list[AcaoPendente] = []
     motor_usado = ""
@@ -143,11 +152,16 @@ def conversar(
                 ],
             )
         )
-        for chamada in chamadas:
+        for indice, chamada in enumerate(chamadas):
+            resultado = (
+                _executar_chamada(chamada, portao, criadas)
+                if indice < MAX_CHAMADAS_POR_RODADA
+                else MENSAGEM_LIMITE_CHAMADAS
+            )
             mensagens.append(
                 Message(
                     role=Role.TOOL,
-                    content=_executar_chamada(chamada, portao, criadas),
+                    content=resultado,
                     tool_call_id=str(chamada.get("id") or ""),
                     name=str(chamada.get("name") or ""),
                 )
@@ -191,7 +205,8 @@ def registrar_rotas_chat(
     """Monta `/alfred/chat` e as rotas de ações pendentes."""
 
     @app.post("/alfred/chat")
-    def chat(entrada: EntradaChat) -> dict[str, Any]:
+    def chat(entrada: EntradaChat, request: Request) -> dict[str, Any]:
+        _conferir_origem(request, origens)
         historico = [TurnoChat(t.papel, t.texto) for t in entrada.mensagens]
         resposta = conversar(historico, motor=motor, modelo=modelo, portao=portao)
         return {
@@ -211,7 +226,8 @@ def registrar_rotas_chat(
         return {"mensagem": resultado.saida or MENSAGEM_FEITO}
 
     @app.get("/alfred/acoes")
-    def acoes() -> dict[str, Any]:
+    def acoes(request: Request) -> dict[str, Any]:
+        _conferir_origem(request, origens)
         return {"acoes": [_acao_em_dicionario(a) for a in portao.pendentes()]}
 
     @app.post("/alfred/acoes/{acao_id}/confirmar")

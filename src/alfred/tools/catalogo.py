@@ -125,21 +125,45 @@ def _responder_email(servicos: Servicos) -> Ferramenta:
 
 
 def _relatorio(servicos: Servicos) -> Ferramenta:
-    pasta = servicos.pasta_onedrive()
-    if pasta is None:
-        # Sem pasta configurada, a ferramenta continua na lista (o motor a conhece) e explica o
-        # que falta, em vez de sumir como "ferramenta inexistente".
-        def sem_pasta(argumentos: Mapping[str, Any]) -> str:
-            raise ErroDocumento(MENSAGEM_SEM_PASTA)
+    """A pasta do OneDrive é lida em cada chamada, então trocar a configuração vale sem reiniciar.
 
-        return Ferramenta(
+    Sem pasta configurada, a ferramenta continua na lista (o motor a conhece) e explica o que
+    falta, em vez de sumir como "ferramenta inexistente".
+    """
+
+    def ferramenta_atual() -> Ferramenta:
+        pasta = servicos.pasta_onedrive()
+        if pasta is None:
+
+            def sem_pasta(argumentos: Mapping[str, Any]) -> str:
+                raise ErroDocumento(MENSAGEM_SEM_PASTA)
+
+            return Ferramenta(
+                nome=NOME_RELATORIO,
+                tipo=TipoFerramenta.EXTERNA,
+                descricao="Cria um relatório .docx a partir de um modelo da pasta do OneDrive.",
+                executor=sem_pasta,
+                descrever=lambda argumentos: f"Não será criado: {MENSAGEM_SEM_PASTA}",
+            )
+        return criar_ferramenta_relatorio(pasta)
+
+    def descrever(argumentos: Mapping[str, Any]) -> str:
+        return ferramenta_atual().descrever(argumentos)
+
+    def executor(argumentos: Mapping[str, Any]) -> str:
+        return ferramenta_atual().executor(argumentos)
+
+    return _protegida(
+        Ferramenta(
             nome=NOME_RELATORIO,
             tipo=TipoFerramenta.EXTERNA,
             descricao="Cria um relatório .docx a partir de um modelo da pasta do OneDrive.",
-            executor=sem_pasta,
-            descrever=lambda argumentos: f"Não será criado: {MENSAGEM_SEM_PASTA}",
-        )
-    return _protegida(criar_ferramenta_relatorio(pasta), servicos, INTEGRACAO_ARQUIVOS)
+            executor=executor,
+            descrever=descrever,
+        ),
+        servicos,
+        INTEGRACAO_ARQUIVOS,
+    )
 
 
 def criar_catalogo(
