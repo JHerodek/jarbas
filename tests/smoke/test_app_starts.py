@@ -268,3 +268,19 @@ def test_endpoint_de_estado_sem_roteador_devolve_o_nome_do_motor() -> None:
 def test_chave_do_ambiente_nao_vaza_entre_testes() -> None:
     """Roda por último no arquivo: os testes de `main` devem restaurar o ambiente."""
     assert os.environ.get("GEMINI_API_KEY") == _CHAVE_ORIGINAL
+
+
+def test_app_com_servicos_expoe_chat_e_acoes(tmp_path: Path) -> None:
+    """CA-17 (F7-T02): com os serviços montados, o chat e as ações respondem no app."""
+    from alfred.servicos import Servicos
+
+    servicos = Servicos(tmp_path)
+    app = construir_app(motor=MotorFalso(), modelo=MODELO, servicos=servicos)
+
+    with TestClient(app) as cliente:
+        chat = cliente.post("/alfred/chat", json={"mensagens": [{"papel": "user", "texto": "Oi"}]})
+        acoes = cliente.get("/alfred/acoes")
+
+    assert chat.status_code == 200
+    assert "texto" in chat.json() and chat.json()["acoes_pendentes"] == []
+    assert acoes.status_code == 200 and acoes.json() == {"acoes": []}

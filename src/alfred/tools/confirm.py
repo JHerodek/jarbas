@@ -89,6 +89,11 @@ class PortaoConfirmacao:
         self._pendentes: dict[str, _Registro] = {}
         self._trava = threading.Lock()
 
+    @property
+    def ferramentas(self) -> Mapping[str, Ferramenta]:
+        """Lista fechada que este portão aceita (a mesma que o motor recebe como esquemas)."""
+        return self._ferramentas
+
     def _ferramenta(self, nome: object) -> Ferramenta:
         if not isinstance(nome, str):
             raise ErroPortao("O nome da ferramenta deve ser texto.")

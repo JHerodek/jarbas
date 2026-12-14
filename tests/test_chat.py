@@ -1,0 +1,295 @@
+"""Testes do chat com ferramentas (F7-T02): laço, portão, rotas e regras iguais para os motores.
+
+Motores, Outlook e navegador são falsos: nenhum teste envia nada nem abre página real.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from openjarvis.core.types import Message
+from openjarvis.engine._stubs import InferenceEngine
+
+from alfred import chat as alfred_chat
+from alfred.chat import MAX_RODADAS, MENSAGEM_CICLO, TurnoChat, conversar, registrar_rotas_chat
+from alfred.connectors.outlook_web import EmailCompleto
+from alfred.tools.catalogo import ESQUEMAS, esquemas_para_motor
+from alfred.tools.confirm import PortaoConfirmacao
+from alfred.tools.email_reply import criar_ferramenta_responder
+from alfred.tools.open_claude import NOME_FERRAMENTA as NOME_ABRIR
+from alfred.tools.open_claude import criar_ferramenta_abrir_claude
+from alfred.tools.registry import Ferramenta
+
+ORIGEM_PROPRIA = "http://127.0.0.1:8765"
+TURNO = [TurnoChat("user", "Oi")]
+
+
+class MotorRoteiro(InferenceEngine):  # type: ignore[misc]
+    """Motor falso: devolve respostas prontas e guarda o que recebeu."""
+
+    engine_id = "roteiro"
+
+    def __init__(self, nome: str, respostas: Sequence[dict[str, Any]]) -> None:
+        self.nome = nome
+        self._respostas = list(respostas)
+        self.recebidas: list[list[Message]] = []
+        self.ferramentas_recebidas: list[Any] = []
+
+    def generate(self, messages: Sequence[Message], *, model: str, **kwargs: Any) -> dict[str, Any]:
+        self.recebidas.append(list(messages))
+        self.ferramentas_recebidas.append(kwargs.get("tools"))
+        resposta = self._respostas.pop(0) if self._respostas else {"content": "fim"}
+        return {**resposta, "motor": self.nome}
+
+    async def stream(self, messages: Sequence[Message], *, model: str, **kwargs: Any) -> Any:
+        yield self.generate(messages, model=model, **kwargs)["content"]
+
+    def list_models(self) -> list[str]:
+        return ["modelo"]
+
+    def health(self) -> bool:
+        return True
+
+
+def _chamada(nome: str, argumentos: Mapping[str, Any] | None = None, id_: str = "c1") -> dict:
+    return {"id": id_, "name": nome, "arguments": json.dumps(argumentos or {})}
+
+
+def _portao(ferramentas: Mapping[str, Ferramenta]) -> PortaoConfirmacao:
+    return PortaoConfirmacao(ferramentas)
+
+
+def _email_falso(enviados: list[tuple[str, str]]) -> Ferramenta:
+    email = EmailCompleto(
+        id="m1",
+        remetente="Ana Souza",
+        assunto="Reunião",
+        data="14/12/2026",
+        corpo="Pode ser amanhã?",
+        url="https://outlook.example/m1",
+    )
+
+    def enviar(id_mensagem: str, texto: str) -> None:
+        enviados.append((id_mensagem, texto))
+
+    class Enviador:
+        def enviar(self, id_mensagem: str, texto: str) -> None:
+            enviar(id_mensagem, texto)
+
+    return criar_ferramenta_responder(Enviador(), lambda _id: email)
+
+
+def test_ferramenta_de_leitura_roda_direto(tmp_path: Path) -> None:
+    abertos: list[str] = []
+    portao = _portao(
+        {NOME_ABRIR: criar_ferramenta_abrir_claude(lambda url: abertos.append(url) or True)}
+    )
+    motor = MotorRoteiro(
+        "nuvem",
+        [{"content": "", "tool_calls": [_chamada(NOME_ABRIR)]}, {"content": "Abri o Claude."}],
+    )
+
+    resposta = conversar(TURNO, motor=motor, modelo="m", portao=portao)
+
+    assert resposta.texto == "Abri o Claude."
+    assert abertos == ["https://claude.ai"]
+    assert resposta.acoes_pendentes == []
+
+
+def test_ferramenta_externa_espera_confirmacao() -> None:
+    enviados: list[tuple[str, str]] = []
+    portao = _portao({"responder_email": _email_falso(enviados)})
+    motor = MotorRoteiro(
+        "nuvem",
+        [
+            {
+                "content": "",
+                "tool_calls": [_chamada("responder_email", {"id": "m1", "texto": "Pode sim."})],
+            },
+            {"content": "Preparei a resposta para sua confirmação."},
+        ],
+    )
+
+    resposta = conversar(TURNO, motor=motor, modelo="m", portao=portao)
+
+    assert enviados == []
+    assert len(resposta.acoes_pendentes) == 1
+    acao = resposta.acoes_pendentes[0]
+    assert "Ana Souza" in acao.texto and "Pode sim." in acao.texto
+    # Ao motor volta só a pendência, nunca o envio.
+    resultado_ao_motor = [m for m in motor.recebidas[1] if m.role.value == "tool"][0]
+    assert resultado_ao_motor.content == alfred_chat.MENSAGEM_AGUARDANDO
+
+    portao.confirmar(acao.id)
+    assert enviados == [("m1", "Pode sim.")]
+    with pytest.raises(alfred_chat.ErroPortao):
+        portao.confirmar(acao.id)
+    assert enviados == [("m1", "Pode sim.")]
+
+
+def test_ferramenta_fora_da_lista(tmp_path: Path) -> None:
+    rodou: list[str] = []
+    portao = _portao(
+        {NOME_ABRIR: criar_ferramenta_abrir_claude(lambda url: rodou.append(url) or True)}
+    )
+    motor = MotorRoteiro(
+        "nuvem",
+        [{"content": "", "tool_calls": [_chamada("apagar_tudo")]}, {"content": "Não posso."}],
+    )
+
+    conversar(TURNO, motor=motor, modelo="m", portao=portao)
+
+    assert rodou == []
+    resultado = [m for m in motor.recebidas[1] if m.role.value == "tool"][0]
+    assert "Ferramenta inexistente: apagar_tudo" in resultado.content
+
+
+def test_limite_de_rodadas() -> None:
+    portao = _portao({NOME_ABRIR: criar_ferramenta_abrir_claude(lambda url: True)})
+    ciclo = {"content": "", "tool_calls": [_chamada(NOME_ABRIR)]}
+    motor = MotorRoteiro("nuvem", [ciclo] * (MAX_RODADAS + 3))
+
+    resposta = conversar(TURNO, motor=motor, modelo="m", portao=portao)
+
+    assert resposta.texto == MENSAGEM_CICLO
+    assert len(motor.recebidas) == MAX_RODADAS
+
+
+def test_mesmas_regras_para_os_motores() -> None:
+    """Gemini (nuvem) e Foundry (local) recebem a mesma lista e o mesmo portão."""
+    enviados: list[tuple[str, str]] = []
+    ferramentas = {"responder_email": _email_falso(enviados)}
+    respostas = [
+        {"content": "", "tool_calls": [_chamada("responder_email", {"id": "m1", "texto": "x"})]},
+        {"content": "ok"},
+    ]
+    nuvem = MotorRoteiro("nuvem", list(respostas))
+    local = MotorRoteiro("foundry", list(respostas))
+
+    res_nuvem = conversar(TURNO, motor=nuvem, modelo="m", portao=_portao(ferramentas))
+    res_local = conversar(TURNO, motor=local, modelo="m", portao=_portao(ferramentas))
+
+    assert nuvem.ferramentas_recebidas[0] == local.ferramentas_recebidas[0]
+    assert [a.texto for a in res_nuvem.acoes_pendentes] == [
+        a.texto for a in res_local.acoes_pendentes
+    ]
+    assert enviados == []
+
+
+def test_esquemas_so_das_ferramentas_da_lista() -> None:
+    catalogo = {NOME_ABRIR: criar_ferramenta_abrir_claude(lambda url: True)}
+
+    esquemas = esquemas_para_motor(catalogo)
+
+    assert [e["function"]["name"] for e in esquemas] == [NOME_ABRIR]
+    assert esquemas == [ESQUEMAS[NOME_ABRIR]]
+
+
+def _app(portao: PortaoConfirmacao, motor: InferenceEngine) -> TestClient:
+    app = FastAPI()
+    registrar_rotas_chat(
+        app,
+        motor=motor,
+        modelo="m",
+        portao=portao,
+        origens=frozenset({ORIGEM_PROPRIA}),
+    )
+    return TestClient(app)
+
+
+def test_confirmacao_recusa_outra_origem() -> None:
+    enviados: list[tuple[str, str]] = []
+    portao = _portao({"responder_email": _email_falso(enviados)})
+    acao = portao.solicitar(
+        alfred_chat.ChamadaFerramenta("responder_email", {"id": "m1", "texto": "x"})
+    ).acao
+    assert acao is not None
+    cliente = _app(portao, MotorRoteiro("nuvem", []))
+
+    recusado = cliente.post(
+        f"/alfred/acoes/{acao.id}/confirmar", headers={"Origin": "https://site-estranho.example"}
+    )
+
+    assert recusado.status_code == 403
+    assert enviados == []
+    aceito = cliente.post(f"/alfred/acoes/{acao.id}/confirmar", headers={"Origin": ORIGEM_PROPRIA})
+    assert aceito.status_code == 200
+    assert enviados == [("m1", "x")]
+
+
+def test_rota_chat_devolve_texto_motor_e_acoes() -> None:
+    enviados: list[tuple[str, str]] = []
+    portao = _portao({"responder_email": _email_falso(enviados)})
+    motor = MotorRoteiro(
+        "nuvem",
+        [
+            {
+                "content": "",
+                "tool_calls": [_chamada("responder_email", {"id": "m1", "texto": "y"})],
+            },
+            {"content": "Pronto."},
+        ],
+    )
+    cliente = _app(portao, motor)
+
+    dados = cliente.post(
+        "/alfred/chat", json={"mensagens": [{"papel": "user", "texto": "responda"}]}
+    ).json()
+
+    assert dados["texto"] == "Pronto."
+    assert dados["motor"] == "nuvem"
+    assert len(dados["acoes_pendentes"]) == 1
+    assert cliente.get("/alfred/acoes").json()["acoes"][0]["estado"] == "aguardando"
+    assert enviados == []
+
+
+def test_rota_recusar_nao_roda_a_acao() -> None:
+    enviados: list[tuple[str, str]] = []
+    portao = _portao({"responder_email": _email_falso(enviados)})
+    acao = portao.solicitar(
+        alfred_chat.ChamadaFerramenta("responder_email", {"id": "m1", "texto": "x"})
+    ).acao
+    assert acao is not None
+    cliente = _app(portao, MotorRoteiro("nuvem", []))
+
+    dados = cliente.post(f"/alfred/acoes/{acao.id}/recusar").json()
+
+    assert dados["mensagem"] == "Recusado. Nada foi feito."
+    assert enviados == []
+
+
+def test_entrada_invalida_e_recusada() -> None:
+    cliente = _app(_portao({}), MotorRoteiro("nuvem", []))
+
+    assert cliente.post("/alfred/chat", json={"mensagens": []}).status_code == 422
+    assert (
+        cliente.post(
+            "/alfred/chat", json={"mensagens": [{"papel": "system", "texto": "x"}]}
+        ).status_code
+        == 422
+    )
+
+
+def test_atalho_abrir_claude_roda_sem_motor() -> None:
+    abertos: list[str] = []
+    portao = _portao(
+        {NOME_ABRIR: criar_ferramenta_abrir_claude(lambda url: abertos.append(url) or True)}
+    )
+    cliente = _app(portao, MotorRoteiro("nuvem", []))
+
+    dados = cliente.post("/alfred/atalhos/abrir-claude", headers={"Origin": ORIGEM_PROPRIA}).json()
+
+    assert abertos == ["https://claude.ai"]
+    assert dados["mensagem"] == "Abri o Claude no navegador."
+    assert (
+        cliente.post(
+            "/alfred/atalhos/abrir-claude", headers={"Origin": "https://x.example"}
+        ).status_code
+        == 403
+    )

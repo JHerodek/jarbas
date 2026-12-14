@@ -1,3 +1,4 @@
+import type { AcaoAlfred } from './chat-alfred';
 import { create } from 'zustand';
 import type {
   Conversation,
@@ -199,6 +200,10 @@ interface AppState {
   ) => void;
   setStreamState: (state: Partial<StreamState>) => void;
   resetStream: () => void;
+
+  // Ações pendentes do chat do Alfred, aguardando confirmação na tela (F7-T02)
+  acoesAlfred: AcaoAlfred[];
+  setAcoesAlfred: (acoes: AcaoAlfred[]) => void;
 
   // Deep Research toggle
   deepResearch: boolean;
@@ -456,6 +461,9 @@ export const useAppStore = create<AppState>((set, get) => {
     resetStream: () => {
       set({ streamState: INITIAL_STREAM });
     },
+
+    acoesAlfred: [],
+    setAcoesAlfred: (acoes: AcaoAlfred[]) => set({ acoesAlfred: acoes }),
 
     // ── Deep Research ─────────────────────────────────────────────
     deepResearch: false,

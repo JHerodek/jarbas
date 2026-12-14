@@ -2,6 +2,8 @@ import { useRef, useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { MessageBubble } from './MessageBubble';
 import { InputArea } from './InputArea';
+import { CartaoAcao } from './CartaoAcao';
+import { listarAcoesAlfred } from '../../lib/chat-alfred';
 import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
@@ -22,6 +24,23 @@ export function ChatArea() {
   const activeId = useAppStore((s) => s.activeId);
   const messages = useAppStore((s) => s.messages);
   const streamState = useAppStore((s) => s.streamState);
+  const acoesAlfred = useAppStore((s) => s.acoesAlfred);
+  const setAcoesAlfred = useAppStore((s) => s.setAcoesAlfred);
+
+  // Ações que ficaram pendentes (ex.: depois de recarregar a página) voltam a aparecer.
+  useEffect(() => {
+    let vivo = true;
+    listarAcoesAlfred()
+      .then((acoes) => {
+        if (vivo) setAcoesAlfred(acoes);
+      })
+      .catch(() => {
+        // Sem o chat do Alfred (ex.: servidor sem ele), a área segue sem cartões.
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [setAcoesAlfred]);
   const systemPanelOpen = useAppStore((s) => s.systemPanelOpen);
   const toggleSystemPanel = useAppStore((s) => s.toggleSystemPanel);
   const navigate = useNavigate();
@@ -242,6 +261,9 @@ export function ChatArea() {
                 />
               );
             })}
+            {acoesAlfred.map((acao) => (
+              <CartaoAcao key={acao.id} acao={acao} />
+            ))}
             {(() => {
               if (!isCurrentChatStreaming || streamState.content !== '') return null;
               // For research messages the ResearchTimeline handles its own
