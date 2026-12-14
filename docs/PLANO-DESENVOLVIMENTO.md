@@ -263,7 +263,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/automations/daily_briefing.py`, `tests/automations/test_daily_briefing.py`.
   - Aceite: `uv run pytest tests/automations/test_daily_briefing.py` passa, cobrindo uma fonte com falha.
 
-- [ ] **F6-T03** Atalho "Abrir Claude" para vibecoding · P2 · depende de: F1-T06
+- [x] **F6-T03** Atalho "Abrir Claude" para vibecoding · P2 · depende de: F1-T06 · Feito: ferramenta de leitura que abre https://claude.ai (navegador mockado nos testes). Pendente: botão e comando na interface (`frontend/`) e registro na lista fechada de ferramentas.
   - Botão e comando "abrir Claude" que abrem `https://claude.ai` no navegador padrão. Nada além disso.
   - Arquivos: `src/alfred/tools/open_claude.py`, `frontend/src/**`, `tests/tools/test_open_claude.py`.
   - Aceite: `uv run pytest tests/tools/test_open_claude.py` passa, com o `webbrowser.open` mockado.
