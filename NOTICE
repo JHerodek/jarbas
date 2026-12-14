@@ -44,3 +44,13 @@ O Alfred usa o OpenJarvis como dependência e não edita o código dele.
   lateral antiga, o assistente de configuração inicial (components/setup),
   o kit components/ui, lib/utils e components.json. Numa segunda passada
   foi removido também lib/deep-link.ts (tratador de links openjarvis://).
+
+Voz neural offline (FU-T06)
+- piper-tts (OHF-Voice/piper1-gpl), licença GPL-3.0-or-later. O Alfred o executa como
+  processo separado (`python -m piper`), sem importar o código dele, e o texto trafega
+  só pela entrada padrão. O código-fonte do Piper está em
+  https://github.com/OHF-Voice/piper1-gpl.
+- Voz pt-BR do repositório rhasspy/piper-voices (Hugging Face), embutida pelo instalador
+  em modelos\piper. A licença e a origem dos dados dessa voz estão no MODEL_CARD que o
+  instalador copia para licencas\voz-piper-MODEL_CARD.txt. Confira o arquivo antes de
+  distribuir o instalador a terceiros.

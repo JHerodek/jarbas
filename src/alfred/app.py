@@ -46,6 +46,7 @@ from alfred.extensions import registrar_extensoes
 from alfred.servicos import Servicos
 from alfred.telemetry import coletar_recursos
 from alfred.tools.confirm import ChamadaFerramenta, PortaoConfirmacao
+from alfred.voice.piper_local import MotorVoz, PiperLocal
 from alfred.voice.rotas import registrar_rotas_voz
 from alfred.voice.sapi_windows import SapiWindows
 from alfred.voice.stt import criar_backend_local
@@ -194,7 +195,7 @@ def construir_app(
 
         registrar_rotas_voz(
             app,
-            motor=SapiWindows(),
+            motor=MotorVoz(PiperLocal(servicos.pasta / "voz" / "piper"), SapiWindows()),
             pasta_temp=servicos.pasta / "voz-temp",
             fabrica_escuta=criar_backend_local,
             origens=ORIGENS_PERMITIDAS,

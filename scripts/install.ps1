@@ -197,6 +197,15 @@ try {
         Write-Warning "Não consegui baixar o modelo base do faster-whisper agora ($($_.Exception.Message)). A escuta fica indisponível até o modelo ser baixado. Depois, rode de novo este script ou: uv run python -c `"from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')`""
     }
 
+    # Voz neural offline (Piper): copia o modelo que veio no pacote para a pasta de dados do Alfred.
+    $vozEmbutida = Join-Path $raiz 'modelos\piper'
+    if (Test-Path $vozEmbutida) {
+        Escrever-Passo 'Copiando a voz pt-BR (Piper) que veio no pacote'
+        $destinoVoz = Join-Path $env:APPDATA 'Alfred\voz\piper'
+        New-Item -ItemType Directory -Force -Path $destinoVoz | Out-Null
+        Get-ChildItem -File $vozEmbutida | Copy-Item -Destination $destinoVoz -Force
+    }
+
     Escrever-Passo 'Conferindo a voz pt-BR do Windows'
     $contagemVozes = 0
     try {
@@ -204,7 +213,7 @@ try {
     } catch {
         $contagemVozes = 0
     }
-    if ($contagemVozes -eq 0) {
+    if ($contagemVozes -eq 0 -and -not (Test-Path $vozEmbutida)) {
         Write-Warning 'Nenhuma voz pt-BR encontrada no Windows. Sem ela, o Alfred segue só em texto. Para instalar: Configurações > Hora e idioma > Fala > Adicionar vozes, e escolha Português (Brasil).'
     }
 

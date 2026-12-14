@@ -9,6 +9,7 @@ $versaoUv = '0.11.32'
 $versaoNode = '22.24.0'
 $versaoNpm = '11.19.0'
 $versaoFoundry = '0.14.0.0'
+$versaoVozPiper = 'pt_BR-faber-medium'
 
 function Baixar([string]$url, [string]$arquivo) {
     Invoke-WebRequest -Uri $url -OutFile $arquivo -UseBasicParsing
@@ -80,6 +81,46 @@ try {
     if (-not (Test-Path (Join-Path $pastaModelo 'model.bin'))) { throw 'O model.bin do faster-whisper não foi baixado.' }
     Remove-Item -Recurse -Force (Join-Path $pastaModelo '.cache') -ErrorAction SilentlyContinue
     [IO.File]::WriteAllText((Join-Path $pastaModelo '.revisao'), $revisao)
+
+    # Voz neural offline (Piper, pt-BR), para a fala não depender da voz pt-BR do Windows.
+    # Revisão fixada no momento da montagem; o MODEL_CARD (licença e origem dos dados da voz) segue junto.
+    $pastaVoz = Join-Path $Destino 'modelos\piper'
+    New-Item -ItemType Directory -Force -Path $pastaVoz | Out-Null
+    $codigoVoz = @'
+import sys
+from huggingface_hub import HfApi, hf_hub_download
+repo, nome, destino = 'rhasspy/piper-voices', sys.argv[1], sys.argv[2]
+revisao = HfApi().model_info(repo).sha
+arquivos = HfApi().list_repo_files(repo, revision=revisao)
+base = next((a[:-len('.onnx')] for a in arquivos if a.endswith('/' + nome + '.onnx')), None)
+if base is None:
+    vozes = sorted({a.rsplit('/', 1)[-1][:-5] for a in arquivos if a.startswith('pt/pt_BR/') and a.endswith('.onnx')})
+    raise SystemExit('Voz %s não existe em %s. Vozes pt_BR disponíveis: %s' % (nome, repo, ', '.join(vozes)))
+pasta = base.rsplit('/', 1)[0]
+for arq in (base + '.onnx', base + '.onnx.json', pasta + '/MODEL_CARD'):
+    if arq in arquivos:
+        hf_hub_download(repo, arq, revision=revisao, local_dir=destino + '/_baixado')
+        print('baixado', arq)
+print(revisao)
+'@
+    Push-Location $raiz
+    try {
+        $saidaVoz = & uv run --no-dev python -c $codigoVoz $versaoVozPiper $pastaVoz
+        if ($LASTEXITCODE -ne 0) { throw 'Falha ao baixar a voz do Piper.' }
+    } finally {
+        Pop-Location
+    }
+    $baixado = Join-Path $pastaVoz '_baixado'
+    Get-ChildItem -Path $baixado -Recurse -File | Move-Item -Destination $pastaVoz -Force
+    Remove-Item -Recurse -Force $baixado
+    if (-not (Test-Path (Join-Path $pastaVoz "$versaoVozPiper.onnx"))) { throw "O modelo $versaoVozPiper.onnx do Piper não foi baixado." }
+    if (-not (Test-Path (Join-Path $pastaVoz "$versaoVozPiper.onnx.json"))) { throw "O $versaoVozPiper.onnx.json do Piper não foi baixado." }
+    Write-Host "voz piper: $versaoVozPiper (revisão $(([string]($saidaVoz | Select-Object -Last 1)).Trim()))"
+    if (Test-Path (Join-Path $pastaVoz 'MODEL_CARD')) {
+        Write-Host '--- MODEL_CARD da voz (licença e origem dos dados) ---'
+        Get-Content (Join-Path $pastaVoz 'MODEL_CARD') | ForEach-Object { Write-Host $_ }
+        Write-Host '--- fim do MODEL_CARD ---'
+    }
 
     # Foundry Local (CLI da Microsoft, modo offline), na versão fixa, com o runtime do Visual C++ de que depende.
     # O instalador do usuário o instala com Add-AppxPackage, sem winget e sem administrador.
@@ -165,6 +206,7 @@ try {
     Baixar "https://raw.githubusercontent.com/astral-sh/uv/$versaoUv/LICENSE-APACHE" (Join-Path $licencas 'uv-LICENSE-APACHE.txt')
     Baixar "https://raw.githubusercontent.com/nodejs/node/v$versaoNode/LICENSE" (Join-Path $licencas 'nodejs-LICENSE.txt')
     Copy-Item -Force (Join-Path $pastaDesktop 'LICENSE') (Join-Path $licencas 'electron-LICENSE.txt')
+    if (Test-Path (Join-Path $pastaVoz 'MODEL_CARD')) { Copy-Item -Force (Join-Path $pastaVoz 'MODEL_CARD') (Join-Path $licencas 'voz-piper-MODEL_CARD.txt') }
     Copy-Item -Force (Join-Path $pastaDesktop 'LICENSES.chromium.html') (Join-Path $licencas 'chromium-LICENSES.html')
     Write-Host "Pacote montado em $Destino"
 } finally {
