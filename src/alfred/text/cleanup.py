@@ -28,9 +28,26 @@ _HISTORICO = re.compile(
 # texto é frase comum ("Enviado de São Paulo").
 _ASSINATURA = re.compile(
     r"^[ \t]*(?:--(?=\s|$)|Enviado (?:do|pelo|pela|via|de) |Sent from my |_{5,})"
-    r"|\s(?:--(?=\s)|Enviado (?:do|da|pelo|pela) (?:meu|minha) |Enviado via |Sent from my |_{5,})",
+    r"|\s(?:Enviado (?:do|da|pelo|pela) (?:meu|minha) |Enviado via |Sent from my |_{5,})",
     re.IGNORECASE | re.MULTILINE,
 )
+
+# ` -- ` no meio da linha: assinatura só se o que sobra é curto (nome e cargo), sem pontuação final.
+_TRACO_DUPLO = re.compile(r"\s--(?=\s)")
+MAX_PALAVRAS_ASSINATURA = 4
+
+
+def _corte_traco_duplo(texto: str) -> int | None:
+    for achado in _TRACO_DUPLO.finditer(texto):
+        resto = texto[achado.end() :].split()
+        if (
+            1 <= len(resto) <= MAX_PALAVRAS_ASSINATURA
+            and "--" not in resto
+            and resto[-1][-1] not in ".!?…"
+        ):
+            return achado.start()
+    return None
+
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _TELEFONE = re.compile(
@@ -45,6 +62,9 @@ def retirar_historico(texto: str) -> str:
     if not texto:
         return ""
     cortes = [m.start() for m in (_HISTORICO.search(texto), _ASSINATURA.search(texto)) if m]
+    traco = _corte_traco_duplo(texto)
+    if traco is not None:
+        cortes.append(traco)
     if cortes:
         texto = texto[: min(cortes)].rstrip() + "\n" + MARCADOR_CORTE
     linhas = [linha for linha in texto.splitlines() if not linha.lstrip().startswith(">")]

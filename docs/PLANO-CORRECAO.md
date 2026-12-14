@@ -133,7 +133,7 @@ Commit 8e313b1 (já na `main`). Achados: L-1 e L-2 (`cacador-logica`) e F-1 (`ca
   - Defeito: `main` encerra com código 1 quando falta `GEMINI_API_KEY`, mas a mensagem manda usar a tela de configurações, que só existe com o app no ar.
   - Arquivos: `src/alfred/engines/presets.py` (`ErroChaveAusente`), `src/alfred/engines/__init__.py`, `src/alfred/app.py`; testes em `tests/engines/test_presets.py` e `tests/smoke/`.
   - Aceite: `test_main_sobe_sem_chave` e `test_resolver_sem_chave_levanta_erro_com_modelo` falham antes e passam depois.
-- [ ] **FC-r3-T02** ` -- ` no meio da linha só corta resto curto · média · origem: L-1
+- [x] **FC-r3-T02** ` -- ` no meio da linha só corta resto curto · média · origem: L-1
   - Arquivos: `src/alfred/text/cleanup.py`; `tests/text/test_cleanup.py`.
   - Aceite: `test_traco_duplo_no_meio_da_frase_mantem_o_resto` falha antes e passa depois.
 - [ ] **FC-r3-T03** Parágrafo do tamanho do orçamento não vira trecho vazio · baixa · origem: L-2

@@ -102,3 +102,15 @@ def test_campo_curto_nao_corta_enviado_de_novo() -> None:
 def test_campo_curto_para_o_usuario_mantem_menor_e_maior() -> None:
     assert campo_curto("Call <A>", limite=100, sinais=False) == "Call <A>"
     assert campo_curto("Call <A>", limite=100) == "Call ‹A›"
+
+
+def test_traco_duplo_no_meio_da_frase_mantem_o_resto() -> None:
+    limpo = preparar_para_motor("Reunião adiada -- remarcamos para sexta às 10h.")
+    assert limpo == "Reunião adiada -- remarcamos para sexta às 10h."
+    assert preparar_para_motor("Segue o contrato -- ver cláusula 3 e anexo 2 abaixo") == (
+        "Segue o contrato -- ver cláusula 3 e anexo 2 abaixo"
+    )
+
+
+def test_traco_duplo_com_nome_curto_no_fim_continua_assinatura() -> None:
+    assert preparar_para_motor("Pode confirmar? -- Ana Exemplo") == "Pode confirmar?\n[…]"
