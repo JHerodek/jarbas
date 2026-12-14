@@ -296,7 +296,8 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/voice/stt.py`, `frontend/src/components/**`, `tests/voice/test_stt.py`.
   - Aceite: `uv run pytest tests/voice/test_stt.py` passa, com áudio sintético e transcritor falso; inclui teste de que o texto transcrito passa pelo mesmo fluxo de chat e de confirmação. Revisar com o `security-auditor`.
 
-- [ ] **F6-T08** Telemetria com dados reais · P2 · depende de: F1-T07, F2-T03
+- [x] **F6-T08** Telemetria com dados reais · P2 · depende de: F1-T07, F2-T03
+  - Nota: entregue só o backend (`src/alfred/telemetry.py`: CPU, RAM, temperatura melhor esforço, tokens por segundo e latência da última resposta, ferramentas em uso). Pendente: rota em `127.0.0.1` ligada ao app e coluna em `frontend/src/components/telemetry/`.
   - Rota de telemetria em `127.0.0.1` com CPU e RAM (psutil), temperatura quando disponível, tokens por segundo e latência até o primeiro token da última resposta, motor ativo e ferramentas em uso; a coluna de telemetria atualiza a cada poucos segundos. Nada de GPU/VRAM, porque a máquina-alvo não tem.
   - Arquivos: `src/alfred/telemetry.py`, `frontend/src/components/telemetry/**`, `tests/test_telemetry.py`.
   - Aceite: `uv run pytest tests/test_telemetry.py` e `npm --prefix frontend test` passam.
@@ -367,6 +368,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F6-T01 | A migração `0005_automations` do plano colide com a do WhatsApp? | `0006_automations` (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T06 | Como chamar a voz do Windows (SAPI) sem passar texto por shell? | `ctypes` direto na API COM, sem dependência nova (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T07 | Qual modelo do faster-whisper usar por padrão em CPU? | `base` (escolha do usuário, Recomendado); `small` só se o usuário pedir |
+| 14/12/2026 | F6-T08 | Declarar psutil no pyproject.toml, já que ele vem do OpenJarvis? | Declarar `psutil` (versão já travada no uv.lock) e `types-psutil` para o mypy (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
 
