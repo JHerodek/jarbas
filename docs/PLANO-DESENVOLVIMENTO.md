@@ -390,7 +390,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Arquivos: `scripts/install.ps1`, `scripts/start.ps1`, `README.md`.
   - Aceite: o CI da F7-T11 roda o `install.ps1` (sem Foundry) e confere a bridge compilada e os atalhos; passo manual no PR.
   - Feito: `install.ps1` compila a bridge, baixa `base` (faster-whisper) e `qwen3-4b` (se o Foundry existir, aviso se falhar), confere a voz pt-BR e cria os atalhos "Alfred" (menu Iniciar e área de trabalho). O aceite automático depende da F7-T11, que ainda não existe: essa checagem foi pulada e dita no PR. Sem PowerShell no contêiner, o script não foi executado aqui. `start.ps1` não mudou. Passo manual no Windows: rodar o `install.ps1` de ponta a ponta e abrir os atalhos.
-- [ ] **F7-T11** CI no Windows (GitHub Actions) · P0 · depende de: F7-T09
+- [x] **F7-T11** CI no Windows (GitHub Actions) · P0 · depende de: F7-T09
   - Workflow `windows-latest` em cada PR e na `main`, que roda:
     - `scripts\install.ps1`;
     - `uv run pytest` e `npm --prefix frontend test`;
@@ -399,6 +399,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Sem segredos: os testes usam motores e conectores falsos. Um job Linux roda o mesmo conjunto, sem o `install.ps1`.
   - Arquivos: `.github/workflows/ci.yml`, `README.md`.
   - Aceite: o workflow passa no PR da própria tarefa (link no PR).
+  - Feito: `.github/workflows/ci.yml` com dois jobs. Linux: ruff, mypy, pytest com cobertura, vitest, build e smoke. Windows: `scripts\install.ps1`, confere a bridge compilada e os dois atalhos, depois pytest, vitest, ruff, mypy, build e smoke. Aceite: verificado pelo próprio CI no PR (link no PR).
 - [ ] **F7-T12** Instalador `.exe` do Alfred · P1 · depende de: F7-T10, F7-T11
   - Instalador Inno Setup por usuário (`PrivilegesRequired=lowest`, sem administrador e sem Rust). Ele leva:
     - o projeto e a interface compilada;
