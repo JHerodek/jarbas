@@ -13,7 +13,7 @@ Registro da fase de correção, conduzida por `/corrigir-e-revisar`. Dois agente
 
 ## Linha de base
 
-_(preenchida na rodada 1: resultado de pytest, vitest, ruff, mypy e smoke antes de qualquer correção)_
+Commit 4369772 (2026-12-14): pytest 336 passed; vitest 176 passed (31 arquivos); ruff check e format limpos; mypy sem erros (58 arquivos); smoke 9 passed. Sem falhas na linha de base.
 
 ## Descartados
 
