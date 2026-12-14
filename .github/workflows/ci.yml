@@ -59,3 +59,16 @@ jobs:
       - run: uv run mypy src/alfred
       - run: npm --prefix frontend run build
       - run: uv run pytest tests/smoke --no-cov
+
+  desktop:
+    name: Aplicativo desktop (Electron, Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix desktop ci
+      - run: npm --prefix desktop test
+      - name: Abre o app de verdade (janela, /health, X esconde, Sair fecha a porta)
+        run: npm --prefix desktop run e2e

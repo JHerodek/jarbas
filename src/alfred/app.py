@@ -51,6 +51,7 @@ from alfred.voice.stt import criar_backend_local
 
 HOST = "127.0.0.1"
 PORTA = 8765
+VARIAVEL_SEM_NAVEGADOR = "ALFRED_SEM_NAVEGADOR"
 # Origens aceitas nas rotas que confirmam ações: só a própria interface local.
 ORIGENS_PERMITIDAS = frozenset({f"http://{HOST}:{PORTA}", f"http://localhost:{PORTA}"})
 PASTA_INTERFACE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -252,6 +253,8 @@ def main() -> None:
         avisos=avisos,
     )
 
-    threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
+    # O aplicativo desktop (Electron) abre a própria janela e sobe o servidor com esta variável.
+    if os.environ.get(VARIAVEL_SEM_NAVEGADOR) != "1":
+        threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
     servidor = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORTA, log_level="info"))
     servidor.run()

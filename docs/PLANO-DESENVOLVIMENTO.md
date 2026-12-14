@@ -515,6 +515,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 14/12/2026 | F7 | Como distribuir a aplicação pronta? | Instalador `.exe` (Inno Setup, por usuário, sem administrador), gerado no CI como release; os scripts `.ps1` continuam como alternativa (escolha do usuário) |
 | 14/12/2026 | F7 | Incluir CI no Windows? | Sim, GitHub Actions em `windows-latest` (escolha do usuário, Recomendado) |
 | 14/12/2026 | F7-T10 | O download do modelo `base` do faster-whisper falhou por TLS no PC do usuário (huggingface.co inacessível). Como não travar a instalação? | Embutir o modelo no instalador `.exe` (`installer/montar.ps1`, SHA-256 conferido) e copiá-lo para o cache do Hugging Face no `install.ps1`; sem o pacote, a falha do download vira aviso (escolha do usuário, Recomendado) |
+| 14/12/2026 | FU-T09 | Interface como aba do navegador ou aplicativo? | Aplicativo Electron (pedido do usuário, duas vezes); o servidor sobe escondido e o navegador não abre mais pelo app |
 | 14/12/2026 | FU-T02 | Manter a opção de apontar para outro servidor? | Não: a tela fala só com o servidor que a serviu; PWA removido (decisão do plano, pedido do usuário por um aplicativo, não uma aba) |
 | 14/12/2026 | FU-T03 | Qual o motor padrão de uma instalação nova? | Gemini (Recomendado): combina com o CLAUDE.md e com o cartão de chave; sem chave o app cai no Foundry |
 | 14/12/2026 | FU-T03 | Como integrar o ChatGPT? | Usuário pediu login com a conta do ChatGPT; sem API oficial conhecida para isso, fica pendente de verificação (ver plano FU-T17) |

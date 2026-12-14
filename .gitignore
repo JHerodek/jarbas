@@ -34,3 +34,6 @@ CLAUDE-SETUP.md
 
 # Cache do compilador TypeScript (artefato de build)
 *.tsbuildinfo
+
+# Desktop (Electron)
+desktop/node_modules/
