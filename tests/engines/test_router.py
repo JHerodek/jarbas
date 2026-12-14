@@ -205,9 +205,9 @@ async def test_stream_refaz_no_foundry_quando_a_nuvem_falha_antes_do_primeiro_pe
     assert roteador.ultimo_motor == NOME_LOCAL
 
 
-def test_lista_de_modelos_segue_o_motor_disponivel() -> None:
+def test_list_models_inclui_nuvem_sem_rede() -> None:
     roteador = _roteador(MotorFalso("nuvem"), MotorFalso("local"), Sonda(False), Relogio())
-    assert roteador.list_models() == ["modelo-local"]
+    assert roteador.list_models() == ["modelo-nuvem", "modelo-local"]
 
 
 def test_sem_motor_local_e_nuvem_fora_gera_erro_claro() -> None:
