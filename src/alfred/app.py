@@ -37,9 +37,11 @@ from alfred.configuracoes import LoginM365, registrar_rotas
 from alfred.engines import (
     ErroChaveAusente,
     ErroPreset,
+    criar_motor_nuvem,
     preparar_ambiente,
     resolver,
 )
+from alfred.engines.modelo_rapido import Reavaliador, escolher_com_descoberta
 from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
 from alfred.engines.router import ErroSemMotor, sonda_padrao
 from alfred.extensions import registrar_extensoes
@@ -54,6 +56,8 @@ from alfred.voice.stt import criar_backend_local
 HOST = "127.0.0.1"
 PORTA = 8765
 VARIAVEL_SEM_NAVEGADOR = "ALFRED_SEM_NAVEGADOR"
+# Fixa o modelo do Gemini e desliga a escolha automática do mais rápido.
+VARIAVEL_MODELO_GEMINI = "ALFRED_MODELO_GEMINI"
 # Origens aceitas nas rotas que confirmam ações: só a própria interface local.
 ORIGENS_PERMITIDAS = frozenset({f"http://{HOST}:{PORTA}", f"http://localhost:{PORTA}"})
 PASTA_INTERFACE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -210,6 +214,17 @@ def construir_app(
     return app
 
 
+def _escolher_modelo_gemini(chave: str, padrao: str) -> str:
+    """Mede os modelos do Gemini disponíveis para a chave e devolve o mais rápido."""
+    escolha = escolher_com_descoberta(criar_motor_nuvem(), chave)
+    if escolha is None:
+        print(f"Não consegui medir os modelos do Gemini; usando {padrao}.")
+        return padrao
+    segundos = escolha.tempos[escolha.modelo]
+    print(f"Gemini: o modelo mais rápido agora é {escolha.modelo} ({segundos:.1f} s).")
+    return escolha.modelo
+
+
 def main() -> None:
     """Ponto de entrada do comando `alfred`."""
     pasta = pasta_dados()
@@ -230,6 +245,7 @@ def main() -> None:
     # de nuvem explícito (ex.: claude, desligado) muda o preset resolvido.
     preset_nuvem = "gemini" if motor_principal == "foundry" else motor_principal
     modelo: str
+    reavaliar_gemini: str | None = None
     try:
         resolvido = resolver(preset_nuvem, ambiente=os.environ, guardado=guardados)
     except ErroChaveAusente as erro:
@@ -243,8 +259,21 @@ def main() -> None:
     else:
         preparar_ambiente(resolvido)
         modelo = resolvido.modelo
+        if resolvido.nome == "gemini" and not os.environ.get(VARIAVEL_MODELO_GEMINI):
+            # O Google aposenta nomes de modelo: o Alfred mede os disponíveis e usa o mais rápido.
+            modelo = _escolher_modelo_gemini(resolvido.chave, modelo)
+            reavaliar_gemini = resolvido.chave
 
     roteador = servicos.roteador(preferir_local=motor_principal == "foundry", modelo_nuvem=modelo)
+    if reavaliar_gemini is not None:
+        chave_gemini = reavaliar_gemini
+        reavaliador = Reavaliador(
+            roteador,
+            criar_motor_nuvem(),
+            escolher=lambda motor: escolher_com_descoberta(motor, chave_gemini),
+        )
+        roteador.definir_ao_falhar_nuvem(reavaliador.pedir)
+        reavaliador.iniciar()
     avisos = Avisos()
     iniciar_fila(servicos.fila(), criar_executor_da_fila(servicos.portao()), avisos)
     app = construir_app(

@@ -27,7 +27,9 @@ class Preset:
 
 
 PRESETS: dict[str, Preset] = {
-    "gemini": Preset("gemini", "gemini-2.5-flash", "GEMINI_API_KEY"),
+    # Alias do Google que acompanha o Flash vigente. Nomes fixos (ex.: 2.5-flash) são aposentados
+    # para contas novas e passam a dar 404. O app mede e usa o mais rápido (modelo_rapido).
+    "gemini": Preset("gemini", "gemini-flash-latest", "GEMINI_API_KEY"),
     # Desligado: o modelo [PREENCHER] entra quando for liberado.
     "claude": Preset("claude", None, "ANTHROPIC_API_KEY"),
 }
