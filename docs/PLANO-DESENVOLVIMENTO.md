@@ -141,7 +141,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/engines/{__init__,presets}.py`, `tests/engines/test_presets.py`.
   - Aceite: `uv run pytest tests/engines/test_presets.py` passa, incluindo um teste que troca o preset para `claude` e verifica que o motor de nuvem do OpenJarvis é chamado com um modelo Anthropic (com cliente falso).
 
-- [ ] **F2-T02** Motor Foundry Local · P0 · depende de: F1-T06
+- [x] **F2-T02** Motor Foundry Local · P0 · depende de: F1-T06
   - Registrar o motor `foundry` no `EngineRegistry` com a mesma base de `openjarvis/engine/openai_compat_engines.py`. Descobrir o endereço rodando `foundry service status` com argumentos fixos (a porta muda) e aceitar só `localhost`/`127.0.0.1`. Modelo padrão `qwen3-4b` (confirmar o apelido no catálogo do Foundry e registrar no PR).
   - **Pergunta pronta:** "F2-T02: como o Foundry Local será instalado na máquina corporativa?" Opções:
     - "winget sem administrador (Recomendado)": `winget install Microsoft.FoundryLocal` no escopo do usuário, se a política permitir.
@@ -339,6 +339,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F1-T07 | Ferramentas, sem tela própria ainda? | Página de espera, até a F3 (decidido sem pergunta) |
 | 14/12/2026 | F1-T08 | Avatar em WebGL (three.js) ou Canvas 2D? | Canvas 2D: a tarefa pede a opção mais leve, e não exige dependência nova (escolha da tarefa) |
 | 14/12/2026 | F2-T01 | Modelo do preset Claude, ainda não liberado: como tratar? | Sem modelo padrão: resolver recusa com mensagem clara até o modelo ser informado (decidido sem pergunta, pela tarefa) |
+| 14/12/2026 | F2-T02 | Como o Foundry Local será instalado na máquina corporativa? | winget sem administrador (Recomendado) |
 
 ## 8. Estratégia de testes
 
