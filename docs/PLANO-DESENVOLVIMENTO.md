@@ -514,6 +514,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 14/12/2026 | F7 | O que falta para gerar a aplicação? | Verificado: faltam `google-genai` e `faster-whisper` (F7-T09), a bridge compilada do WhatsApp (F7-T04/T10) e os modelos e atalhos na instalação (F7-T10) |
 | 14/12/2026 | F7 | Como distribuir a aplicação pronta? | Instalador `.exe` (Inno Setup, por usuário, sem administrador), gerado no CI como release; os scripts `.ps1` continuam como alternativa (escolha do usuário) |
 | 14/12/2026 | F7 | Incluir CI no Windows? | Sim, GitHub Actions em `windows-latest` (escolha do usuário, Recomendado) |
+| 14/12/2026 | F7-T10 | O download do modelo `base` do faster-whisper falhou por TLS no PC do usuário (huggingface.co inacessível). Como não travar a instalação? | Embutir o modelo no instalador `.exe` (`installer/montar.ps1`, SHA-256 conferido) e copiá-lo para o cache do Hugging Face no `install.ps1`; sem o pacote, a falha do download vira aviso (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
 

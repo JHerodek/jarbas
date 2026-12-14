@@ -101,11 +101,27 @@ try {
         }
     }
 
+    # Instalador .exe: o modelo vem no pacote (modelos\faster-whisper-base) e é copiado para o cache do
+    # Hugging Face, no layout que o faster-whisper procura. Sem internet para o huggingface.co, ele usa o cache.
+    $modeloEmbutido = Join-Path $raiz 'modelos\faster-whisper-base'
+    $somenteCache = 'False'
+    if (Test-Path (Join-Path $modeloEmbutido 'model.bin')) {
+        Escrever-Passo 'Copiando o modelo base do faster-whisper (escuta) que veio no pacote'
+        $revisao = ([IO.File]::ReadAllText((Join-Path $modeloEmbutido '.revisao'))).Trim()
+        $cacheHub = Obter-Python 'from huggingface_hub.constants import HF_HUB_CACHE; print(HF_HUB_CACHE)'
+        $repoCache = Join-Path $cacheHub 'models--Systran--faster-whisper-base'
+        $snapshot = Join-Path $repoCache "snapshots\$revisao"
+        New-Item -ItemType Directory -Force -Path $snapshot, (Join-Path $repoCache 'refs') | Out-Null
+        Get-ChildItem -File $modeloEmbutido | Where-Object { $_.Name -ne '.revisao' } | Copy-Item -Destination $snapshot -Force
+        [IO.File]::WriteAllText((Join-Path $repoCache 'refs\main'), $revisao)
+        $somenteCache = 'True'
+    }
+
     Escrever-Passo 'Baixando o modelo base do faster-whisper (escuta)'
     # Falha de rede aqui (ex.: TLS interceptado pela rede da empresa) não derruba a instalação:
     # o modelo também baixa no primeiro uso da escuta.
     try {
-        Executar 'uv' @('run', 'python', '-c', "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')")
+        Executar 'uv' @('run', 'python', '-c', "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8', local_files_only=$somenteCache)")
     } catch {
         Write-Warning "Não consegui baixar o modelo base do faster-whisper agora ($($_.Exception.Message)). A escuta fica indisponível até o modelo ser baixado. Depois, rode de novo este script ou: uv run python -c `"from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')`""
     }
