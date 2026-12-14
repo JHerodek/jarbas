@@ -96,7 +96,7 @@ Commit a24c53c. Achados: L-1 a L-6 (`cacador-logica`) e F-1 (`cacador-fluxos`). 
   - Defeito: a prévia mostra remetente e assunto dados pelo motor, mas o envio usa o `id`; `id` com `../` ou `?` navega a outra página do Outlook.
   - Arquivos: `src/alfred/tools/email_reply.py`; `tests/tools/test_email_reply.py`.
   - Aceite: `test_previa_usa_o_email_real_e_ignora_remetente_do_motor` e `test_id_invalido_e_recusado` falham antes e passam depois.
-- [ ] **FC-r2-T02** Menção no Teams só casa `@Nome` inteiro · baixa · origem: L-2
+- [x] **FC-r2-T02** Menção no Teams só casa `@Nome` inteiro · baixa · origem: L-2
   - Arquivos: `src/alfred/automations/teams_summary.py`; `tests/automations/test_teams_summary.py`.
   - Aceite: `test_mencao_nao_casa_nome_parcial_nem_email` falha antes e passa depois.
 - [ ] **FC-r2-T03** Eventos sem `data-id` no mesmo horário não se fundem · baixa · origem: L-3

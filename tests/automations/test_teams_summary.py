@@ -79,6 +79,16 @@ def test_mencao_com_nome_normalizado_bate_com_o_texto() -> None:
     assert [m.id for m in mencoes] == ["M3"]
 
 
+def test_mencao_nao_casa_nome_parcial_nem_email() -> None:
+    mensagens = [
+        _msg("A", "@Anabela, vê isso?"),
+        _msg("B", "escreva para contato@ana.com.br"),
+        _msg("C", "@Ana, vê isso?"),
+        _msg("D", "Obrigado @ana."),
+    ]
+    assert [m.id for m in mencoes_ao_usuario(mensagens, "Ana")] == ["C", "D"]
+
+
 def test_nome_vazio_nao_gera_mencao() -> None:
     assert mencoes_ao_usuario(MENSAGENS, "   ") == []
 

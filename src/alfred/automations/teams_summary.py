@@ -7,6 +7,7 @@ SQLite) e marca as menções ao usuário. Ao motor vão só as mensagens novas, 
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -52,10 +53,12 @@ def mensagens_novas(
 
 def mencoes_ao_usuario(mensagens: Sequence[MensagemTeams], nome: str) -> list[MensagemTeams]:
     """Mensagens que mencionam o usuário (`@Nome`), sem diferenciar maiúsculas."""
-    alvo = f"@{' '.join(nome.split()).lower()}"
-    if alvo == "@":
+    limpo = " ".join(nome.split())
+    if not limpo:
         return []
-    return [m for m in mensagens if alvo in m.texto.lower()]
+    # `@Nome` inteiro: sem letra depois (`@Anabela`) nem antes (`contato@ana.com`).
+    padrao = re.compile(rf"(?<![\w.])@{re.escape(limpo)}(?!\w)", re.IGNORECASE)
+    return [m for m in mensagens if padrao.search(m.texto)]
 
 
 def _mensagens_motor(mensagens: Sequence[MensagemTeams]) -> list[Message]:
