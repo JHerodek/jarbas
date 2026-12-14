@@ -6,6 +6,8 @@ import { projetar } from './projecao';
 
 const FPS_MAXIMO = 30;
 const MALHA: Malha = gerarMalhaCabeca();
+/** Índices dos botões da camisa (vértices do eixo do peito). */
+const BOTOES = MALHA.botoes;
 
 interface Props {
   estado?: EstadoAvatar;
@@ -215,10 +217,25 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
       });
       ctx.shadowBlur = 0;
       for (const i of MALHA.iris) {
-        ctx.fillStyle = 'rgba(165, 243, 252, 0.9)';
+        // Íris com anel e pupila, como um olho de verdade.
+        ctx.strokeStyle = 'rgba(165, 243, 252, 0.9)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(pontos[i].x, pontos[i].y, Math.max(2, escala * 0.02), 0, Math.PI * 2);
+        ctx.arc(pontos[i].x, pontos[i].y, Math.max(3, escala * 0.032), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(207, 250, 254, 0.95)';
+        ctx.beginPath();
+        ctx.arc(pontos[i].x, pontos[i].y, Math.max(1.6, escala * 0.014), 0, Math.PI * 2);
         ctx.fill();
+      }
+      // Botões da camisa.
+      for (const nome of BOTOES) {
+        const p = pontos[nome];
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(2.5, escala * 0.02), 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       // Rótulo do estado e mini onda (a amplitude vem da fala real, nunca de números inventados).
