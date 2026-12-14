@@ -21,8 +21,6 @@ from alfred.text import encurtar_contatos
 
 LIMITE_CARACTERES_PARTE = 4_000
 _PALAVRA = re.compile(r"[a-zà-öø-ÿ0-9]{4,}")
-_CNPJ = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
-_CPF = re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b")
 SEM_TRECHO = (
     "Não achei no documento nenhum trecho ligado à sua pergunta. "
     "Tente outras palavras, como o nome do assunto ou de uma pessoa citada."
@@ -60,7 +58,7 @@ def _neutralizar(texto: str) -> str:
 def _paragrafos(texto: str, *, limite: int = LIMITE_CARACTERES_PARTE) -> list[str]:
     """Parágrafos não vazios, sem `<` nem `>`. Parágrafo longo demais é cortado por espaço."""
     paragrafos: list[str] = []
-    limpo = encurtar_contatos(_CPF.sub("[CPF]", _CNPJ.sub("[CNPJ]", texto)))
+    limpo = encurtar_contatos(texto)
     for bruto in _neutralizar(limpo).split("\n"):
         linha = bruto.strip()
         while len(linha) > limite:

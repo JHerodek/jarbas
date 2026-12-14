@@ -20,6 +20,7 @@ from alfred.automations.teams_summary import CHAVE_NOME_USUARIO, resumir_chat
 from alfred.config import ConfiguracaoAlfred
 from alfred.connectors.outlook_web import executar_sincrono
 from alfred.connectors.teams_transcripts import STATUS_SEM_TRANSCRICAO
+from alfred.engines.router import ErroSemMotor
 from alfred.text import neutralizar
 from alfred.text.vtt import parse_vtt
 from alfred.tools.comum import (
@@ -50,6 +51,12 @@ MENSAGEM_SEM_PASTA = "Escolha a pasta do OneDrive em Configurações antes de le
 MENSAGEM_SEM_TRANSCRICAO = "Não encontrei transcrição dessa reunião."
 MENSAGEM_SEM_NOVIDADES = "Nenhum chat do Teams tem mensagens novas."
 MENSAGEM_SEM_DOCUMENTOS = "A pasta do OneDrive não tem documentos compatíveis."
+MENSAGEM_FOUNDRY_FORA = (
+    "O Foundry Local não respondeu. E-mails, Teams, reuniões e documentos só são resumidos "
+    "pelo motor local; tente de novo quando ele estiver ligado."
+)
+# Teto do texto de um documento enviado para resumo (caracteres). O resto não sai da máquina.
+LIMITE_TEXTO_DOCUMENTO = 30_000
 
 
 class ErroLeitura(Exception):
@@ -70,7 +77,10 @@ class _MotorSobDemanda:
 
     def generate(self, messages: Sequence[Message], *, model: str, **kwargs: Any) -> dict[str, Any]:
         roteador = self._servicos.roteador(preferir_local=False)
-        return dict(roteador.generate(messages, model=model, **kwargs))
+        try:
+            return dict(roteador.gerar_sem_nuvem_de_reserva(messages, model=model, **kwargs))
+        except ErroSemMotor as erro:
+            raise ErroLeitura(MENSAGEM_FOUNDRY_FORA) from erro
 
 
 def _dados(texto: str) -> str:
@@ -236,8 +246,15 @@ def _resumir_documento(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
     def executor(argumentos: Mapping[str, Any]) -> str:
         caminho = _texto_arg(argumentos, "caminho")
         texto = _pasta_ou_erro(servicos).ler_texto(caminho)
+        aviso = ""
+        if len(texto) > LIMITE_TEXTO_DOCUMENTO:
+            aviso = (
+                f"\n\n[Resumo feito só com o início do documento: {LIMITE_TEXTO_DOCUMENTO} "
+                f"de {len(texto)} caracteres.]"
+            )
+            texto = texto[:LIMITE_TEXTO_DOCUMENTO]
         resumo, _partes = resumir_texto(texto, caminho, motor, modelo=MODELO_RESUMO)
-        return _dados(resumo)
+        return _dados(resumo + aviso)
 
     return _ferramenta(
         NOME_RESUMIR_DOCUMENTO,

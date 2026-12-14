@@ -164,6 +164,26 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 return {**resposta, "motor": NOME_NUVEM}
         raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
 
+    def gerar_sem_nuvem_de_reserva(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Para conteúdo de terceiros (e-mail, Teams, reunião, documento).
+
+        Com o Foundry Local como principal, só ele responde: se cair, falha com `ErroSemMotor`
+        e o conteúdo não sai da máquina. Com a nuvem como principal, é a escolha do usuário.
+        """
+        if not self._preferir_local:
+            return self.generate(
+                messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
+            )
+        return self._gerar_local(messages, temperature=temperature, max_tokens=max_tokens, **kwargs)
+
     def _gerar_local(
         self,
         messages: Sequence[Message],

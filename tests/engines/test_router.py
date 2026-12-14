@@ -308,3 +308,24 @@ async def test_foundry_primeiro_stream_usa_o_foundry() -> None:
     assert pedacos == ["oi"]
     assert roteador.ultimo_motor == NOME_LOCAL
     assert nuvem.modelos_usados == []
+
+
+def test_conteudo_de_terceiros_com_foundry_principal_nao_vai_a_nuvem() -> None:
+    nuvem = MotorFalso("nuvem")
+    local = MotorFalso("local", erro=EngineConnectionError("foundry fora"))
+    roteador = _roteador_local_primeiro(nuvem, local, Sonda(True))
+
+    with pytest.raises(ErroSemMotor):
+        roteador.gerar_sem_nuvem_de_reserva(MENSAGENS, model=MODELO_NUVEM)
+    assert nuvem.modelos_usados == []
+
+
+def test_conteudo_de_terceiros_com_nuvem_principal_segue_a_escolha() -> None:
+    nuvem = MotorFalso("nuvem")
+    local = MotorFalso("local")
+    roteador = _roteador_local_primeiro(nuvem, local, Sonda(True))
+    roteador._preferir_local = False  # a nuvem é a principal, escolha do usuário
+
+    resposta = roteador.gerar_sem_nuvem_de_reserva(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_NUVEM

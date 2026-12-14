@@ -71,8 +71,14 @@ def retirar_historico(texto: str) -> str:
     return "\n".join(linhas).strip()
 
 
+_CNPJ = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
+_CPF = re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b")
+
+
 def encurtar_contatos(texto: str) -> str:
-    """Troca endereços de e-mail e telefones por marcadores genéricos."""
+    """Troca CPF, CNPJ, endereços de e-mail e telefones por marcadores genéricos."""
+    texto = _CNPJ.sub("[CNPJ]", texto)
+    texto = _CPF.sub("[CPF]", texto)
     texto = _EMAIL.sub("[e-mail]", texto)
     return _TELEFONE.sub("[telefone]", texto)
 

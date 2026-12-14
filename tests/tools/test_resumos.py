@@ -18,6 +18,7 @@ from alfred.connectors.outlook_calendar_web import EventoAgenda
 from alfred.connectors.outlook_web import ResumoEmail
 from alfred.connectors.teams_transcripts import ResultadoTranscricao
 from alfred.connectors.teams_web import ResumoChat
+from alfred.engines.router import ErroSemMotor
 from alfred.servicos import Servicos
 from alfred.storage.db import abrir, caminho_banco, gravar_setting
 from alfred.storage.migrate import migrar
@@ -44,6 +45,20 @@ class MotorFalso:
     def generate(self, messages: list[Any], *, model: str, **kwargs: Any) -> dict[str, Any]:
         self.chamadas.append(list(messages))
         return {"content": "RESUMO FALSO"}
+
+    def gerar_sem_nuvem_de_reserva(
+        self, messages: list[Any], *, model: str, **kwargs: Any
+    ) -> dict[str, Any]:
+        return self.generate(messages, model=model, **kwargs)
+
+
+class MotorLocalFora:
+    """Foundry principal fora do ar: a nuvem nunca é chamada e o erro chega em pt-BR."""
+
+    def gerar_sem_nuvem_de_reserva(
+        self, messages: list[Any], *, model: str, **kwargs: Any
+    ) -> dict[str, Any]:
+        raise ErroSemMotor("Nem a nuvem nem o Foundry Local responderam.")
 
 
 class OutlookFalso:
@@ -284,3 +299,29 @@ def test_resumo_de_reuniao_guardado_nao_baixa_de_novo(ligadas: Path, motor: Moto
     saida = _ferramentas(servicos)[NOME_REUNIAO].executor({"titulo": "Sprint", "dia": "2026-12-01"})
     assert "Resumo guardado" in saida
     assert motor.chamadas == []
+
+
+def test_foundry_fora_nao_manda_terceiros_a_nuvem(ligadas: Path) -> None:
+    pasta_dir = ligadas / "docs"
+    pasta_dir.mkdir()
+    (pasta_dir / "ata.txt").write_text("Texto qualquer.", encoding="utf-8")
+    servicos = _servicos(ligadas, MotorLocalFora(), onedrive=lambda: PastaOneDrive(pasta_dir))  # type: ignore[arg-type]
+    with pytest.raises(ErroLeitura, match="Foundry Local"):
+        _ferramentas(servicos)[NOME_RESUMIR_DOCUMENTO].executor({"caminho": "ata.txt"})
+
+
+def test_documento_longo_vai_so_ate_o_teto_com_aviso(ligadas: Path, motor: MotorFalso) -> None:
+    from alfred.tools.resumos import LIMITE_TEXTO_DOCUMENTO
+
+    pasta_dir = ligadas / "docs"
+    pasta_dir.mkdir()
+    corpo = "Parágrafo sobre o projeto. " * 2000  # bem acima do teto
+    (pasta_dir / "longo.txt").write_text(corpo, encoding="utf-8")
+    servicos = _servicos(ligadas, motor, onedrive=lambda: PastaOneDrive(pasta_dir))
+    saida = _ferramentas(servicos)[NOME_RESUMIR_DOCUMENTO].executor({"caminho": "longo.txt"})
+
+    enviado = "".join(str(getattr(m, "content", m)) for c in motor.chamadas for m in c)
+    frase = "Parágrafo sobre o projeto."
+    # O documento tem 2000 frases; só as que cabem no teto podem ter chegado ao motor.
+    assert enviado.count(frase) <= LIMITE_TEXTO_DOCUMENTO // len(frase) + 1
+    assert "Resumo feito só com o início do documento" in saida
