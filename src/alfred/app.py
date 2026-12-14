@@ -46,6 +46,7 @@ from alfred.extensions import registrar_extensoes
 from alfred.servicos import Servicos
 from alfred.telemetry import coletar_recursos
 from alfred.tools.confirm import ChamadaFerramenta, PortaoConfirmacao
+from alfred.tools.rotas import registrar_rotas_ferramentas
 from alfred.voice.piper_local import MotorVoz, PiperLocal
 from alfred.voice.rotas import registrar_rotas_voz
 from alfred.voice.sapi_windows import SapiWindows
@@ -176,6 +177,7 @@ def construir_app(
             funcoes=funcoes_do_agendador(servicos),
             origens=ORIGENS_PERMITIDAS,
         )
+        registrar_rotas_ferramentas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_chat(
             app,
             motor=motor,
