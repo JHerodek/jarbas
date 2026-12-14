@@ -379,7 +379,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Verificado em 14/12/2026: o `pyproject.toml` instala só `openjarvis[server]`. Falta `google-genai` (extra `inference-google`): com a chave configurada, o Gemini falha com `Google client not available`, ou seja, o chat online não funciona na instalação real. Falta também `faster-whisper` (extra `speech`), sem o qual a escuta não funciona. Trocar para `openjarvis[server,inference-google,speech]`, atualizar o `uv.lock` e conferir as licenças novas.
   - Arquivos: `pyproject.toml`, `uv.lock`, `tests/test_dependencias.py`.
   - Aceite: `uv run pytest tests/test_dependencias.py` passa (importa `google.genai` e `faster_whisper`; com chave falsa, o `CloudEngine` cria o cliente do Google); `uv run pytest` passa.
-- [ ] **F7-T10** Instalação completa no Windows · P0 · depende de: F7-T04, F7-T07, F7-T09
+- [x] **F7-T10** Instalação completa no Windows · P0 · depende de: F7-T04, F7-T07, F7-T09
   - O `install.ps1` passa a deixar tudo pronto:
     - compila a bridge do WhatsApp (`npm ci` e `tsc`) em `%APPDATA%\Alfred\whatsapp-bridge`;
     - baixa o modelo `qwen3-4b` quando o Foundry Local existe;
@@ -389,6 +389,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - O script continua idempotente e sem administrador. Passo manual no Windows no PR.
   - Arquivos: `scripts/install.ps1`, `scripts/start.ps1`, `README.md`.
   - Aceite: o CI da F7-T11 roda o `install.ps1` (sem Foundry) e confere a bridge compilada e os atalhos; passo manual no PR.
+  - Feito: `install.ps1` compila a bridge, baixa `base` (faster-whisper) e `qwen3-4b` (se o Foundry existir, aviso se falhar), confere a voz pt-BR e cria os atalhos "Alfred" (menu Iniciar e área de trabalho). O aceite automático depende da F7-T11, que ainda não existe: essa checagem foi pulada e dita no PR. Sem PowerShell no contêiner, o script não foi executado aqui. `start.ps1` não mudou. Passo manual no Windows: rodar o `install.ps1` de ponta a ponta e abrir os atalhos.
 - [ ] **F7-T11** CI no Windows (GitHub Actions) · P0 · depende de: F7-T09
   - Workflow `windows-latest` em cada PR e na `main`, que roda:
     - `scripts\install.ps1`;
@@ -420,6 +421,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 - (F7-T07) Trocar o WAV em disco por `SAPI.SpMemoryStream` (sem texto da resposta gravado em arquivo). Hoje a limpeza de sobras só roda ao criar as rotas.
 - (F7-T07) `entrada_de_voz` em `voice/stt.py` não é usada por nenhuma rota; remover no `/validar-e-limpar` ou ligar só com teste.
 - (F7-T07) Checagem de `Host` (DNS rebinding) no app inteiro, não só na voz.
+- (F7-T10) O comando `foundry model download qwen3-4b` não foi verificado (a CLI não está no contêiner e o código do Alfred não o usa). Confirmar no Windows; hoje o passo só avisa se falhar.
 - (F7-T02) Quando a primeira ferramenta de leitura de conteúdo externo entrar, envolver o resultado em `<dados>` (com `neutralizar`) e registrar a exigência na spec.
 
 - (F1-T04) Telemetria do frontend copiado do OpenJarvis (`posthog-js`, `src/lib/analytics.ts`, `OptInModal`): resolvida, removida na F1-T05.
@@ -567,6 +569,7 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T07 | O MediaRecorder grava webm, mas a escuta aceita só WAV. Como entregar WAV? | Decodificar e gravar WAV mono no navegador, sem dependência nova no servidor (decidido sem pergunta) |
 | 14/12/2026 | F7-T07 | Ditado: enviar sozinho ao chat ou só pôr na caixa? | Enviar sozinho, como a spec pede (decidido sem pergunta). Revisão antes do envio fica como sugestão |
 | 14/12/2026 | F7-T07 | Falar as respostas: nova tela ou o que já existe? | Usar o `lib/tts.ts` existente, apontado para `/alfred/voz/falar` (decidido sem pergunta) |
+| 14/12/2026 | F7-T10 | Onde compilar a bridge do WhatsApp? O plano diz %APPDATA%\\Alfred\\whatsapp-bridge, mas o canal do OpenJarvis só lê a pasta padrão dele. | Pasta padrão do OpenJarvis (`_DEFAULT_RUNTIME_DIR`), que o script consulta no próprio pacote. Não edita o OpenJarvis (Recomendado, escolhido pelo usuário) |
 | 14/12/2026 | F7-T07 | Rota extra de disponibilidade? | `/alfred/voz/disponivel` diz se a fala e a escuta estão prontas, para a interface saber sem tentar (decidido sem pergunta) |
 
 ## 12. Próximos passos
