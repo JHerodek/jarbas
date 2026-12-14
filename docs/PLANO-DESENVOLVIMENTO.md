@@ -281,7 +281,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `scripts/install.ps1`, `scripts/start.ps1`, `README.md`.
   - Aceite: `npm --prefix frontend run build` passa; os scripts passam por análise estática, se disponível no contêiner (`pwsh -NoProfile -Command "Invoke-ScriptAnalyzer ..."`); se não, registrar no PR como verificação manual no Windows.
 
-- [ ] **F6-T06** Fala (TTS) em pt-BR com movimento da boca · P1 · depende de: F1-T08, F2-T03
+- [x] **F6-T06** Fala (TTS) em pt-BR com movimento da boca · P1 · depende de: F1-T08, F2-T03 · Feito: backend `TTSSapi` com motor SAPI injetado (texto limpo, desligável, falha sem detalhe interno), e `lipsync` (amplitude → `mouthOpen`, suavizada). Pendente: implementação real do SAPI por `ctypes` na API COM (só verificável no Windows, teste manual) e ligação do lipsync ao `NeuralAvatar` e ao áudio do navegador.
   - O Alfred fala as respostas (desligável). O áudio toca no navegador, e a amplitude, via Web Audio `AnalyserNode`, alimenta o `mouthOpen` do avatar, com o estado `falando` durante a fala. Usar o registro de TTS do OpenJarvis (`TTSRegistry`) quando servir.
   - **Pergunta pronta:** "F6-T06: qual motor de fala o Alfred usa?" Opções:
     - "Voz do Windows (SAPI) pt-BR (Recomendado)": offline e sem custo, funciona com a rede caída; voz menos natural.
@@ -364,6 +364,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F5-T05 | Quais tarefas com documentos entram primeiro? | Relatório a partir de modelo .docx (escolha do usuário, Recomendado). Planilha e ata ficam para depois |
 | 14/12/2026 | F6-T01 | Como as automações rodam, já que o agendador do OpenJarvis usa o agente com ferramentas? | Só funções de leitura do Alfred; ação externa não roda pelo agendador (escolha do usuário, Recomendado) |
 | 14/12/2026 | F6-T01 | A migração `0005_automations` do plano colide com a do WhatsApp? | `0006_automations` (escolha do usuário, Recomendado) |
+| 14/12/2026 | F6-T06 | Como chamar a voz do Windows (SAPI) sem passar texto por shell? | `ctypes` direto na API COM, sem dependência nova (escolha do usuário, Recomendado) |
 
 ## 8. Estratégia de testes
 
