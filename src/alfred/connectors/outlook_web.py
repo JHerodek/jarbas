@@ -77,7 +77,7 @@ def _id_da_mensagem(url: str) -> str:
     return urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
 
 
-def _executar(coro: Coroutine[Any, Any, T]) -> T:
+def executar_sincrono(coro: Coroutine[Any, Any, T]) -> T:
     """Roda uma corrotina do Playwright numa thread própria.
 
     Permite chamar o conector de código síncrono (como o `sync` do OpenJarvis)
@@ -122,7 +122,7 @@ class OutlookWebConnector(BaseConnector):  # type: ignore[misc]
         `since` e `cursor` não são usados: o Outlook Web não expõe data exata
         de forma estável, então cada sincronização relê a lista (limitada).
         """
-        for resumo in _executar(self.listar_emails()):
+        for resumo in executar_sincrono(self.listar_emails()):
             yield Document(
                 doc_id=f"{CONNECTOR_ID}:{resumo.id}",
                 source=CONNECTOR_ID,
@@ -182,6 +182,25 @@ class OutlookWebConnector(BaseConnector):  # type: ignore[misc]
                 corpo=(await corpo.first.inner_text()).strip(),
                 url=url,
             )
+
+    async def enviar_resposta(self, id_mensagem: str, texto: str) -> None:
+        """Responde ao e-mail `id_mensagem` com `texto`. Só deve ser chamado após confirmação.
+
+        Abre o e-mail, clica em "Responder", preenche o corpo e clica em "Enviar".
+        """
+        url = f"{sel.URL_OUTLOOK}/mail/id/{id_mensagem}"
+        async with self._perfil.pagina_logada(url, tempo_limite_ms=self._tempo_limite_ms) as pagina:
+            try:
+                await pagina.get_by_role("button", name="Responder").first.click(
+                    timeout=self._tempo_limite_ms
+                )
+                corpo = pagina.locator(sel.CORPO_RESPOSTA)
+                await corpo.first.fill(texto, timeout=self._tempo_limite_ms)
+                await pagina.get_by_role("button", name="Enviar").first.click(
+                    timeout=self._tempo_limite_ms
+                )
+            except PlaywrightTimeoutError as erro:
+                raise PageChangedError("Não encontrei os botões de resposta do Outlook.") from erro
 
     async def _esperar_lista(self, pagina: Page) -> None:
         try:
