@@ -34,6 +34,12 @@ Itens analisados e recusados. Os agentes recebem esta tabela para não repetir; 
 | 1 | FC-r1-T05 | L-4 | `campos` que não é mapa vira recusa |
 | 1 | FC-r1-T06 | L-5 / F-4 | Exceção inesperada no login M365 vira estado `erro` |
 | 1 | FC-r1-T07 | L-6 | `validar_horario` usa `fullmatch` |
+| 2 | FC-r2-T01 | L-1 / F-1 (r2) | Prévia de `responder_email` vem do e-mail aberto pelo `id`; `id` validado |
+| 2 | FC-r2-T02 | L-2 (r2) | Menção só casa `@Nome` inteiro |
+| 2 | FC-r2-T03 | L-3 (r2) | Evento sem `data-id` usa início e título como id |
+| 2 | FC-r2-T04 | L-4 (r2) | `campo_curto` não corta histórico; agenda mostra o título inteiro |
+| 2 | FC-r2-T05 | L-5 (r2) | Campo da pasta mantém o texto digitado |
+| 2 | FC-r2-T06 | L-6 (r2) | `resolver` recusa caractere nulo |
 
 ## Rodadas
 
