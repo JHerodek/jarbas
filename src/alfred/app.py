@@ -12,6 +12,7 @@ import sqlite3
 import threading
 import webbrowser
 from collections.abc import Callable, Mapping
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,12 @@ from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.server.app import create_app
 
+from alfred.automations.app_scheduler import (
+    funcoes_do_agendador,
+    iniciar_agendador,
+    preparar_automacoes,
+)
+from alfred.automations.rotas import registrar_rotas_automacoes
 from alfred.channels import CanalWhatsApp, estado_do_pareamento
 from alfred.chat import conferir_origem, registrar_rotas_chat
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
@@ -90,6 +97,12 @@ def construir_app(
         )
 
     if servicos is not None:
+        registrar_rotas_automacoes(
+            app,
+            abrir_banco=servicos.abrir_conexao,
+            funcoes=funcoes_do_agendador(servicos),
+            origens=ORIGENS_PERMITIDAS,
+        )
         registrar_rotas_chat(
             app,
             motor=motor,
@@ -109,6 +122,10 @@ def main() -> None:
     criar_pastas(pasta)
     servicos = Servicos(pasta)
     servicos.sincronizar_whatsapp()
+    # Agendador do app: cria o briefing padrão (desligado) e roda as automações vencidas.
+    funcoes_agendadas = funcoes_do_agendador(servicos)
+    preparar_automacoes(servicos.abrir_conexao, funcoes_agendadas, datetime.now())
+    iniciar_agendador(servicos.abrir_conexao, funcoes_agendadas)
     # A tela mostra só a variável do usuário; `preparar_ambiente` copia a chave guardada para
     # `os.environ` e isso não pode passar por variável do usuário.
     ambiente_do_usuario = dict(os.environ)

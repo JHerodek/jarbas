@@ -27,6 +27,10 @@ class ErroAutomacao(Exception):
     """Automação recusada: horário, dias, função ou nome inválidos."""
 
 
+class ErroAutomacaoNaoEncontrada(ErroAutomacao):
+    """Não existe automação com esse id."""
+
+
 @dataclass(frozen=True)
 class Automacao:
     id: str
@@ -38,6 +42,7 @@ class Automacao:
     proxima_execucao: str | None
     ultima_execucao: str | None
     ultimo_erro: str | None
+    ultimo_resultado: str | None = None
 
 
 def validar_horario(horario: str) -> str:
@@ -79,9 +84,7 @@ def criar_automacao(
     agora: datetime,
 ) -> Automacao:
     """Cria automação desligada. A função precisa estar na lista de funções de leitura."""
-    nome_limpo = " ".join(nome.split())
-    if not nome_limpo or len(nome_limpo) > MAX_NOME:
-        raise ErroAutomacao(f"O nome precisa ter de 1 a {MAX_NOME} caracteres.")
+    nome_limpo = _nome_limpo(nome)
     if funcao not in funcoes_registradas:
         raise ErroAutomacao("Função desconhecida para automação.")
     horario_ok = validar_horario(horario)
@@ -105,17 +108,47 @@ def criar_automacao(
     return ler_automacao(conexao, automacao_id)
 
 
+def _nome_limpo(nome: str) -> str:
+    nome_limpo = " ".join(nome.split())
+    if not nome_limpo or len(nome_limpo) > MAX_NOME:
+        raise ErroAutomacao(f"O nome precisa ter de 1 a {MAX_NOME} caracteres.")
+    return nome_limpo
+
+
+def editar_automacao(
+    conexao: sqlite3.Connection,
+    automacao_id: str,
+    *,
+    agora: datetime,
+    nome: str | None = None,
+    horario: str | None = None,
+    dias: str | None = None,
+) -> Automacao:
+    """Muda nome, horário e/ou dias. Automação ligada recalcula a próxima execução."""
+    atual = ler_automacao(conexao, automacao_id)
+    novo_nome = atual.nome if nome is None else _nome_limpo(nome)
+    novo_horario = validar_horario(atual.horario if horario is None else horario)
+    novos_dias = validar_dias(atual.dias if dias is None else dias)
+    proxima = proxima_execucao(novo_horario, novos_dias, agora).isoformat() if atual.ativa else None
+    conexao.execute(
+        "UPDATE automacoes SET nome = ?, horario = ?, dias = ?, proxima_execucao = ? WHERE id = ?",
+        (novo_nome, novo_horario, novos_dias, proxima, automacao_id),
+    )
+    conexao.commit()
+    return ler_automacao(conexao, automacao_id)
+
+
 def ler_automacao(conexao: sqlite3.Connection, automacao_id: str) -> Automacao:
     linha = conexao.execute(
         """
         SELECT id, nome, funcao, horario, dias, ativa, proxima_execucao,
-               ultima_execucao, ultimo_erro
+               ultima_execucao, ultimo_erro, ultimo_resultado
         FROM automacoes WHERE id = ?
         """,
         (automacao_id,),
     ).fetchone()
     if linha is None:
-        raise ErroAutomacao("Automação não encontrada.")
+        raise ErroAutomacaoNaoEncontrada("Automação não encontrada.")
     return _de_linha(linha)
 
 
@@ -123,7 +156,7 @@ def listar_automacoes(conexao: sqlite3.Connection) -> list[Automacao]:
     linhas = conexao.execute(
         """
         SELECT id, nome, funcao, horario, dias, ativa, proxima_execucao,
-               ultima_execucao, ultimo_erro
+               ultima_execucao, ultimo_erro, ultimo_resultado
         FROM automacoes ORDER BY nome, id
         """
     ).fetchall()
@@ -162,19 +195,23 @@ def executar_vencidas(
     resultados: dict[str, str] = {}
     for automacao_id, funcao, horario, dias in vencidas:
         erro: str | None = None
+        resultado: str | None = None
         try:
-            resultados[automacao_id] = funcoes[funcao]()
+            resultado = funcoes[funcao]()
+            resultados[automacao_id] = resultado
         except Exception as falha:
             erro = f"Falhou: {type(falha).__name__}"[:MAX_ERRO]
         conexao.execute(
             """
-            UPDATE automacoes SET ultima_execucao = ?, ultimo_erro = ?, proxima_execucao = ?
+            UPDATE automacoes SET ultima_execucao = ?, ultimo_erro = ?, proxima_execucao = ?,
+                   ultimo_resultado = ?
             WHERE id = ?
             """,
             (
                 agora.isoformat(),
                 erro,
                 proxima_execucao(horario, dias, agora).isoformat(),
+                resultado if erro is None else None,
                 automacao_id,
             ),
         )
@@ -193,4 +230,5 @@ def _de_linha(linha: tuple[object, ...]) -> Automacao:
         proxima_execucao=None if linha[6] is None else str(linha[6]),
         ultima_execucao=None if linha[7] is None else str(linha[7]),
         ultimo_erro=None if linha[8] is None else str(linha[8]),
+        ultimo_resultado=None if linha[9] is None else str(linha[9]),
     )

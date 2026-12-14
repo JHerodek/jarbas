@@ -356,10 +356,11 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Com `whatsapp_baileys` ligado, o app sobe `CanalWhatsApp`, chama `ligar_ao_canal` e liga a tela de pareamento ao canal real; ao desligar, desconecta. A bridge Baileys do OpenJarvis vem só com o fonte TypeScript (sem `dist/bridge.js`), e o canal falha ao conectar: o `CanalWhatsApp` passa a usar uma pasta de execução da bridge dentro da pasta de dados do Alfred (`whatsapp-bridge/`, em vez de `~/.openjarvis`), onde o `install.ps1` (F7-T10) a compila; sem ela, a tela de pareamento mostra o erro em pt-BR. Ferramentas `resumir_whatsapp` (leitura) e `enviar_whatsapp` (externa, destino só de conversa guardada no banco, envio só por `enviar_confirmado`). Revisar com `security-auditor` e `privacy-auditor`.
   - Arquivos: `src/alfred/servicos.py`, `src/alfred/tools/whatsapp.py`, `src/alfred/tools/registry.py`, `tests/channels/test_whatsapp_app.py`.
   - Aceite: CA-10 e CA-17.
-- [ ] **F7-T05** Agendador e briefing no app, tela de automações · P1 · depende de: F7-T03, F7-T04
+- [x] **F7-T05** Agendador e briefing no app, tela de automações · P1 · depende de: F7-T03, F7-T04
   - Thread do app chama `executar_vencidas` a cada 60 s com `briefing_diario` (fontes reais) e as ferramentas de leitura; nunca ferramenta externa. `garantir_automacao_padrao` cria o briefing desligado às 07:30. Último resultado guardado (migração `0007_automation_result` com `up` e `down`, se faltar coluna) e mostrado num cartão no chat. Rotas `/alfred/automacoes` e tela Automações (item Agentes do menu).
   - Arquivos: `src/alfred/automations/app_scheduler.py`, `src/alfred/automations/rotas.py`, `src/alfred/storage/migrations/`, `frontend/src/pages/AgentsPage.tsx`, `tests/automations/test_agendador_app.py`, `tests/automations/test_rotas_automacoes.py`.
   - Aceite: CA-11, CA-12 e CA-17.
+  - Feito: migração `0008_automation_result` (o plano dizia 0007, já usada pela F7-T04); thread do agendador em `app_scheduler.py`; rotas `/alfred/automacoes` (edição e liga/desliga por PATCH, como a spec); painel na tela Agentes e cartão do último resultado no topo do chat. Depende de #162 (mergear antes).
 - [ ] **F7-T06** Fila offline ligada às ferramentas · P2 · depende de: F7-T03
   - Ferramenta de leitura que precisa de rede, sem rede, vira pedido na `FilaOffline`; a cada 60 s, com rede (`sonda_padrao`), `processar` roda e cada resultado vira aviso em `GET /alfred/avisos`, mostrado na interface.
   - Arquivos: `src/alfred/engines/offline_queue.py`, `src/alfred/chat.py`, `src/alfred/app.py`, `frontend/src/`, `tests/engines/test_fila_app.py`.
@@ -553,6 +554,9 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T03 | Resumo de documento grande: qual limite de texto enviado ao Gemini? | Teto de 30 mil caracteres com aviso ao usuário (Recomendado) |
 | 14/12/2026 | F7-T04 | Como guardar o nome do contato (o bridge envia só remetente, texto, id e jid)? | Rótulos "Contato N" no banco; o motor só vê o rótulo; a prévia na tela mostra número ou grupo (Recomendado). A opção "guardar o nome que o WhatsApp informa" foi escolhida, mas o bridge não envia nome: substituída por esta |
 | 14/12/2026 | F7-T04 | Envio pelo chat com o nome do contato indisponível? | Envio continua, pelo rótulo, com confirmação na tela (Recomendado) |
+| 14/12/2026 | F7-T05 | A migração do último resultado se chama `0007_automation_result`, mas 0007 já é da F7-T04. Renumerar? | Usar `0008_automation_result`, com `up` e `down` (decidido sem pergunta: só o número muda) |
+| 14/12/2026 | F7-T05 | Rotas de edição e de liga/desliga: PUT ou PATCH? | PATCH, como a spec pede para a edição (decidido sem pergunta) |
+| 14/12/2026 | F7-T05 | Onde fica a tela Automações? | Painel no topo da tela Agentes, sem rota nova (decidido sem pergunta, conforme a spec) |
 
 ## 12. Próximos passos
 

@@ -70,6 +70,7 @@ import { ToolCallCard } from '../components/Chat/ToolCallCard';
 import { getAgentSchedule, normalizeAgentSchedule } from '../lib/agent-schedule';
 import { agentes as tx } from '../i18n/pt-BR/agentes';
 import { comum } from '../i18n/pt-BR/comum';
+import { PainelAutomacoes } from '../components/Automacoes/PainelAutomacoes';
 
 // ---------------------------------------------------------------------------
 // Status helpers
@@ -3875,6 +3876,7 @@ export function AgentsPage() {
   return (
     <div className="flex-1 overflow-y-auto px-6 py-10">
       <div className="max-w-5xl mx-auto">
+      <PainelAutomacoes />
       {/* Launch wizard modal */}
       {showWizard && (
         <LaunchWizard
