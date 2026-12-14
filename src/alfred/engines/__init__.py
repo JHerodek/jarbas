@@ -2,6 +2,7 @@
 
 from alfred.engines.presets import (
     PRESETS,
+    ErroChaveAusente,
     ErroPreset,
     MotorResolvido,
     Preset,
@@ -12,6 +13,7 @@ from alfred.engines.presets import (
 
 __all__ = [
     "PRESETS",
+    "ErroChaveAusente",
     "ErroPreset",
     "MotorResolvido",
     "Preset",

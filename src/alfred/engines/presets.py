@@ -37,6 +37,15 @@ class ErroPreset(Exception):
     """Motor desconhecido, sem modelo liberado ou sem chave. A mensagem é para o usuário."""
 
 
+class ErroChaveAusente(ErroPreset):
+    """O preset existe e tem modelo, mas falta a chave. Guarda nome e modelo para o app subir."""
+
+    def __init__(self, mensagem: str, *, nome: str, modelo: str) -> None:
+        super().__init__(mensagem)
+        self.nome = nome
+        self.modelo = modelo
+
+
 @dataclass(frozen=True)
 class MotorResolvido:
     """Motor pronto para uso: nome, modelo e chave (nunca exibida)."""
@@ -77,10 +86,12 @@ def resolver(
     fontes = os.environ if ambiente is None else ambiente
     chave = _chave(preset.variavel_chave, fontes, guardado)
     if chave is None:
-        raise ErroPreset(
+        raise ErroChaveAusente(
             f"Falta a chave {preset.variavel_chave}. Defina a variável de ambiente "
             f"{preset.variavel_chave} ou informe a chave na tela de configurações "
-            "e rode `alfred` de novo."
+            "e rode `alfred` de novo.",
+            nome=nome,
+            modelo=modelo_final,
         )
     return MotorResolvido(nome, modelo_final, preset.variavel_chave, chave)
 

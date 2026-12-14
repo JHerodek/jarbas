@@ -117,3 +117,25 @@ Commit a24c53c. Achados: L-1 a L-6 (`cacador-logica`) e F-1 (`cacador-fluxos`). 
 - [x] **FC-r2-T06** `PastaOneDrive.resolver` recusa caractere nulo · baixa · origem: L-6
   - Arquivos: `src/alfred/connectors/onedrive_folder.py`; `tests/connectors/test_onedrive_folder.py`.
   - Aceite: `test_resolver_recusa_caractere_nulo` falha antes e passa depois.
+
+
+## Rodada 3
+
+Commit 8e313b1 (já na `main`). Achados: L-1 e L-2 (`cacador-logica`) e F-1 (`cacador-fluxos`). Todos confirmados (L-2 reproduzido; F-1 e L-1 lidos no código e reproduzidos pelo agente). Decisões do usuário em "Decisões tomadas" do plano principal.
+
+| ID | Gravidade | Ação |
+|---|---|---|
+| F-1 | média | confirmado: sem chave do Gemini o `alfred` sai antes de subir a tela de configurações |
+| L-1 | média | confirmado: ` -- ` no meio da linha corta frase normal (cenário parcialmente novo; a rodada 1 só tratou `De:`) |
+| L-2 | baixa | confirmado (reproduzido): parágrafo de 4000 caracteres vira trecho vazio |
+
+- [x] **FC-r3-T01** Subir o Alfred mesmo sem chave do Gemini · média · origem: F-1
+  - Defeito: `main` encerra com código 1 quando falta `GEMINI_API_KEY`, mas a mensagem manda usar a tela de configurações, que só existe com o app no ar.
+  - Arquivos: `src/alfred/engines/presets.py` (`ErroChaveAusente`), `src/alfred/engines/__init__.py`, `src/alfred/app.py`; testes em `tests/engines/test_presets.py` e `tests/smoke/`.
+  - Aceite: `test_main_sobe_sem_chave` e `test_resolver_sem_chave_levanta_erro_com_modelo` falham antes e passam depois.
+- [ ] **FC-r3-T02** ` -- ` no meio da linha só corta resto curto · média · origem: L-1
+  - Arquivos: `src/alfred/text/cleanup.py`; `tests/text/test_cleanup.py`.
+  - Aceite: `test_traco_duplo_no_meio_da_frase_mantem_o_resto` falha antes e passa depois.
+- [ ] **FC-r3-T03** Parágrafo do tamanho do orçamento não vira trecho vazio · baixa · origem: L-2
+  - Arquivos: `src/alfred/automations/document_summary.py`; `tests/automations/test_document_summary.py`.
+  - Aceite: `test_paragrafo_do_tamanho_do_orcamento_e_escolhido` falha antes e passa depois.

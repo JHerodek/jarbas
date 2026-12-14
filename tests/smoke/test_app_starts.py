@@ -129,21 +129,38 @@ def test_registrar_extensoes_e_idempotente() -> None:
     assert registrar_extensoes() == ("foundry", "outlook_web", "teams_web")
 
 
-def test_main_sem_chave_para_com_mensagem_em_portugues(
+def test_main_sobe_sem_chave_e_avisa_em_portugues(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
+    iniciados: dict[str, Any] = {}
+    monkeypatch.setattr(alfred_app.threading, "Timer", _TimerFalso)
+    monkeypatch.setattr(alfred_app.uvicorn.Server, "run", lambda self: iniciados.update(ok=True))
+
+    main()
+
+    assert iniciados == {"ok": True}
+    saida = capsys.readouterr().out
+    assert "GEMINI_API_KEY" in saida
+    assert "Foundry Local" in saida
+    assert "GEMINI_API_KEY" not in alfred_app.os.environ
+
+
+def test_main_com_motor_desconhecido_continua_saindo_com_erro(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(alfred_app, "pasta_dados", lambda: tmp_path)
+    monkeypatch.setattr(
+        alfred_app, "ConfiguracaoAlfred", lambda: type("C", (), {"motor_ativo": "claude"})()
+    )
 
     with pytest.raises(SystemExit) as erro:
         main()
 
     assert erro.value.code == 1
-    saida = capsys.readouterr().out
-    assert "GEMINI_API_KEY" in saida
-    assert "alfred" in saida
 
 
 def test_main_usa_chave_guardada_e_sobe_servidor(
