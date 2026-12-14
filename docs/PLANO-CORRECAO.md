@@ -77,3 +77,37 @@ Commit 4369772. Achados: L-1 a L-6 (`cacador-logica`) e F-1 a F-4 (`cacador-flux
 - [x] **FC-r1-T07** `validar_horario` recusa quebra de linha final · baixa · origem: L-6
   - Arquivos: `src/alfred/automations/scheduler.py`; `tests/automations/test_scheduler.py`.
   - Aceite: `test_horario_com_quebra_de_linha_e_recusado` falha antes e passa depois.
+
+
+## Rodada 2
+
+Commit a24c53c. Achados: L-1 a L-6 (`cacador-logica`) e F-1 (`cacador-fluxos`). F-1 = L-1 (duplicata). Todos confirmados (reproduzidos ou lidos no código).
+
+| ID | Gravidade | Ação |
+|---|---|---|
+| L-1 / F-1 | média | confirmado; decisão do usuário em "Decisões tomadas" (FC-r2-T01) |
+| L-2 | baixa | confirmado |
+| L-3 | baixa | confirmado |
+| L-4 | baixa | confirmado (reproduzido) |
+| L-5 | baixa | confirmado |
+| L-6 | baixa | confirmado (reproduzido) |
+
+- [x] **FC-r2-T01** Prévia de `responder_email` vem do e-mail real, e `id` é validado · média · origem: L-1 / F-1
+  - Defeito: a prévia mostra remetente e assunto dados pelo motor, mas o envio usa o `id`; `id` com `../` ou `?` navega a outra página do Outlook.
+  - Arquivos: `src/alfred/tools/email_reply.py`; `tests/tools/test_email_reply.py`.
+  - Aceite: `test_previa_usa_o_email_real_e_ignora_remetente_do_motor` e `test_id_invalido_e_recusado` falham antes e passam depois.
+- [ ] **FC-r2-T02** Menção no Teams só casa `@Nome` inteiro · baixa · origem: L-2
+  - Arquivos: `src/alfred/automations/teams_summary.py`; `tests/automations/test_teams_summary.py`.
+  - Aceite: `test_mencao_nao_casa_nome_parcial_nem_email` falha antes e passa depois.
+- [ ] **FC-r2-T03** Eventos sem `data-id` no mesmo horário não se fundem · baixa · origem: L-3
+  - Arquivos: `src/alfred/connectors/outlook_calendar_web.py`; teste em `tests/connectors/`.
+  - Aceite: `test_eventos_sem_id_no_mesmo_horario_ficam_os_dois` falha antes e passa depois.
+- [ ] **FC-r2-T04** Campos curtos não passam pelo corte de histórico · baixa · origem: L-4
+  - Arquivos: `src/alfred/text/cleanup.py` (`campo_curto`), `email_summary.py`, `agenda.py`, `teams_summary.py`; testes em `tests/text/` e `tests/automations/`.
+  - Aceite: `test_campo_curto_nao_corta_enviado_de_novo` falha antes e passa depois.
+- [ ] **FC-r2-T05** Campo da pasta do OneDrive mantém o texto digitado ao alternar integração · baixa · origem: L-5
+  - Arquivos: `frontend/src/components/configuracoes/ConfiguracoesAlfred.tsx`; teste vitest ao lado.
+  - Aceite: o teste vitest novo falha antes e passa depois.
+- [ ] **FC-r2-T06** `PastaOneDrive.resolver` recusa caractere nulo · baixa · origem: L-6
+  - Arquivos: `src/alfred/connectors/onedrive_folder.py`; `tests/connectors/test_onedrive_folder.py`.
+  - Aceite: `test_resolver_recusa_caractere_nulo` falha antes e passa depois.
