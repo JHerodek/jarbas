@@ -5,10 +5,11 @@ Teams Web. Nada disso vai para o repositório, para log ou para o motor de IA.
 """
 
 from alfred.browser.errors import ErroNavegador, LoginRequiredError, PageChangedError
-from alfred.browser.profile import PerfilNavegador, url_de_login
+from alfred.browser.profile import PerfilNavegador, garantir_sessao, url_de_login
 
 __all__ = [
     "ErroNavegador",
+    "garantir_sessao",
     "LoginRequiredError",
     "PageChangedError",
     "PerfilNavegador",

@@ -116,5 +116,5 @@ def test_modelo_padrao_e_qwen3_4b() -> None:
 
 
 def test_registrar_extensoes_registra_o_motor_foundry() -> None:
-    assert registrar_extensoes() == ("foundry",)
+    assert registrar_extensoes() == ("foundry", "outlook_web")
     assert EngineRegistry.get("foundry") is FoundryEngine

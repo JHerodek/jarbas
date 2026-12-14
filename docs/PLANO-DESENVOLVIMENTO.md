@@ -178,7 +178,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/browser/{__init__,profile,errors}.py`, `tests/browser/test_profile.py`.
   - Aceite: `uv run pytest tests/browser/test_profile.py` passa, com Chromium em modo headless e páginas locais simulando "logado" e "login necessário".
 
-- [ ] **F3-T02** Conector Outlook Web: e-mails · P0 · depende de: F3-T01
+- [x] **F3-T02** Conector Outlook Web: e-mails · P0 · depende de: F3-T01
   - Registrar o conector `outlook_web` no `ConnectorRegistry`: lista e-mails da Caixa de Entrada (remetente, assunto, data, prévia, lido ou não) e abre o corpo de um e-mail, em outlook.office.com. Somente leitura. Seletores por papel ou rótulo.
   - Arquivos: `src/alfred/connectors/outlook_web.py`, `src/alfred/browser/selectors/outlook.py`, `tests/connectors/test_outlook_web.py`, `tests/fixtures/pages/outlook_inbox.html`, `tests/fixtures/pages/outlook_message.html` (sintéticos).
   - Aceite: `uv run pytest tests/connectors/test_outlook_web.py` passa com as fixtures; mudança de estrutura gera `PageChangedError`, sem travar. Passo manual no Windows descrito no PR.
@@ -344,6 +344,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F3-T01 | Como o login no Microsoft 365 deve acontecer? | Janela visível; o usuário entra uma vez, sem senha guardada (Recomendado) |
 | 14/12/2026 | F3-T01 | Como detectar sessão expirada? | Redirecionamento para tela de login (host da Microsoft); sem depender de texto da página (Recomendado) |
 | 14/12/2026 | F3-T01 | Onde fica o perfil do navegador? | `browser-profile/` em `%APPDATA%\Alfred`, fora do repositório (Recomendado) |
+| 14/12/2026 | F3-T02 | Quais pastas do Outlook ler além da Caixa de Entrada? | Todas as pastas do painel lateral, somente leitura (escolha do usuário) |
 
 ## 8. Estratégia de testes
 

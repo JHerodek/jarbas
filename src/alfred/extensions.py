@@ -7,8 +7,10 @@ Foundry Local (offline).
 
 from __future__ import annotations
 
-from openjarvis.core.registry import EngineRegistry
+from openjarvis.core.registry import ConnectorRegistry, EngineRegistry
 
+from alfred.connectors.outlook_web import CONNECTOR_ID as ID_OUTLOOK_WEB
+from alfred.connectors.outlook_web import OutlookWebConnector
 from alfred.engines.foundry import FoundryEngine
 
 NOME_MOTOR_FOUNDRY = "foundry"
@@ -21,4 +23,8 @@ def registrar_extensoes() -> tuple[str, ...]:
     except KeyError:
         # register_value recusa chave repetida, e a aplicação pode montar o app mais de uma vez.
         EngineRegistry.register_value(NOME_MOTOR_FOUNDRY, FoundryEngine)
-    return (NOME_MOTOR_FOUNDRY,)
+    try:
+        ConnectorRegistry.get(ID_OUTLOOK_WEB)
+    except KeyError:
+        ConnectorRegistry.register_value(ID_OUTLOOK_WEB, OutlookWebConnector)
+    return (NOME_MOTOR_FOUNDRY, ID_OUTLOOK_WEB)
