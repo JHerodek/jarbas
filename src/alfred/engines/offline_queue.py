@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable
-from dataclasses import dataclass
+import threading
+from collections import deque
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
@@ -17,7 +19,9 @@ ESTADO_PENDENTE = "pendente"
 ESTADO_CONCLUIDO = "concluido"
 ESTADO_FALHOU = "falhou"
 
-Executor = Callable[[str, dict[str, Any]], None]
+# O executor devolve o texto do resultado (vira aviso) ou None quando não há o que mostrar.
+Executor = Callable[[str, dict[str, Any]], str | None]
+LIMITE_AVISOS = 50
 
 
 @dataclass(frozen=True)
@@ -33,6 +37,7 @@ class ResumoProcessamento:
     concluidos: int
     falhas: int
     aviso: str | None
+    resultados: tuple[str, ...] = field(default=())
 
 
 def _agora() -> str:
@@ -72,9 +77,10 @@ class FilaOffline:
 
         concluidos = 0
         falhas = 0
+        resultados: list[str] = []
         for pedido in self.pendentes():
             try:
-                executor(pedido.tipo, pedido.carga)
+                saida = executor(pedido.tipo, pedido.carga)
             except Exception as exc:
                 falhas += 1
                 self._conexao.execute(
@@ -89,8 +95,28 @@ class FilaOffline:
                 (ESTADO_CONCLUIDO, pedido.id),
             )
             concluidos += 1
+            if saida:
+                resultados.append(saida)
 
         aviso = (
             f"{concluidos} pedido(s) feito(s) offline foram enviados agora." if concluidos else None
         )
-        return ResumoProcessamento(concluidos, falhas, aviso)
+        return ResumoProcessamento(concluidos, falhas, aviso, tuple(resultados))
+
+
+class Avisos:
+    """Avisos prontos para a interface, na memória do processo. Leitura esvazia a lista."""
+
+    def __init__(self) -> None:
+        self._fila: deque[str] = deque(maxlen=LIMITE_AVISOS)
+        self._trava = threading.Lock()
+
+    def adicionar(self, textos: Iterable[str]) -> None:
+        with self._trava:
+            self._fila.extend(textos)
+
+    def drenar(self) -> list[str]:
+        with self._trava:
+            textos = list(self._fila)
+            self._fila.clear()
+            return textos

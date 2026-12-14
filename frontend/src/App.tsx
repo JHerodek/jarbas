@@ -15,6 +15,7 @@ import { ConfiguracoesAlfredPage } from './components/configuracoes/Configuracoe
 import { CommandPalette } from './components/CommandPalette';
 import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
+import { AvisosOffline } from './components/Avisos/AvisosOffline';
 import { useAppStore } from './lib/store';
 import { fetchModels, fetchServerInfo, fetchSavings, isTauri } from './lib/api';
 
@@ -126,6 +127,7 @@ export default function App() {
         </Route>
       </Routes>
       <Toaster position="bottom-right" />
+      <AvisosOffline />
       {commandPaletteOpen && <CommandPalette />}
     </>
   );

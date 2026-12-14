@@ -361,10 +361,11 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Arquivos: `src/alfred/automations/app_scheduler.py`, `src/alfred/automations/rotas.py`, `src/alfred/storage/migrations/`, `frontend/src/pages/AgentsPage.tsx`, `tests/automations/test_agendador_app.py`, `tests/automations/test_rotas_automacoes.py`.
   - Aceite: CA-11, CA-12 e CA-17.
   - Feito: migração `0008_automation_result` (o plano dizia 0007, já usada pela F7-T04); thread do agendador em `app_scheduler.py`; rotas `/alfred/automacoes` (edição e liga/desliga por PATCH, como a spec); painel na tela Agentes e cartão do último resultado no topo do chat. Depende de #162 (mergear antes).
-- [ ] **F7-T06** Fila offline ligada às ferramentas · P2 · depende de: F7-T03
+- [x] **F7-T06** Fila offline ligada às ferramentas · P2 · depende de: F7-T03
   - Ferramenta de leitura que precisa de rede, sem rede, vira pedido na `FilaOffline`; a cada 60 s, com rede (`sonda_padrao`), `processar` roda e cada resultado vira aviso em `GET /alfred/avisos`, mostrado na interface.
   - Arquivos: `src/alfred/engines/offline_queue.py`, `src/alfred/chat.py`, `src/alfred/app.py`, `frontend/src/`, `tests/engines/test_fila_app.py`.
   - Aceite: CA-13 e CA-17.
+  - Feito: `chat.conversar` enfileira a leitura de navegador (e-mail, agenda, Teams, reunião) quando falha com `ErroNavegador` e a sonda diz que não há rede; o motor recebe "Sem conexão agora...". `app.iniciar_fila` roda a fila a cada 60 s, com `sonda_padrao`, e o executor só aceita as quatro leituras, sempre pelo portão. Resultados viram avisos em `GET /alfred/avisos` (entrega única), e a interface os mostra em `components/Avisos/AvisosOffline.tsx`. Verificação: `uv run pytest tests/engines/test_fila_app.py`, `npm --prefix frontend test`. Passo manual no Windows: desligar o Wi-Fi, pedir os e-mails, ligar de novo e conferir o aviso em até 60 s.
 - [x] **F7-T07** Voz no app: fala com boca do avatar e escuta pelo microfone · P1 · depende de: F7-T02
   - `MotorSapi` real por `comtypes` (dependência só no Windows: `comtypes; sys_platform == 'win32'`), `POST /alfred/voz/falar` (WAV; 503 em pt-BR sem SAPI) e `POST /alfred/voz/ouvir` (faster-whisper local, devolve só texto, que entra no chat como mensagem digitada). Interface: microfone e Ctrl+Espaço, estados ouvindo/pensando/falando, lipsync no `NeuralAvatar`. Revisar com `security-auditor`. Passo manual no Windows no PR.
   - Arquivos: `src/alfred/voice/sapi_windows.py`, `src/alfred/voice/rotas.py`, `pyproject.toml`, `uv.lock`, `frontend/src/hooks/`, `frontend/src/avatar/`, `frontend/src/pages/ChatPage.tsx`, `tests/voice/test_rotas_voz.py`.
@@ -442,6 +443,9 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 - (F7-T04, auditoria de segurança) Pareamento sem checagem de `Host` (risco de DNS rebinding para ler o QR). Entra junto com a checagem de `Host` já listada na F7-T02.
 - (F7-T04, auditoria de privacidade) Resumo de WhatsApp não tem teto de conversas por execução: cada conversa com novidades vira uma chamada ao motor (cota gratuita). Juntar conversas pequenas ou limitar o número por pedido.
 - (F7-T04, auditoria de segurança) Texto de envio que veio de conteúdo lido (injeção de prompt) passa à prévia sem aviso. Avisar na prévia quando o texto foi sugerido a partir de mensagem recebida.
+- (F7-T06) Avisos da fila ficam só na memória: um reinício do app perde os avisos já gerados, mas não os pedidos pendentes (que estão no SQLite). Guardar avisos em tabela exige migração própria.
+- (F7-T06) A detecção de "sem rede" usa `ErroNavegador` mais a sonda TCP, que testa só a nuvem. A conexão com Outlook/Teams pode falhar de outro jeito; confirmar no Windows com o Wi-Fi desligado.
+- (F7-T06, observado no CI local) A suíte completa tenta conexões reais a hosts da Microsoft e a `alfred.test` em testes de conectores e configurações, bloqueadas pelo proxy do contêiner. Os testes passam, mas testes não deveriam sair para a rede: revisar com `testing.md`.
 
 ## 7. Decisões tomadas
 
@@ -575,6 +579,8 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T12 | Node.js portátil: de onde vem e qual versão? | Download oficial do nodejs.org, LTS 22.x (22.24.0), com SHA-256 conferido (Recomendado, escolhido pelo usuário) |
 | 14/12/2026 | F7-T12 | Criar tag de teste `v0.0.0-teste` para gerar o .exe no CI? | Sim, e apagar a tag e a release depois do aceite (Recomendado, escolhido pelo usuário) |
 | 14/12/2026 | F7-T12 | Como publicar a release no repositório público? | Pré-release, enquanto o instalador não for assinado e o SmartScreen avisar (Recomendado, escolhido pelo usuário) |
+| 14/12/2026 | F7-T06 | Quais leituras entram na fila offline? | As quatro que usam o navegador (e-mail, agenda, Teams, reunião); as que usam só o motor ou o disco não entram (Recomendado, decisão de código, sem pergunta: o que não precisa de rede não pode ser enfileirado) |
+| 14/12/2026 | F7-T06 | Como guardar os avisos da fila? | Na memória do processo, entrega única por `GET /alfred/avisos`; o pedido pendente continua no SQLite e roda depois de um reinício (Recomendado, evita migração nova, que a tarefa não listava) |
 | 14/12/2026 | F7-T07 | Rota extra de disponibilidade? | `/alfred/voz/disponivel` diz se a fala e a escuta estão prontas, para a interface saber sem tentar (decidido sem pergunta) |
 
 ## 12. Próximos passos
