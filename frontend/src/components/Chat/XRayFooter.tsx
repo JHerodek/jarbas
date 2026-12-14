@@ -82,6 +82,14 @@ export function XRayFooter({ usage, telemetry, isResearch = false }: Props) {
 
   return (
     <div style={{ borderTop: '1px solid var(--color-border-subtle)', marginTop: '0.375rem' }}>
+      {telemetry?.aviso && (
+        <p
+          className="text-[11px] pt-1"
+          style={{ color: 'var(--color-text-tertiary)', fontFamily: 'system-ui' }}
+        >
+          {telemetry.aviso}
+        </p>
+      )}
       {/* Collapsed row */}
       <button
         onClick={() => rows.length > 0 && setExpanded(!expanded)}

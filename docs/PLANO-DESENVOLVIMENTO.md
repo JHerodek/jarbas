@@ -163,7 +163,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
   - Aceite: `npm --prefix frontend test` passa, com teste do componente do indicador; `uv run pytest` passa.
 
-- [ ] **F2-T04b** Rótulo do motor em cada resposta · P1 · depende de: F2-T04, F7-T02 · Desbloqueada pela F7: o `/alfred/chat` devolve o campo `motor` em cada resposta, sem depender do OpenJarvis.
+- [x] **F2-T04b** Rótulo do motor em cada resposta · P1 · depende de: F2-T04, F7-T02 · Desbloqueada pela F7: o `/alfred/chat` devolve o campo `motor` em cada resposta, sem depender do OpenJarvis. · Feito: cada resposta do chat do Alfred mostra "Gemini (online)" ou "Local (offline)"; respostas da nuvem trazem o aviso de que o Gemini gratuito pode usar os dados, sempre visível sob o rodapé (`lib/rotulo-motor.ts`, `XRayFooter`).
   - Em cada resposta, qual motor respondeu ("Gemini (online)" ou "Local (offline)"), com aviso de que o Gemini gratuito pode usar os dados (`.claude/rules/security.md`).
   - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
   - Aceite: `npm --prefix frontend test` passa, com teste do rótulo; `uv run pytest` passa.

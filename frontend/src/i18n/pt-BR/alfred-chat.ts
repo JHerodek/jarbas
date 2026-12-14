@@ -11,4 +11,10 @@ export const alfredChat = {
   naoDeuCerto: (motivo: string) => `Não deu certo: ${motivo}.`,
   abrirClaude: 'Abrir Claude',
   abrirClaudeFalha: 'Não consegui abrir o Claude. Tente de novo.',
+  motor: {
+    nuvem: 'Gemini (online)',
+    local: 'Local (offline)',
+    aviso:
+      'O Gemini gratuito pode usar os dados enviados para melhorar produtos. Só o trecho necessário é enviado.',
+  },
 };
