@@ -212,3 +212,8 @@ def test_conector_nunca_grava_na_pasta(pasta: Path) -> None:
     list(OneDriveFolderConnector(pasta).sync())
     assert sorted(p.name for p in pasta.iterdir()) == antes
     assert zipfile.is_zipfile(pasta / "contrato.docx")
+
+
+def test_resolver_recusa_caractere_nulo(pasta: Path) -> None:
+    with pytest.raises(ErroArquivo):
+        PastaOneDrive(pasta).resolver("a\x00.docx")

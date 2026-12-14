@@ -7,6 +7,7 @@ SQLite) e marca as menções ao usuário. Ao motor vão só as mensagens novas, 
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -15,7 +16,7 @@ from typing import Any, Protocol
 from openjarvis.core.types import Message, Role
 
 from alfred.connectors.teams_web import MensagemTeams
-from alfred.text import preparar_para_motor
+from alfred.text import campo_curto, preparar_para_motor
 
 CHAVE_NOME_USUARIO = "nome_usuario"
 LIMITE_MENSAGENS_MOTOR = 30
@@ -52,15 +53,17 @@ def mensagens_novas(
 
 def mencoes_ao_usuario(mensagens: Sequence[MensagemTeams], nome: str) -> list[MensagemTeams]:
     """Mensagens que mencionam o usuário (`@Nome`), sem diferenciar maiúsculas."""
-    alvo = f"@{' '.join(nome.split()).lower()}"
-    if alvo == "@":
+    limpo = " ".join(nome.split())
+    if not limpo:
         return []
-    return [m for m in mensagens if alvo in m.texto.lower()]
+    # `@Nome` inteiro: sem letra depois (`@Anabela`) nem antes (`contato@ana.com`).
+    padrao = re.compile(rf"(?<![\w.])@{re.escape(limpo)}(?!\w)", re.IGNORECASE)
+    return [m for m in mensagens if padrao.search(m.texto)]
 
 
 def _mensagens_motor(mensagens: Sequence[MensagemTeams]) -> list[Message]:
     linhas = [
-        f"{preparar_para_motor(m.autor, limite=60) or '(sem nome)'}: "
+        f"{campo_curto(m.autor, limite=60) or '(sem nome)'}: "
         f"{preparar_para_motor(m.texto, limite=300)}"
         for m in mensagens[-LIMITE_MENSAGENS_MOTOR:]
     ]

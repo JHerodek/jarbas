@@ -439,6 +439,7 @@ Uma tarefa está pronta quando:
 | F5 WhatsApp e documentos | [PREENCHER] |
 | F6 Automações | [PREENCHER] |
 | FV Validação e limpeza | [PREENCHER] |
+| 14/12/2026 | FC-r2-T01 | Como impedir que a prévia de `responder_email` divirja do destino do envio? | Abrir o e-mail pelo `id` na prévia e ignorar remetente e assunto do motor; recusar `id` inválido (Recomendado) |
 
 ## 12. Próximos passos
 

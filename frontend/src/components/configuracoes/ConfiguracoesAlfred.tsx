@@ -23,6 +23,11 @@ export function textoEstadoM365(estado: EstadoM365 | null): string {
   return estado.mensagem || t.microsoft365.erro;
 }
 
+/** Valor do campo da pasta depois de recarregar: só troca pelo salvo na primeira carga ou ao salvar a pasta. */
+export function pastaAposCarregar(salva: string, digitada: string, sincronizar: boolean): string {
+  return sincronizar ? salva : digitada;
+}
+
 /** Tela de configurações: motor, chave mascarada, pasta, integrações e login no Microsoft 365. */
 export function ConfiguracoesAlfredPage() {
   const [dados, setDados] = useState<ConfiguracoesAlfred | null>(null);
@@ -32,11 +37,11 @@ export function ConfiguracoesAlfredPage() {
   const [pasta, setPasta] = useState('');
   const [m365, setM365] = useState<EstadoM365 | null>(null);
 
-  const carregar = async () => {
+  const carregar = async (sincronizarPasta = false) => {
     try {
       const atual = await lerConfiguracoesAlfred();
       setDados(atual);
-      setPasta(atual.pasta_onedrive ?? '');
+      setPasta((digitada) => pastaAposCarregar(atual.pasta_onedrive ?? '', digitada, sincronizarPasta));
       setErroCarregar(false);
     } catch {
       setErroCarregar(true);
@@ -44,7 +49,7 @@ export function ConfiguracoesAlfredPage() {
   };
 
   useEffect(() => {
-    void carregar();
+    void carregar(true);
     void lerEstadoM365().then(setM365).catch(() => setM365(null));
   }, []);
 
@@ -61,6 +66,7 @@ export function ConfiguracoesAlfredPage() {
     operacao: Promise<Response>,
     generica: string,
     sucesso: string,
+    sincronizarPasta = false,
   ) => {
     setAviso(null);
     try {
@@ -70,7 +76,7 @@ export function ConfiguracoesAlfredPage() {
         return false;
       }
       setAviso(sucesso);
-      await carregar();
+      await carregar(sincronizarPasta);
       return true;
     } catch {
       setAviso(t.falhaSalvar);
@@ -150,7 +156,7 @@ export function ConfiguracoesAlfredPage() {
         <p className="text-xs text-[var(--color-text-tertiary)]">{t.onedrive.ajuda}</p>
         <button
           type="button"
-          onClick={() => void aoSalvar(salvarPastaOneDrive(pasta), t.falhaSalvar, t.salvo)}
+          onClick={() => void aoSalvar(salvarPastaOneDrive(pasta), t.falhaSalvar, t.salvo, true)}
           className="self-start rounded-md border border-[var(--color-border)] px-3 py-1 text-sm"
         >
           {t.onedrive.salvar}

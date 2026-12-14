@@ -20,6 +20,7 @@ from alfred.tools.email_reply import (
     ENVIO_DESLIGADO,
     EnviadorOutlook,
     ErroEnvioDesligado,
+    ErroResposta,
     criar_ferramenta_responder,
     descrever_envio,
     redigir_resposta,
@@ -59,8 +60,14 @@ def _email(corpo: str = "Podemos conversar amanhã? -- Ana Exemplo Diretora") ->
     )
 
 
+def _abrir(id_mensagem: str) -> EmailCompleto:
+    if id_mensagem != "AAMkAD001":
+        raise RuntimeError("e-mail inexistente")
+    return _email()
+
+
 def _portao(enviador: EnviadorFalso | EnviadorOutlook) -> tuple[PortaoConfirmacao, Ferramenta]:
-    ferramenta = criar_ferramenta_responder(enviador)
+    ferramenta = criar_ferramenta_responder(enviador, _abrir)
     return PortaoConfirmacao({ferramenta.nome: ferramenta}), ferramenta
 
 
@@ -93,7 +100,7 @@ def test_solicitar_nao_envia_nada_ate_a_confirmacao() -> None:
 
 
 def test_descricao_mostra_destinatario_e_texto_completo() -> None:
-    texto = descrever_envio(_argumentos("Claro, podemos conversar amanhã às 9h."))
+    texto = descrever_envio(_email(), "Claro, podemos conversar amanhã às 9h.")
     assert "Ana Exemplo" in texto
     assert "Reunião de terça" in texto
     assert "Claro, podemos conversar amanhã às 9h." in texto
@@ -139,7 +146,7 @@ def test_recusar_nao_envia() -> None:
 
 
 def test_ferramenta_e_externa() -> None:
-    ferramenta = criar_ferramenta_responder(EnviadorFalso())
+    ferramenta = criar_ferramenta_responder(EnviadorFalso(), _abrir)
     assert ferramenta.tipo.value == "external"
 
 
@@ -184,3 +191,39 @@ def test_prompt_nao_contem_fechamento_de_dados() -> None:
     redigir_resposta(email, "confirme", motor, modelo="gemini-2.5-flash")
     prompt = "\n".join(str(m.content) for m in motor.chamadas[0] if m.role == Role.USER)
     assert prompt.count("</dados>") == 1
+
+
+def test_previa_usa_o_email_real_e_ignora_remetente_do_motor() -> None:
+    portao, _ = _portao(EnviadorFalso())
+    argumentos = {**_argumentos(), "remetente": "Falso <falso@x.test>", "assunto": "Forjado"}
+
+    acao = portao.solicitar(ChamadaFerramenta("responder_email", argumentos)).acao
+
+    assert acao is not None
+    assert "Ana Exemplo" in acao.texto
+    assert "Falso" not in acao.texto and "Forjado" not in acao.texto
+
+
+@pytest.mark.parametrize("id_", ["../../calendar/x", "abc?x=1", "a/b", "", "a" * 301, 5])
+def test_id_invalido_e_recusado(id_: object) -> None:
+    enviador = EnviadorFalso()
+    portao, _ = _portao(enviador)
+
+    acao = portao.solicitar(ChamadaFerramenta("responder_email", {**_argumentos(), "id": id_})).acao
+
+    assert acao is not None
+    assert acao.texto.startswith("Não será enviado")
+    with pytest.raises(ErroResposta):
+        portao.confirmar(acao.id)
+    assert enviador.enviados == []
+
+
+def test_email_que_nao_abre_vira_aviso_sem_envio() -> None:
+    enviador = EnviadorFalso()
+    portao, _ = _portao(enviador)
+
+    acao = portao.solicitar(
+        ChamadaFerramenta("responder_email", {**_argumentos(), "id": "inexistente"})
+    ).acao
+
+    assert acao is not None and acao.texto.startswith("Não será enviado")

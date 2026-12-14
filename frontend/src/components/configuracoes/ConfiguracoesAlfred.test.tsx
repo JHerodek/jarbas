@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { configuracoesAlfred as t } from '../../i18n/pt-BR/configuracoes-alfred';
-import { textoEstadoM365 } from './ConfiguracoesAlfred';
+import { pastaAposCarregar, textoEstadoM365 } from './ConfiguracoesAlfred';
 
 describe('textoEstadoM365', () => {
   it('fica vazio antes de qualquer login', () => {
@@ -33,5 +33,15 @@ describe('ConfiguracoesAlfredPage', () => {
     const { ConfiguracoesAlfredPage } = await import('./ConfiguracoesAlfred');
     const html = renderToStaticMarkup(<ConfiguracoesAlfredPage />);
     expect(html).toContain(t.carregando);
+  });
+});
+
+describe('pastaAposCarregar', () => {
+  it('mantém o texto digitado ao recarregar por outra ação', () => {
+    expect(pastaAposCarregar('C:\\antiga', 'C:\\nova', false)).toBe('C:\\nova');
+  });
+
+  it('usa a pasta salva na primeira carga e depois de salvar a pasta', () => {
+    expect(pastaAposCarregar('C:\\salva', '', true)).toBe('C:\\salva');
   });
 });

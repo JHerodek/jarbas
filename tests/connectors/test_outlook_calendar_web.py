@@ -126,3 +126,19 @@ async def test_sem_botao_proxima_semana_vira_page_changed(tmp_path: Path) -> Non
     conector = OutlookCalendarWebConnector(_perfil(tmp_path, rotas), tempo_limite_ms=1_500)
     with pytest.raises(PageChangedError, match="Próxima semana"):
         await conector.listar_eventos(HOJE)
+
+
+@pytest.mark.asyncio
+async def test_eventos_sem_id_no_mesmo_horario_ficam_os_dois(tmp_path: Path) -> None:
+    semana = _ler("outlook_calendar.html").replace(' data-id="EVT001"', "")
+    semana = semana.replace(
+        '<div role="option" data-id="EVT002" data-inicio="2026-12-17T14:00"',
+        '<div role="option" data-inicio="2026-12-14T09:00"',
+    )
+    rotas = {**_rotas_padrao(), "/calendar/view/week": semana}
+    conector = OutlookCalendarWebConnector(_perfil(tmp_path, rotas))
+
+    eventos = await conector.listar_eventos(HOJE)
+
+    titulos = [e.titulo for e in eventos if e.inicio == datetime(2026, 12, 14, 9, 0)]
+    assert sorted(titulos) == ["Daily da equipe", "Revisão do orçamento"]

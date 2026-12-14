@@ -8,6 +8,7 @@ confirmação falha com `ErroEnvioDesligado` e nada sai da máquina.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Protocol
 
@@ -61,20 +62,50 @@ def redigir_resposta(
     return str(resposta.get("content") or "").strip()
 
 
-def descrever_envio(argumentos: Mapping[str, Any]) -> str:
+_ID_VALIDO = re.compile(r"[\w=%-]{1,300}")
+ID_INVALIDO = "O identificador do e-mail é inválido."
+EMAIL_NAO_ABERTO = "Não consegui abrir o e-mail para conferir o destinatário."
+
+
+class ErroResposta(Exception):
+    """Resposta recusada: identificador inválido ou e-mail que não abriu."""
+
+
+def descrever_envio(email: EmailCompleto, texto: object) -> str:
     """Texto exato que o usuário vê antes de confirmar: destinatário e a resposta completa."""
-    destinatario = " ".join(str(argumentos.get("remetente", "")).split()) or "(sem nome)"
-    return (
-        f'Responder para {destinatario}, sobre "{argumentos.get("assunto", "")}":\n\n'
-        f"{argumentos.get('texto', '')}"
-    )
+    destinatario = " ".join(email.remetente.split()) or "(sem nome)"
+    assunto = " ".join(email.assunto.split())
+    return f'Responder para {destinatario}, sobre "{assunto}":\n\n{texto}'
 
 
-def criar_ferramenta_responder(enviador: EnviadorDeResposta) -> Ferramenta:
-    """Ferramenta `external`. O executor só roda depois da confirmação do usuário."""
+def criar_ferramenta_responder(
+    enviador: EnviadorDeResposta, abrir_email: Callable[[str], EmailCompleto]
+) -> Ferramenta:
+    """Ferramenta `external`. O executor só roda depois da confirmação do usuário.
+
+    A prévia nasce do e-mail aberto pelo `id` que será usado no envio; remetente e assunto
+    informados pelo motor são ignorados, para que a prévia nunca divirja do destino.
+    """
+
+    def validar_id(argumentos: Mapping[str, Any]) -> str:
+        id_mensagem = argumentos.get("id")
+        if not isinstance(id_mensagem, str) or not _ID_VALIDO.fullmatch(id_mensagem):
+            raise ErroResposta(ID_INVALIDO)
+        return id_mensagem
+
+    def descrever(argumentos: Mapping[str, Any]) -> str:
+        try:
+            id_mensagem = validar_id(argumentos)
+        except ErroResposta as erro:
+            return f"Não será enviado: {erro}"
+        try:
+            email = abrir_email(id_mensagem)
+        except Exception:
+            return f"Não será enviado: {EMAIL_NAO_ABERTO}"
+        return descrever_envio(email, argumentos.get("texto", ""))
 
     def executor(argumentos: Mapping[str, Any]) -> str:
-        enviador.enviar(str(argumentos["id"]), str(argumentos["texto"]))
+        enviador.enviar(validar_id(argumentos), str(argumentos["texto"]))
         return "Resposta enviada."
 
     return Ferramenta(
@@ -82,7 +113,7 @@ def criar_ferramenta_responder(enviador: EnviadorDeResposta) -> Ferramenta:
         tipo=TipoFerramenta.EXTERNA,
         descricao="Responde a um e-mail depois de o usuário ver e confirmar o texto.",
         executor=executor,
-        descrever=descrever_envio,
+        descrever=descrever,
     )
 
 
@@ -106,3 +137,13 @@ def enviador_do_outlook(conector: Any, *, habilitado: bool) -> EnviadorOutlook:
         executar_sincrono(conector.enviar_resposta(id_mensagem, texto))
 
     return EnviadorOutlook(enviar, habilitado=habilitado)
+
+
+def abridor_do_outlook(conector: Any) -> Callable[[str], EmailCompleto]:
+    """Liga a abertura de e-mail ao conector real (rodado numa thread própria)."""
+
+    def abrir(id_mensagem: str) -> EmailCompleto:
+        email: EmailCompleto = executar_sincrono(conector.abrir_email(id_mensagem))
+        return email
+
+    return abrir

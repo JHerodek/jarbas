@@ -69,8 +69,11 @@ class PastaOneDrive:
             raise ErroArquivo("Caminho fora da pasta do OneDrive.")
         if ".." in PurePosixPath(texto).parts:
             raise ErroArquivo("Caminho fora da pasta do OneDrive.")
-        raiz = self.raiz.resolve()
-        candidato = (raiz / texto).resolve()
+        try:
+            raiz = self.raiz.resolve()
+            candidato = (raiz / texto).resolve()
+        except (ValueError, OSError) as erro:  # caractere nulo ou nome que o sistema recusa
+            raise ErroArquivo("Caminho fora da pasta do OneDrive.") from erro
         if not candidato.is_relative_to(raiz):
             raise ErroArquivo("Caminho fora da pasta do OneDrive.")
         if candidato.suffix.lower() not in EXTENSOES:
