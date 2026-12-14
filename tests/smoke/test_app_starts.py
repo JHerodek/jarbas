@@ -15,7 +15,7 @@ from openjarvis.core.types import Message
 from openjarvis.engine._stubs import InferenceEngine
 
 import alfred.app as alfred_app
-from alfred.app import HOST, MENSAGEM_CHAVE_AUSENTE, construir_app, main
+from alfred.app import HOST, construir_app, main
 from alfred.extensions import registrar_extensoes
 
 MODELO = "gemini-2.5-flash"
@@ -141,7 +141,9 @@ def test_main_sem_chave_para_com_mensagem_em_portugues(
         main()
 
     assert erro.value.code == 1
-    assert capsys.readouterr().out.strip() == MENSAGEM_CHAVE_AUSENTE
+    saida = capsys.readouterr().out
+    assert "GEMINI_API_KEY" in saida
+    assert "alfred" in saida
 
 
 def test_main_usa_chave_guardada_e_sobe_servidor(

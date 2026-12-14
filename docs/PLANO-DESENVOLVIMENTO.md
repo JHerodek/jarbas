@@ -136,7 +136,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 
 ### F2: Motores e roteador online/offline
 
-- [ ] **F2-T01** Presets de motor (Gemini ativo, Claude desligado) · P0 · depende de: F1-T06
+- [x] **F2-T01** Presets de motor (Gemini ativo, Claude desligado) · P0 · depende de: F1-T06
   - `alfred/engines/presets.py`: perfis `gemini` (ativo) e `claude` (desligado, modelo [PREENCHER] quando liberado, lendo `ANTHROPIC_API_KEY`). Trocar de motor é só mudar a configuração, e nenhum código fora de `engines/` cita um motor específico.
   - Arquivos: `src/alfred/engines/{__init__,presets}.py`, `tests/engines/test_presets.py`.
   - Aceite: `uv run pytest tests/engines/test_presets.py` passa, incluindo um teste que troca o preset para `claude` e verifica que o motor de nuvem do OpenJarvis é chamado com um modelo Anthropic (com cliente falso).
@@ -338,6 +338,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F1-T07 | A lista de conversas da barra lateral antiga? | Fica dentro do item Chat, abaixo do botão Nova conversa |
 | 14/12/2026 | F1-T07 | Ferramentas, sem tela própria ainda? | Página de espera, até a F3 (decidido sem pergunta) |
 | 14/12/2026 | F1-T08 | Avatar em WebGL (three.js) ou Canvas 2D? | Canvas 2D: a tarefa pede a opção mais leve, e não exige dependência nova (escolha da tarefa) |
+| 14/12/2026 | F2-T01 | Modelo do preset Claude, ainda não liberado: como tratar? | Sem modelo padrão: resolver recusa com mensagem clara até o modelo ser informado (decidido sem pergunta, pela tarefa) |
 
 ## 8. Estratégia de testes
 
