@@ -30,6 +30,18 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 [Files]
 Source: "..\stage\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
+[Icons]
+; Os atalhos abrem o aplicativo (o install.ps1 também os cria, apontando para o mesmo Alfred.exe).
+Name: "{autoprograms}\Alfred"; Filename: "{app}\desktop\Alfred.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Alfred"; Filename: "{app}\desktop\Alfred.exe"; WorkingDir: "{app}"
+
+[Registry]
+; Entrada de "Iniciar com o Windows" criada pelo próprio aplicativo: sai junto com o desinstalador.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Alfred"; Flags: dontcreatekey uninsdeletevalue
+
+[Run]
+Filename: "{app}\desktop\Alfred.exe"; Description: "Abrir o Alfred"; Flags: postinstall nowait skipifsilent
+
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.venv"
 Type: filesandordirs; Name: "{app}\python"
@@ -37,6 +49,26 @@ Type: filesandordirs; Name: "{app}\cache-uv"
 Type: filesandordirs; Name: "{app}\frontend\node_modules"
 
 [Code]
+// Fecha o Alfred (aplicativo, servidor e filhos) antes de instalar por cima ou desinstalar.
+procedure FecharAlfred;
+var
+  Codigo: Integer;
+begin
+  Exec('taskkill.exe', '/IM Alfred.exe /T /F', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+end;
+
+function InitializeSetup: Boolean;
+begin
+  FecharAlfred;
+  Result := True;
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  FecharAlfred;
+  Result := True;
+end;
+
 // Roda o passo final (install.ps1) numa janela visível e avisa se ele falhar, com o caminho do log.
 procedure CurStepChanged(CurStep: TSetupStep);
 var

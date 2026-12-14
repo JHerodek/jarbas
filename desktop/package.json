@@ -1,5 +1,6 @@
 {
   "name": "alfred-desktop",
+  "productName": "Alfred",
   "version": "0.1.0",
   "private": true,
   "description": "Aplicativo desktop do Alfred (janela própria, bandeja e início com o Windows)",

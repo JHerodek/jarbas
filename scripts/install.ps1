@@ -29,12 +29,18 @@ function Obter-Python([string]$codigo) {
     return ([string]($saida | Select-Object -Last 1)).Trim()
 }
 
-# Atalho que abre o start.ps1 sem janela de terminal.
+# Atalho do Alfred: abre o aplicativo (desktop\Alfred.exe) quando ele está instalado; senão, o start.ps1 sem janela de terminal.
 function Criar-Atalho([string]$caminho, [string]$scriptStart) {
     $shell = New-Object -ComObject WScript.Shell
     $atalho = $shell.CreateShortcut($caminho)
-    $atalho.TargetPath = 'powershell.exe'
-    $atalho.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptStart`""
+    $app = Join-Path $raiz 'desktop\Alfred.exe'
+    if (Test-Path $app) {
+        $atalho.TargetPath = $app
+        $atalho.IconLocation = "$app,0"
+    } else {
+        $atalho.TargetPath = 'powershell.exe'
+        $atalho.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptStart`""
+    }
     $atalho.WorkingDirectory = $raiz
     $atalho.Save()
 }
@@ -215,7 +221,7 @@ try {
     }
 
     Write-Host ''
-    Write-Host 'Instalação concluída. Para abrir o Alfred, rode: scripts\start.ps1' -ForegroundColor Green
+    Write-Host 'Instalação concluída. Para abrir o Alfred, use o atalho "Alfred" (ou rode scripts\start.ps1)' -ForegroundColor Green
 } catch {
     Write-Host ''
     Write-Host "Falha na instalação: $($_.Exception.Message)" -ForegroundColor Red

@@ -68,7 +68,7 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
 - [x] **FU-T09** Shell Electron · P0 · depende de: FU-T08, FU-T02
   - Pasta `desktop/` com `main.js`: instância única; sobe o servidor `alfred.exe` escondido e espera a porta; janela própria (sem barra de endereço) carregando `http://127.0.0.1:8765/`; ícone na bandeja (Abrir, Ver o registro, Sair); o X esconde na bandeja; início com o Windows com `--minimizado` (sem janela); links externos abrem no navegador padrão; microfone permitido só para a origem local; Sair encerra o servidor e os filhos (`taskkill /T`); aviso com caminho do registro se o servidor cair.
   - Aceite: testes das funções puras (`node --test`); teste do Playwright `_electron` no CI Windows (abre a janela, `/health` responde, Sair fecha a porta).
-- [ ] **FU-T10** Instalador com o aplicativo · P0 · depende de: FU-T09, FU-T11
+- [x] **FU-T10** Instalador com o aplicativo · P0 · depende de: FU-T09, FU-T11
   - Electron em versão fixa, no pacote, renomeado `Alfred.exe` com o ícone do Alfred; atalhos do menu Iniciar e da área de trabalho apontam para ele; o início com o Windows vem do próprio Electron (o desinstalador remove a entrada). Retirar o atalho de Inicializar e a bandeja de `start.ps1` (que volta a ser um lançador simples para desenvolvimento).
 
 ### Fase C: instalação confiável
