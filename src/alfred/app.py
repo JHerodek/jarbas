@@ -212,7 +212,7 @@ def main() -> None:
     # `os.environ` e isso não pode passar por variável do usuário.
     ambiente_do_usuario = dict(os.environ)
     guardados = servicos.configuracoes_guardadas()
-    # Motor escolhido na tela (padrão: Foundry). Ele é o principal; o outro vira reserva.
+    # Motor escolhido na tela (padrão: Gemini). Ele é o principal; o outro vira reserva.
     motor_principal = guardados.get("motor_ativo") or ConfiguracaoAlfred().motor_ativo
     # A nuvem existe nos dois casos, então a chave do Gemini é resolvida sempre. Só um motor
     # de nuvem explícito (ex.: claude, desligado) muda o preset resolvido.

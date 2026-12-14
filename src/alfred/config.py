@@ -56,7 +56,7 @@ class ConfiguracaoAlfred:
     """Configuração do usuário. Os padrões são os da tarefa F1-T02."""
 
     # Foundry Local é o padrão (offline); a tela escolhe o principal, e o outro vira reserva.
-    motor_ativo: str = "foundry"
+    motor_ativo: str = "gemini"
     modelos: dict[str, str] = field(
         default_factory=lambda: {"gemini": "gemini-2.5-flash", "foundry": "qwen3-4b"}
     )

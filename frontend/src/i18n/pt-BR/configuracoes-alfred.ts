@@ -1,4 +1,15 @@
 /** Textos da tela de configurações do Alfred (F6-T04). Todos em pt-BR. */
+/** Cartão do chat quando falta a chave do Gemini (FU-T03). */
+export const faltaChave = {
+  titulo: 'Falta a chave do Gemini',
+  explicacao:
+    'O Alfred usa o Gemini como motor principal e ainda não tem a chave. Ela é gratuita: entre no Google AI Studio com sua conta Google, clique em "Create API key" e copie o texto gerado.',
+  linkTexto: 'Abrir o Google AI Studio',
+  linkUrl: 'https://aistudio.google.com/apikey',
+  botao: 'Colocar a chave',
+  privacidade: 'A chave fica só neste computador.',
+};
+
 export const configuracoesAlfred = {
   titulo: 'Configurações do Alfred',
   carregando: 'Carregando configurações…',
