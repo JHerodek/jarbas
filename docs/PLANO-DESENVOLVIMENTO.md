@@ -161,7 +161,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
   - Aceite: `npm --prefix frontend test` passa, com teste do componente do indicador; `uv run pytest` passa.
 
-- [ ] **F2-T05** Fila de tarefas offline · P1 · depende de: F2-T03, F1-T03
+- [x] **F2-T05** Fila de tarefas offline · P1 · depende de: F2-T03, F1-T03
   - Pedidos que exigem rede (ler o Outlook, o Teams ou o WhatsApp) feitos offline entram numa fila no SQLite (migração `0002_offline_queue`) e rodam quando a rede volta, com aviso ao usuário.
   - Arquivos: `src/alfred/engines/offline_queue.py`, `src/alfred/storage/migrations/0002_offline_queue.py`, `tests/engines/test_offline_queue.py`.
   - Aceite: `uv run pytest tests/engines/test_offline_queue.py tests/storage` passa.
