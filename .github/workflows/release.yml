@@ -90,6 +90,13 @@ jobs:
           if (Test-Path (Join-Path $app '.venv')) { throw 'A desinstalação deixou o .venv.' }
           if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Alfred' -ErrorAction SilentlyContinue) { throw 'A desinstalação deixou o início com o Windows.' }
 
+      - name: Mostrar o log da instalação
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.testar_instalacao)
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA 'Alfred\instalacao.log'
+          if (Test-Path $log) { Get-Content $log -Tail 200 } else { 'Sem instalacao.log.' }
+
   release:
     name: Publicar release (pré-release)
     if: startsWith(github.ref, 'refs/tags/v')
@@ -102,13 +109,6 @@ jobs:
         with:
           name: Alfred-Setup
           path: dist
-      - name: Mostrar o log da instalação
-        if: always() && (github.event_name != 'workflow_dispatch' || inputs.testar_instalacao)
-        shell: pwsh
-        run: |
-          $log = Join-Path $env:LOCALAPPDATA 'Alfred\instalacao.log'
-          if (Test-Path $log) { Get-Content $log -Tail 200 } else { 'Sem instalacao.log.' }
-
       - name: Criar a release marcada como pré-release
         uses: softprops/action-gh-release@v2
         with:
