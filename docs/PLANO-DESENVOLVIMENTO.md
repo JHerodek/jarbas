@@ -325,6 +325,10 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | Data | Tarefa | Pergunta | Escolha |
 |---|---|---|---|
 | 14/12/2026 | F1-T01 | Qual branch usar por tarefa: `feat/<ID>-<slug>` (um PR por tarefa, encadeado) ou só `claude/brave-edison-mkwnxt` (um PR acumulado)? | `feat/<ID>-<slug>` por tarefa, com PR contra a `main` (Recomendado) |
+| 14/12/2026 | F1-T05 | O que fazer com a telemetria copiada do OpenJarvis (posthog-js, `lib/analytics`, tela de opt-in)? | Remover (Recomendado) |
+| 14/12/2026 | F1-T05 | O placar (leaderboard) envia nome, e-mail e estatísticas ao Supabase do OpenJarvis. O que fazer? | Remover telemetria e placar (Recomendado) |
+| 14/12/2026 | F1-T05 | Qual logo usar, já que o plano exige logo próprio e o arquivo não existe no repositório? | Monograma "A" em SVG, que pode ser trocado depois (Recomendado) |
+| 14/12/2026 | F1-T05 | Quanto da interface traduzir nesta tarefa? | Toda a interface em pt-BR (Recomendado) |
 
 ## 8. Estratégia de testes
 
