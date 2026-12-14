@@ -47,6 +47,7 @@ Itens analisados e recusados. Os agentes recebem esta tabela para não repetir; 
 | 5 | FC-r5-T01 | F-1 (r5) | `executor` de `responder_email` reabre o e-mail e recusa se falhar |
 | 5 | FC-r5-T02 | F-2 (r5) | Tela lê só o ambiente original do usuário |
 | 5 | FC-r5-T03 | L-1 (r5) | `_achar_recap` segue para a próxima reunião de mesmo título e dia |
+| 6 | FC-r6-T01 | L-1 (r6) | `ler_mensagens` guarda as `limite` mais recentes |
 
 ## Rodadas
 
@@ -181,3 +182,15 @@ Commit 8aaf626 (PR JHerodek/jarbas#154 ainda aberto, então estas correções en
 - [x] **FC-r5-T03** Recap procurado em todas as reuniões de mesmo título e dia · baixa · origem: L-1
   - Arquivos: `src/alfred/connectors/teams_transcripts.py`; `tests/connectors/test_teams_transcripts.py`.
   - Aceite: `test_segunda_reuniao_de_mesmo_titulo_e_dia_com_recap_e_baixada` falha antes e passa depois.
+
+## Rodada 6
+
+Commit 502d12f (PR JHerodek/jarbas#154 ainda aberto; correção na mesma branch). `cacador-fluxos`: SEM ACHADOS. `cacador-logica`: 1 achado, confirmado pelo contrato do código (lista cronológica; `mensagens_novas` procura o último id e pega o que vem depois). A ordem real do DOM do Teams só se confirma no Windows.
+
+| ID | Gravidade | Ação |
+|---|---|---|
+| L-1 | média | confirmado: `_ler_mensagens` lê as 30 mensagens mais antigas e descarta as mais novas |
+
+- [x] **FC-r6-T01** `ler_mensagens` guarda as mais recentes quando passa do limite · média · origem: L-1
+  - Arquivos: `src/alfred/connectors/teams_web.py`; `tests/connectors/test_teams_web.py`.
+  - Aceite: `test_limite_de_mensagens_guarda_as_mais_recentes` falha antes e passa depois.
