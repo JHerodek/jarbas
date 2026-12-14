@@ -176,3 +176,22 @@ class _TimerFalso:
 
     def start(self) -> None:
         pass
+
+
+def test_endpoint_de_estado_do_motor_usa_o_estado_informado() -> None:
+    def estado() -> dict[str, Any]:
+        return {"motor": "foundry", "modelo_local": "qwen3-4b", "nuvem_online": False}
+
+    app = construir_app(motor=MotorFalso(), modelo=MODELO, estado_motor=estado)
+
+    assert TestClient(app).get("/alfred/motor").json() == {
+        "motor": "foundry",
+        "modelo_local": "qwen3-4b",
+        "nuvem_online": False,
+    }
+
+
+def test_endpoint_de_estado_sem_roteador_devolve_o_nome_do_motor() -> None:
+    app = construir_app(motor=MotorFalso(), modelo=MODELO, nome_motor="nuvem")
+
+    assert TestClient(app).get("/alfred/motor").json()["motor"] == "nuvem"

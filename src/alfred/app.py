@@ -10,7 +10,9 @@ from __future__ import annotations
 import os
 import threading
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import uvicorn
 from fastapi import FastAPI
@@ -20,6 +22,9 @@ from openjarvis.server.app import create_app
 
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
 from alfred.engines import ErroPreset, criar_motor_nuvem, preparar_ambiente, resolver
+from alfred.engines.foundry import MODELO_PADRAO as MODELO_LOCAL
+from alfred.engines.foundry import ErroFoundry, FoundryEngine
+from alfred.engines.router import RoteadorMotores
 from alfred.extensions import registrar_extensoes
 from alfred.storage.db import abrir, caminho_banco, ler_settings
 from alfred.storage.migrate import migrar
@@ -35,10 +40,18 @@ def construir_app(
     modelo: str,
     nome_motor: str = "nuvem",
     pasta_interface: Path | None = None,
+    estado_motor: Callable[[], dict[str, Any]] | None = None,
 ) -> FastAPI:
-    """Monta a aplicação: extensões, servidor do OpenJarvis e interface estática."""
+    """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
     app: FastAPI = create_app(motor, modelo, engine_name=nome_motor)
+
+    @app.get("/alfred/motor")
+    def estado_do_motor() -> dict[str, Any]:
+        if estado_motor is not None:
+            return estado_motor()
+        return {"motor": nome_motor, "modelo_local": None, "nuvem_online": None}
+
     if pasta_interface is not None and (pasta_interface / "index.html").is_file():
         app.mount("/", StaticFiles(directory=pasta_interface, html=True), name="interface")
     return app
@@ -52,6 +65,14 @@ def _ler_chave_guardada(pasta: Path) -> dict[str, str]:
         return ler_settings(conexao)
     finally:
         conexao.close()
+
+
+def _motor_local_ou_none() -> FoundryEngine | None:
+    """Foundry Local se estiver instalado e no ar; caso contrário, None (modo só online)."""
+    try:
+        return FoundryEngine()
+    except ErroFoundry:
+        return None
 
 
 def main() -> None:
@@ -69,11 +90,15 @@ def main() -> None:
         raise SystemExit(1) from erro
 
     preparar_ambiente(resolvido)
+    roteador = RoteadorMotores(
+        criar_motor_nuvem(), _motor_local_ou_none(), modelo_local=MODELO_LOCAL
+    )
     app = construir_app(
-        motor=criar_motor_nuvem(),
+        motor=roteador,
         modelo=resolvido.modelo,
         nome_motor=resolvido.nome,
         pasta_interface=PASTA_INTERFACE,
+        estado_motor=roteador.estado,
     )
 
     threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()

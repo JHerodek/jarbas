@@ -299,6 +299,19 @@ export async function fetchSavings(): Promise<SavingsData> {
   return res.json();
 }
 
+/** Estado do motor que atende o Alfred (F2-T04). */
+export interface EstadoMotor {
+  motor: string | null;
+  modelo_local: string | null;
+  nuvem_online: boolean;
+}
+
+export async function fetchEstadoMotor(): Promise<EstadoMotor> {
+  const res = await apiFetch(`/alfred/motor`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 export async function fetchServerInfo(): Promise<ServerInfo> {
   const res = await apiFetch(`/v1/info`);
   if (!res.ok) throw new Error(mensagensApi.falhaBuscarInfoServidor(res.status));

@@ -157,6 +157,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
 
 - [ ] **F2-T04** Indicador do motor ativo na interface · P1 · depende de: F2-T03, F1-T07
   - Mostrar no chip do cabeçalho (`docs/design/LAYOUT.md`), com latência, e em cada resposta qual motor respondeu ("Gemini (online)" ou "Local (offline)"), com aviso de que o Gemini gratuito pode usar os dados (`.claude/rules/security.md`).
+  - **Estado:** chip no cabeçalho com latência e endpoint `/alfred/motor` feitos (roteador ligado ao `app.py`). **Pendente:** o rótulo em cada resposta, que depende de o OpenJarvis repassar o campo `motor` na resposta de chat. Tarefa mantida em aberto até isso.
   - Arquivos: `frontend/src/**`, rota ou evento do servidor em `src/alfred/`.
   - Aceite: `npm --prefix frontend test` passa, com teste do componente do indicador; `uv run pytest` passa.
 

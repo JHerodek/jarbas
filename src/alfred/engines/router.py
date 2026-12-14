@@ -68,7 +68,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
     def __init__(
         self,
         nuvem: InferenceEngine,
-        local: InferenceEngine,
+        local: InferenceEngine | None,
         *,
         modelo_local: str,
         sonda: Callable[[], bool] = sonda_padrao,
@@ -91,6 +91,14 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             self._nuvem_online = self._sonda()
             self._verificado_em = agora
         return self._nuvem_online
+
+    def estado(self) -> dict[str, Any]:
+        """Estado para a interface: qual motor respondeu por último e se a nuvem está no ar."""
+        return {
+            "motor": self.ultimo_motor,
+            "modelo_local": self._modelo_local,
+            "nuvem_online": self._nuvem_online is True,
+        }
 
     def _marcar_nuvem_fora(self) -> None:
         self._nuvem_online = False
@@ -126,8 +134,9 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         max_tokens: int,
         **kwargs: Any,
     ) -> dict[str, Any]:
+        local = self._motor_local()
         try:
-            resposta = self._local.generate(
+            resposta = local.generate(
                 messages,
                 model=self._modelo_local,
                 temperature=temperature,
@@ -164,8 +173,9 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 if not e_falha_recuperavel(exc) or not primeiro:
                     raise
                 self._marcar_nuvem_fora()
+        local = self._motor_local()
         try:
-            async for pedaco in self._local.stream(
+            async for pedaco in local.stream(
                 messages,
                 model=self._modelo_local,
                 temperature=temperature,
@@ -179,10 +189,17 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             raise ErroSemMotor(MENSAGEM_SEM_MOTOR) from exc
         self.ultimo_motor = NOME_LOCAL
 
+    def _motor_local(self) -> InferenceEngine:
+        if self._local is None:
+            raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
+        return self._local
+
     def list_models(self) -> list[str]:
-        motor = self._nuvem if self._nuvem_disponivel() else self._local
-        modelos: list[str] = motor.list_models()
-        return modelos
+        if self._nuvem_disponivel() or self._local is None:
+            modelos: list[str] = self._nuvem.list_models()
+            return modelos
+        modelos_locais: list[str] = self._local.list_models()
+        return modelos_locais
 
     def health(self) -> bool:
-        return self._nuvem_disponivel() or self._local.health()
+        return self._nuvem_disponivel() or (self._local is not None and self._local.health())

@@ -37,6 +37,15 @@ export const central = {
     ferramentasTitulo: 'Ferramentas ativas',
     ferramentasDescricao: 'Em uso ou ociosas',
   },
+  motor: {
+    verificando: 'Motor: verificando…',
+    nuvem: 'online',
+    local: 'Local (offline)',
+    offline: 'Sem motor disponível',
+    nomes: { gemini: 'Gemini' },
+    aviso:
+      'O Gemini gratuito pode usar os dados enviados para melhorar produtos. Só o trecho necessário é enviado.',
+  },
   paginas: {
     memoria: 'Memória do Alfred',
     ferramentas: 'Ferramentas',
