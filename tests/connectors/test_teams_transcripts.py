@@ -120,6 +120,27 @@ async def test_baixa_transcricao_e_grava_o_arquivo(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_segunda_reuniao_de_mesmo_titulo_e_dia_com_recap_e_baixada(tmp_path: Path) -> None:
+    sem_recap = (
+        '<div role="listitem" data-data="2026-12-10">'
+        '<span aria-label="Título">Revisão semanal</span></div>\n      '
+    )
+    lista = _ler(FIXTURES / "pages" / "teams_meetings.html").replace(
+        '<div role="listitem" data-data="2026-12-10">',
+        sem_recap + '<div role="listitem" data-data="2026-12-10">',
+        1,
+    )
+    rotas = {**_rotas_padrao(), "/v2/reunioes": ("text/html; charset=utf-8", lista)}
+    conector = TeamsTranscriptsConnector(
+        _perfil(tmp_path, rotas), pasta_destino=tmp_path / "transcricoes", tempo_limite_ms=5_000
+    )
+
+    resultado = await conector.transcricao_da_reuniao("Revisão semanal", DIA)
+
+    assert resultado.status == STATUS_BAIXADA
+
+
+@pytest.mark.asyncio
 async def test_reuniao_sem_recap_e_sem_transcricao_sem_erro(tmp_path: Path) -> None:
     conector = TeamsTranscriptsConnector(
         _perfil(tmp_path, _rotas_padrao()),

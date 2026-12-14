@@ -93,7 +93,7 @@ class TeamsTranscriptsConnector:
                 continue
             link = item.locator(sel.LINK_RECAP)
             if await link.count() == 0:
-                return None
+                continue  # outra reunião com o mesmo título e dia pode ter o recap
             return url_do_teams(await link.first.get_attribute("href"))
         return None
 
