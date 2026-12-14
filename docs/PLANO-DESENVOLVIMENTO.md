@@ -232,7 +232,7 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/connectors/whatsapp_store.py`, `src/alfred/automations/whatsapp_summary.py`, `src/alfred/storage/migrations/0005_whatsapp_messages.py`, `tests/automations/test_whatsapp_summary.py`.
   - Aceite: `uv run pytest tests/automations/test_whatsapp_summary.py tests/storage` passa, incluindo a retenção. Revisar com o `privacy-auditor`.
 
-- [ ] **F5-T03** Conector da pasta do OneDrive · P0 · depende de: F1-T02
+- [x] **F5-T03** Conector da pasta do OneDrive · P0 · depende de: F1-T02
   - Registrar o conector `onedrive_folder`: lista e lê arquivos `.docx`, `.xlsx`, `.pptx`, `.pdf`, `.txt` e `.md` só dentro da pasta configurada (recusa caminho fora dela, inclusive por `..` ou link). Reaproveitar os leitores do OpenJarvis (por exemplo, `tools/pdf_tool.py`) quando existirem.
   - Arquivos: `src/alfred/connectors/onedrive_folder.py`, `tests/connectors/test_onedrive_folder.py`, `tests/fixtures/docs/` (arquivos sintéticos).
   - Aceite: `uv run pytest tests/connectors/test_onedrive_folder.py` passa, cobrindo a leitura de cada formato e a recusa fora da pasta.
@@ -358,6 +358,7 @@ Executada por `/validar-e-limpar`. Todas dependem de todas as tarefas F1 a F6.
 | 14/12/2026 | F5-T02 | A migração do WhatsApp usa o número 0004, já ocupado por F4-T04? | `0005_whatsapp_messages` (Recomendado) |
 | 14/12/2026 | F5-T02 | Auditoria: guardar o nome de exibição do WhatsApp para o resumo dizer quem falou? | Escolha do usuário: nome, enviando só o primeiro nome. Não é possível: o bridge Baileys do OpenJarvis fixado não envia nome (só `sender` e texto). Substituída pelo rótulo "Contato N" (escolha do usuário, Recomendado) |
 | 14/12/2026 | F5-T02 | Mensagens que não cabem nas 30 do resumo? | Manter com aviso no texto (escolha do usuário, Recomendado) |
+| 14/12/2026 | F5-T03 | Ler .xlsx e .pptx, que não têm biblioteca no projeto? | Adicionar openpyxl e python-pptx (escolha do usuário). Stubs de tipo `types-openpyxl` em dev (Recomendado para o mypy) |
 
 ## 8. Estratégia de testes
 
