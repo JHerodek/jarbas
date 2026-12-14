@@ -50,6 +50,11 @@ jobs:
       - name: Testar a instalação silenciosa
         if: github.event_name != 'workflow_dispatch' || inputs.testar_instalacao
         shell: pwsh
+        timeout-minutes: 30
+        env:
+          ALFRED_EXIGIR_EMBUTIDO: '1'
+          # O modelo qwen3-4b tem vários GB; no teste de CI ele não é baixado (o resto da instalação é testado).
+          ALFRED_PULAR_MODELO: '1'
         run: |
           $setup = (Get-ChildItem dist -Filter 'Alfred-Setup-*.exe' | Select-Object -First 1).FullName
           Start-Process -Wait -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER'

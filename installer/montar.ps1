@@ -8,6 +8,7 @@ $raiz = Split-Path -Parent $PSScriptRoot
 $versaoUv = '0.11.32'
 $versaoNode = '22.24.0'
 $versaoNpm = '11.19.0'
+$versaoFoundry = '0.14.0.0'
 
 function Baixar([string]$url, [string]$arquivo) {
     Invoke-WebRequest -Uri $url -OutFile $arquivo -UseBasicParsing
@@ -79,6 +80,50 @@ try {
     if (-not (Test-Path (Join-Path $pastaModelo 'model.bin'))) { throw 'O model.bin do faster-whisper não foi baixado.' }
     Remove-Item -Recurse -Force (Join-Path $pastaModelo '.cache') -ErrorAction SilentlyContinue
     [IO.File]::WriteAllText((Join-Path $pastaModelo '.revisao'), $revisao)
+
+    # Foundry Local (CLI da Microsoft, modo offline), na versão fixa, com o runtime do Visual C++ de que depende.
+    # O instalador do usuário o instala com Add-AppxPackage, sem winget e sem administrador.
+    $pastaFoundry = Join-Path $Destino 'foundry'
+    New-Item -ItemType Directory -Force -Path $pastaFoundry | Out-Null
+    & winget download --id Microsoft.FoundryLocal --exact --version $versaoFoundry --accept-package-agreements --accept-source-agreements --download-directory $pastaFoundry
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao baixar o Foundry Local com o winget.' }
+    $pastaDependencias = Join-Path $pastaFoundry 'Dependencies'
+    foreach ($zip in @(Get-ChildItem -Path $pastaDependencias -Filter '*.zip' -ErrorAction SilentlyContinue)) {
+        Expand-Archive -Path $zip.FullName -DestinationPath (Join-Path $pastaDependencias $zip.BaseName) -Force
+        Remove-Item -Force $zip.FullName
+    }
+    if (-not (Get-ChildItem -Path $pastaFoundry -Filter '*.msix' -File)) { throw 'O pacote do Foundry Local (.msix) não foi baixado.' }
+    Get-ChildItem -Path $pastaFoundry -Recurse -File | ForEach-Object { Write-Host "foundry: $($_.FullName.Substring($pastaFoundry.Length)) ($($_.Length) bytes)" }
+
+    # Python, pacotes e Chromium: o PC do usuário instala sem internet (install.ps1 usa --offline).
+    # Mesmo caminho de pacotes do CI (uv sync) para encher o cache do uv; o Python vem do uv (gerenciado), não do runner.
+    $cacheUv = Join-Path $Destino 'cache-uv'
+    $pythonEmbutido = Join-Path $Destino 'python'
+    $navegadores = Join-Path $Destino 'navegadores'
+    $env:UV_CACHE_DIR = $cacheUv
+    $env:UV_PYTHON_INSTALL_DIR = $pythonEmbutido
+    $env:UV_LINK_MODE = 'copy'
+    $env:PLAYWRIGHT_BROWSERS_PATH = $navegadores
+    Push-Location $raiz
+    try {
+        & uv python install 3.13
+        if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Python 3.13 do uv.' }
+        # Sem os links (junções) do uv: o Windows do usuário pode bloqueá-los (erro 448). O install.ps1 usa a pasta real.
+        Get-ChildItem -Path $pythonEmbutido -Directory | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | ForEach-Object { $_.Delete() }
+        $pastaPython = Get-ChildItem -Path $pythonEmbutido -Directory | Where-Object { $_.Name -match '^cpython-3\.13\.\d+-' } | Select-Object -First 1
+        if (-not $pastaPython) { throw 'Python 3.13 do uv não encontrado no pacote.' }
+        Write-Host "python embutido: $($pastaPython.FullName)"
+        & uv sync --no-dev --python (Join-Path $pastaPython.FullName 'python.exe')
+        if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar as dependências do Python.' }
+        & uv run --no-dev playwright install chromium
+        if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Chromium do Playwright.' }
+        # Bridge do WhatsApp já compilada (node_modules e dist), para o usuário não precisar do npm.
+        & (Join-Path $raiz 'scripts\compilar-bridge.ps1') -Destino (Join-Path $Destino 'bridge')
+    } finally {
+        Pop-Location
+        Remove-Item Env:\UV_CACHE_DIR, Env:\UV_PYTHON_INSTALL_DIR, Env:\UV_LINK_MODE, Env:\PLAYWRIGHT_BROWSERS_PATH -ErrorAction SilentlyContinue
+    }
+    [IO.File]::WriteAllText((Join-Path $Destino '.embutido'), 'pacote do instalador')
 
     # Licenças de terceiros que vão junto (NOTICE aponta para elas)
     $licencas = Join-Path $Destino 'licencas'

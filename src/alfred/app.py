@@ -195,6 +195,10 @@ def construir_app(
 
     if pasta_interface is not None and (pasta_interface / "index.html").is_file():
         app.mount("/", StaticFiles(directory=pasta_interface, html=True), name="interface")
+    elif pasta_interface is not None:
+        logging.getLogger(__name__).warning(
+            "Interface não encontrada em %s: o servidor sobe, mas a tela não abre.", pasta_interface
+        )
     return app
 
 
