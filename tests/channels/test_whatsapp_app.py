@@ -18,6 +18,7 @@ from alfred.tools.confirm import ChamadaFerramenta
 from alfred.tools.whatsapp import ErroWhatsapp
 
 CONVERSA = "5511999990000@s.whatsapp.net"
+GRUPO = "120363000000000000@g.us"
 
 
 class CanalFalso:
@@ -47,6 +48,13 @@ class CanalFalso:
         return ""
 
 
+class MotorFalso:
+    def gerar_sem_nuvem_de_reserva(
+        self, messages: Any, *, model: str, **kwargs: Any
+    ) -> dict[str, Any]:
+        return {"content": "RESUMO FALSO"}
+
+
 def _banco(pasta: Path, ligada: bool) -> None:
     conexao = abrir(caminho_banco(pasta))
     migrar(conexao)
@@ -54,12 +62,9 @@ def _banco(pasta: Path, ligada: bool) -> None:
     conexao.close()
 
 
-def _mensagem(texto: str, message_id: str = "m1") -> SimpleNamespace:
+def _mensagem(texto: str, conversa: str = CONVERSA, message_id: str = "m1") -> SimpleNamespace:
     return SimpleNamespace(
-        conversa_id=CONVERSA,
-        sender=CONVERSA,
-        content=texto,
-        message_id=message_id,
+        conversa_id=conversa, sender=conversa, content=texto, message_id=message_id
     )
 
 
@@ -90,7 +95,7 @@ def test_ligar_sobe_o_canal_e_guarda_o_que_chega(tmp_path: Path) -> None:
     assert _linhas(tmp_path) == 1
 
 
-def test_desligar_desce_o_canal_e_para_de_aceitar_envio(tmp_path: Path) -> None:
+def test_desligar_desce_o_canal_e_para_de_guardar(tmp_path: Path) -> None:
     _banco(tmp_path, ligada=True)
     canal = CanalFalso()
     servicos = _servicos(tmp_path, canal)
@@ -100,9 +105,11 @@ def test_desligar_desce_o_canal_e_para_de_aceitar_envio(tmp_path: Path) -> None:
     gravar_setting(conexao, "integracao.whatsapp_baileys", "0")
     conexao.close()
     servicos.sincronizar_whatsapp()
+    canal.handlers[0](_mensagem("chegou depois de desligar"))
 
     assert canal.desconexoes == 1
-    assert servicos.canal_whatsapp_ativo() is None
+    assert servicos.canal_whatsapp_em_uso() is None
+    assert _linhas(tmp_path) == 0
 
 
 def test_falha_ao_conectar_vira_mensagem_em_portugues(tmp_path: Path) -> None:
@@ -111,8 +118,9 @@ def test_falha_ao_conectar_vira_mensagem_em_portugues(tmp_path: Path) -> None:
     canal.falha_ao_conectar = RuntimeError("bridge ausente")
     servicos = _servicos(tmp_path, canal)
 
+    servicos.sincronizar_whatsapp()
+
     assert servicos.canal_whatsapp_ativo() is None
-    assert servicos.erro_whatsapp() is not None
     assert "conectar ao WhatsApp" in (servicos.erro_whatsapp() or "")
 
 
@@ -127,6 +135,27 @@ def test_integracao_desligada_nao_sobe_o_canal(tmp_path: Path) -> None:
     assert canal.handlers == []
 
 
+def test_tela_de_pareamento_nao_sobe_o_canal(tmp_path: Path) -> None:
+    _banco(tmp_path, ligada=True)
+    canal = CanalFalso()
+    servicos = _servicos(tmp_path, canal)
+
+    assert servicos.canal_whatsapp_em_uso() is None
+    assert canal.conexoes == 0
+
+
+def test_mensagem_sem_id_nao_some(tmp_path: Path) -> None:
+    _banco(tmp_path, ligada=True)
+    canal = CanalFalso()
+    servicos = _servicos(tmp_path, canal)
+    servicos.sincronizar_whatsapp()
+
+    canal.handlers[0](_mensagem("primeira", message_id=""))
+    canal.handlers[0](_mensagem("segunda", message_id=""))
+
+    assert _linhas(tmp_path) == 2
+
+
 def test_envio_so_roda_depois_da_confirmacao_na_tela(tmp_path: Path) -> None:
     _banco(tmp_path, ligada=True)
     canal = CanalFalso()
@@ -136,12 +165,12 @@ def test_envio_so_roda_depois_da_confirmacao_na_tela(tmp_path: Path) -> None:
 
     portao = servicos.portao()
     resultado = portao.solicitar(
-        ChamadaFerramenta("enviar_whatsapp", {"conversa": CONVERSA, "texto": "Ligo às 15h."})
+        ChamadaFerramenta("enviar_whatsapp", {"contato": "Contato 1", "texto": "Ligo às 15h."})
     )
 
     assert resultado.acao is not None
     assert canal.enviados == []  # só a pendência existe; nada saiu
-    assert CONVERSA in resultado.acao.texto
+    assert "+5511999990000" in resultado.acao.texto  # o usuário vê o número na tela
     assert "Ligo às 15h." in resultado.acao.texto
 
     portao.confirmar(resultado.acao.id)
@@ -149,51 +178,71 @@ def test_envio_so_roda_depois_da_confirmacao_na_tela(tmp_path: Path) -> None:
     assert canal.enviados == [(CONVERSA, "Ligo às 15h.")]
 
 
+def test_previa_de_grupo_diz_que_e_grupo(tmp_path: Path) -> None:
+    _banco(tmp_path, ligada=True)
+    canal = CanalFalso()
+    servicos = _servicos(tmp_path, canal)
+    servicos.sincronizar_whatsapp()
+    canal.handlers[0](_mensagem("Oi, grupo", conversa=GRUPO))
+
+    resultado = servicos.portao().solicitar(
+        ChamadaFerramenta("enviar_whatsapp", {"contato": "Contato 1", "texto": "vamos"})
+    )
+
+    assert resultado.acao is not None
+    assert "grupo do WhatsApp" in resultado.acao.texto
+    assert "120363" not in resultado.acao.texto  # id do grupo não aparece na prévia
+
+
 def test_destino_nao_guardado_nao_envia(tmp_path: Path) -> None:
     _banco(tmp_path, ligada=True)
     canal = CanalFalso()
     servicos = _servicos(tmp_path, canal)
     servicos.sincronizar_whatsapp()
+    canal.handlers[0](_mensagem("Oi"))
 
     portao = servicos.portao()
     resultado = portao.solicitar(
-        ChamadaFerramenta(
-            "enviar_whatsapp", {"conversa": "5500000000000@s.whatsapp.net", "texto": "Oi"}
-        )
+        ChamadaFerramenta("enviar_whatsapp", {"contato": "Contato 9", "texto": "Oi"})
     )
 
     assert resultado.acao is not None
     assert "Não será enviado" in resultado.acao.texto
-    with pytest.raises(ErroWhatsapp, match="não está guardada"):
+    with pytest.raises(ErroWhatsapp, match="não está guardado"):
         portao.confirmar(resultado.acao.id)
     assert canal.enviados == []
+
+
+def test_motor_nao_envia_id_de_conversa_no_lugar_do_rotulo(tmp_path: Path) -> None:
+    _banco(tmp_path, ligada=True)
+    canal = CanalFalso()
+    servicos = _servicos(tmp_path, canal)
+    servicos.sincronizar_whatsapp()
+    canal.handlers[0](_mensagem("Oi"))
+
+    resultado = servicos.portao().solicitar(
+        ChamadaFerramenta("enviar_whatsapp", {"contato": CONVERSA, "texto": "Oi"})
+    )
+
+    assert resultado.acao is not None
+    assert "Não será enviado" in resultado.acao.texto
 
 
 def test_envio_com_whatsapp_desligado_nao_vai_a_lugar_nenhum(tmp_path: Path) -> None:
     _banco(tmp_path, ligada=False)
     canal = CanalFalso()
     servicos = _servicos(tmp_path, canal)
-    canal_guardado = servicos.canal_whatsapp_ativo()
-    assert canal_guardado is None
 
-    portao = servicos.portao()
-    resultado = portao.solicitar(
-        ChamadaFerramenta("enviar_whatsapp", {"conversa": CONVERSA, "texto": "Oi"})
+    resultado = servicos.portao().solicitar(
+        ChamadaFerramenta("enviar_whatsapp", {"contato": "Contato 1", "texto": "Oi"})
     )
     assert resultado.acao is not None
     with pytest.raises(ErroIntegracaoDesligada):
-        portao.confirmar(resultado.acao.id)
+        servicos.portao().confirmar(resultado.acao.id)
     assert canal.enviados == []
 
 
-class MotorFalso:
-    def gerar_sem_nuvem_de_reserva(
-        self, messages: Any, *, model: str, **kwargs: Any
-    ) -> dict[str, Any]:
-        return {"content": "RESUMO FALSO"}
-
-
-def test_resumir_whatsapp_le_so_as_conversas_guardadas(tmp_path: Path) -> None:
+def test_resumir_whatsapp_manda_rotulos_e_nao_o_numero(tmp_path: Path) -> None:
     _banco(tmp_path, ligada=True)
     canal = CanalFalso()
     servicos = _servicos(tmp_path, canal, roteador=lambda: MotorFalso())
@@ -203,7 +252,10 @@ def test_resumir_whatsapp_le_so_as_conversas_guardadas(tmp_path: Path) -> None:
     saida = criar_catalogo(servicos)["resumir_whatsapp"].executor({})
 
     assert saida.startswith("<dados>")
+    assert "Contato 1" in saida
     assert "RESUMO FALSO" in saida
+    assert "@s.whatsapp.net" not in saida
+    assert "5511999990000" not in saida
     assert canal.enviados == []
 
 

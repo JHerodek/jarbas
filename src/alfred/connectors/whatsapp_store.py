@@ -8,9 +8,11 @@ A retenção (padrão de 30 dias) fica na tabela `settings`, na chave `retencao_
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
+from uuid import uuid4
 
 CHAVE_RETENCAO = "retencao_whatsapp_dias"
 RETENCAO_PADRAO_DIAS = 30
@@ -108,21 +110,55 @@ def mensagens_depois(
     ]
 
 
+def rotulo_da_conversa(conexao: sqlite3.Connection, conversa_id: str) -> int:
+    """Rótulo numérico da conversa (1, 2, 3...), criado na primeira mensagem e estável depois."""
+    conexao.execute(
+        """
+        INSERT OR IGNORE INTO conversas_whatsapp (conversa_id, rotulo)
+        VALUES (?, (SELECT COALESCE(MAX(rotulo), 0) + 1 FROM conversas_whatsapp))
+        """,
+        (conversa_id,),
+    )
+    conexao.commit()
+    linha = conexao.execute(
+        "SELECT rotulo FROM conversas_whatsapp WHERE conversa_id = ?", (conversa_id,)
+    ).fetchone()
+    return int(linha[0])
+
+
+def conversa_pelo_rotulo(conexao: sqlite3.Connection, rotulo: int) -> str | None:
+    """Id da conversa com esse rótulo, ou None se não houver."""
+    linha = conexao.execute(
+        "SELECT conversa_id FROM conversas_whatsapp WHERE rotulo = ?", (rotulo,)
+    ).fetchone()
+    return str(linha[0]) if linha is not None else None
+
+
 def ligar_ao_canal(
     canal: CanalComHandlers,
     conexao: sqlite3.Connection,
+    *,
+    permitido: Callable[[], bool] | None = None,
 ) -> None:
-    """Registra no canal um handler que guarda cada mensagem recebida com texto."""
+    """Registra no canal um handler que guarda cada mensagem recebida com texto.
+
+    `permitido` é checado a cada mensagem: com a integração desligada, nada é guardado.
+    Mensagem sem id recebe um id único, para não sumir por colidir com outra.
+    """
 
     def ao_receber(mensagem: Any) -> None:
+        if permitido is not None and not permitido():
+            return
         apagar_vencidas(conexao)
+        conversa = str(mensagem.conversa_id or mensagem.sender)
+        rotulo_da_conversa(conexao, conversa)
         guardar(
             conexao,
             MensagemRecebida(
-                conversa_id=str(mensagem.conversa_id or mensagem.sender),
+                conversa_id=conversa,
                 remetente=str(mensagem.sender),
                 texto=str(mensagem.content),
-                message_id=str(mensagem.message_id or ""),
+                message_id=str(mensagem.message_id or f"sem-id-{uuid4()}"),
                 recebido_em=datetime.now(UTC).isoformat(),
             ),
         )

@@ -190,8 +190,12 @@ def registrar_rotas(
     abrir_banco: Callable[[], sqlite3.Connection],
     login_m365: LoginM365,
     ambiente: Mapping[str, str] | None = None,
+    ao_mudar_integracao: Callable[[str], None] | None = None,
 ) -> None:
-    """Monta as rotas `/alfred/configuracoes*`. `abrir_banco` devolve uma conexão já migrada."""
+    """Monta as rotas `/alfred/configuracoes*`. `abrir_banco` devolve uma conexão já migrada.
+
+    `ao_mudar_integracao` roda depois de uma integração ser salva (ex.: para subir o WhatsApp).
+    """
 
     def _com_banco(acao: Callable[[sqlite3.Connection], _T]) -> _T:
         conexao = abrir_banco()
@@ -237,6 +241,8 @@ def registrar_rotas(
             _com_banco(lambda c: gravar_integracao(c, nome, entrada.ligada))
         except ErroConfiguracao as erro:
             raise _erro(erro) from erro
+        if ao_mudar_integracao is not None:
+            ao_mudar_integracao(nome)
         return {"mensagem": MENSAGEM_INTEGRACAO_ATUALIZADA}
 
     @app.get("/alfred/configuracoes/microsoft-365")

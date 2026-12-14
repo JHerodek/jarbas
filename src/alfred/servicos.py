@@ -146,29 +146,50 @@ class Servicos:
     def sincronizar_whatsapp(self) -> None:
         """Sobe o canal quando a integração WhatsApp está ligada e desce quando é desligada.
 
-        Tenta subir uma vez por ligação; a falha fica em `erro_whatsapp` (mensagem em pt-BR).
+        Chamado na subida do app e quando uma integração muda. Tenta subir uma vez por
+        ligação; a falha fica em `erro_whatsapp` (mensagem em pt-BR).
         """
         with self._trava:
             ligado = self.integracao_ligada(INTEGRACAO_WHATSAPP)
             if ligado and not self._whatsapp_ligado:
                 self._whatsapp_ligado = True
-                canal = self.canal_whatsapp()
-                if not self._handler_whatsapp:
-                    ligar_ao_canal(canal, self.abrir_conexao_entre_threads())
-                    self._handler_whatsapp = True
-                try:
-                    canal.connect()
-                    self._erro_whatsapp = None
-                except Exception:
-                    self._erro_whatsapp = MENSAGEM_WHATSAPP_NAO_SUBIU
+                self._erro_whatsapp = None
+                acao = "subir"
             elif not ligado and self._whatsapp_ligado:
                 self._whatsapp_ligado = False
                 self._erro_whatsapp = None
-                # Se a desconexão falhar, o canal já não está em uso: nada a mostrar.
-                try:
-                    self.canal_whatsapp().disconnect()
-                except Exception:
-                    pass
+                acao = "descer"
+            else:
+                return
+            canal = self.canal_whatsapp()
+            registrar = acao == "subir" and not self._handler_whatsapp
+            if acao == "subir":
+                self._handler_whatsapp = True
+        # Fora da trava: subir o canal pode levar segundos e não deve prender os outros recursos.
+        if registrar:
+            ligar_ao_canal(
+                canal,
+                self.abrir_conexao_entre_threads(),
+                permitido=lambda: self.integracao_ligada(INTEGRACAO_WHATSAPP),
+            )
+        if acao == "descer":
+            # Se a desconexão falhar, o canal já não está em uso: nada a mostrar.
+            try:
+                canal.disconnect()
+            except Exception:
+                pass
+            return
+        try:
+            canal.connect()
+        except Exception:
+            with self._trava:
+                self._erro_whatsapp = MENSAGEM_WHATSAPP_NAO_SUBIU
+
+    def canal_whatsapp_em_uso(self) -> CanalWhatsApp | None:
+        """O canal, se ele já está no ar; não sobe nem desce nada (para a tela de pareamento)."""
+        if not self._whatsapp_ligado or self._erro_whatsapp is not None:
+            return None
+        return self.canal_whatsapp()
 
     def canal_whatsapp_ativo(self) -> CanalWhatsApp | None:
         """O canal, se a integração está ligada e o canal subiu; senão None."""

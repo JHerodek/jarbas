@@ -196,7 +196,7 @@ def _acao_em_dicionario(acao: AcaoPendente) -> dict[str, Any]:
     }
 
 
-def _conferir_origem(request: Request, origens: frozenset[str]) -> None:
+def conferir_origem(request: Request, origens: frozenset[str]) -> None:
     """Recusa pedido de outra página aberta no navegador. Sem cabeçalho Origin, é cliente local."""
     origem = request.headers.get("origin")
     if origem is not None and origem not in origens:
@@ -215,7 +215,7 @@ def registrar_rotas_chat(
 
     @app.post("/alfred/chat")
     def chat(entrada: EntradaChat, request: Request) -> dict[str, Any]:
-        _conferir_origem(request, origens)
+        conferir_origem(request, origens)
         historico = [TurnoChat(t.papel, t.texto) for t in entrada.mensagens]
         resposta = conversar(historico, motor=motor, modelo=modelo, portao=portao)
         return {
@@ -227,7 +227,7 @@ def registrar_rotas_chat(
     @app.post("/alfred/atalhos/abrir-claude")
     def abrir_claude_atalho(request: Request) -> dict[str, Any]:
         """Botão do menu lateral: a mesma ferramenta de leitura, sem passar pelo motor."""
-        _conferir_origem(request, origens)
+        conferir_origem(request, origens)
         try:
             resultado = portao.solicitar(ChamadaFerramenta(NOME_ABRIR_CLAUDE, {}))
         except ErroPortao as erro:
@@ -236,12 +236,12 @@ def registrar_rotas_chat(
 
     @app.get("/alfred/acoes")
     def acoes(request: Request) -> dict[str, Any]:
-        _conferir_origem(request, origens)
+        conferir_origem(request, origens)
         return {"acoes": [_acao_em_dicionario(a) for a in portao.pendentes()]}
 
     @app.post("/alfred/acoes/{acao_id}/confirmar")
     def confirmar(acao_id: str, request: Request) -> dict[str, Any]:
-        _conferir_origem(request, origens)
+        conferir_origem(request, origens)
         try:
             saida = portao.confirmar(acao_id)
         except ErroPortao as erro:
@@ -255,7 +255,7 @@ def registrar_rotas_chat(
 
     @app.post("/alfred/acoes/{acao_id}/recusar")
     def recusar(acao_id: str, request: Request) -> dict[str, Any]:
-        _conferir_origem(request, origens)
+        conferir_origem(request, origens)
         try:
             portao.recusar(acao_id)
         except ErroPortao as erro:

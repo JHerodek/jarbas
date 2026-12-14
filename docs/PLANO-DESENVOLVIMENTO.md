@@ -352,7 +352,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Ferramentas `read`: `resumir_emails`, `agenda_do_dia`, `resumir_teams`, `resumir_reuniao`, `listar_documentos`, `resumir_documento`, `perguntar_documento`, cada uma sobre a função existente em `automations/` e respeitando a integração ligada. Revisar com `privacy-auditor`.
   - Arquivos: `src/alfred/tools/resumos.py`, `src/alfred/tools/registry.py`, `tests/tools/test_resumos.py`.
   - Aceite: CA-9 e CA-17.
-- [ ] **F7-T04** WhatsApp ligado ao app · P1 · depende de: F7-T02
+- [x] **F7-T04** WhatsApp ligado ao app · P1 · depende de: F7-T02 · Feito: canal WhatsApp sobe e desce com a integração (`Servicos.sincronizar_whatsapp`, chamado na subida e ao salvar a integração); mensagens guardadas só com a integração ligada; rótulo estável por conversa ("Contato N", migração 0007); `resumir_whatsapp` manda só rótulos ao motor; `enviar_whatsapp` recebe o rótulo, mostra número ou grupo na prévia e envia só depois da confirmação; pareamento só lê o estado, com checagem de origem. Limite: o bridge do OpenJarvis não envia nome de contato nem marca de grupo, então o nome não aparece (ver decisões).
   - Com `whatsapp_baileys` ligado, o app sobe `CanalWhatsApp`, chama `ligar_ao_canal` e liga a tela de pareamento ao canal real; ao desligar, desconecta. A bridge Baileys do OpenJarvis vem só com o fonte TypeScript (sem `dist/bridge.js`), e o canal falha ao conectar: o `CanalWhatsApp` passa a usar uma pasta de execução da bridge dentro da pasta de dados do Alfred (`whatsapp-bridge/`, em vez de `~/.openjarvis`), onde o `install.ps1` (F7-T10) a compila; sem ela, a tela de pareamento mostra o erro em pt-BR. Ferramentas `resumir_whatsapp` (leitura) e `enviar_whatsapp` (externa, destino só de conversa guardada no banco, envio só por `enviar_confirmado`). Revisar com `security-auditor` e `privacy-auditor`.
   - Arquivos: `src/alfred/servicos.py`, `src/alfred/tools/whatsapp.py`, `src/alfred/tools/registry.py`, `tests/channels/test_whatsapp_app.py`.
   - Aceite: CA-10 e CA-17.
@@ -423,6 +423,13 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 - (F7-T03, auditoria de privacidade) Cache de reunião no SQLite é chaveado por título e dia; o título vem do modelo. Chavear pelo id da reunião.
 - (F7-T03, auditoria de privacidade) Histórico do chat: respostas com resumos de terceiros voltam ao motor nos turnos seguintes. Excluir do histórico o conteúdo de ferramentas de leitura (manter turnos do usuário e o texto final curto). Frontend não verificado.
 - (F7-T03, auditoria de privacidade) Visibilidade: o rótulo do motor nos resumos mostra o principal, não o que respondeu. Com o Foundry principal a queda não usa a nuvem, então hoje não há divergência; reavaliar se a reserva para a nuvem voltar.
+
+- (F7-T04, auditoria de segurança) Pendência é criada mesmo quando a prévia já é uma recusa ("Não será enviado"), em `src/alfred/tools/confirm.py`. Não criar pendência nesse caso.
+- (F7-T04, auditoria de segurança) Conexão SQLite do canal nunca é fechada (`abrir_conexao_entre_threads`). Fechar no desligamento e proteger o handler com trava.
+- (F7-T04, auditoria de segurança) Ligar e desligar a integração em sequência rápida pode deixar o canal numa ordem errada, porque a subida acontece fora da trava. Serializar a sincronização com uma fila de um item.
+- (F7-T04, auditoria de segurança) Pareamento sem checagem de `Host` (risco de DNS rebinding para ler o QR). Entra junto com a checagem de `Host` já listada na F7-T02.
+- (F7-T04, auditoria de privacidade) Resumo de WhatsApp não tem teto de conversas por execução: cada conversa com novidades vira uma chamada ao motor (cota gratuita). Juntar conversas pequenas ou limitar o número por pedido.
+- (F7-T04, auditoria de segurança) Texto de envio que veio de conteúdo lido (injeção de prompt) passa à prévia sem aviso. Avisar na prévia quando o texto foi sugerido a partir de mensagem recebida.
 
 ## 7. Decisões tomadas
 
@@ -544,6 +551,8 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T02 | Envio real de e-mail pelo chat com a confirmação na tela | Continua desligado (decisão da F3-T05): confirmar mostra o texto e avisa que nada foi enviado |
 | 14/12/2026 | F7-T03 | Foundry principal fora: e-mail, Teams, reunião e documento podem ir ao Gemini? | Bloquear com mensagem clara; conteúdo de terceiros não sai da máquina (Recomendado) |
 | 14/12/2026 | F7-T03 | Resumo de documento grande: qual limite de texto enviado ao Gemini? | Teto de 30 mil caracteres com aviso ao usuário (Recomendado) |
+| 14/12/2026 | F7-T04 | Como guardar o nome do contato (o bridge envia só remetente, texto, id e jid)? | Rótulos "Contato N" no banco; o motor só vê o rótulo; a prévia na tela mostra número ou grupo (Recomendado). A opção "guardar o nome que o WhatsApp informa" foi escolhida, mas o bridge não envia nome: substituída por esta |
+| 14/12/2026 | F7-T04 | Envio pelo chat com o nome do contato indisponível? | Envio continua, pelo rótulo, com confirmação na tela (Recomendado) |
 
 ## 12. Próximos passos
 

@@ -83,13 +83,13 @@ ESQUEMAS: dict[str, dict[str, Any]] = {
         NOME_ENVIAR_WHATSAPP,
         "Envia uma mensagem de WhatsApp para uma conversa guardada. O usuário confirma antes.",
         {
-            "conversa": {
+            "contato": {
                 "type": "string",
-                "description": "Id da conversa, como aparece no resumo.",
+                "description": "Rótulo do contato, como 'Contato 1'.",
             },
             "texto": {"type": "string", "description": "Texto exato da mensagem, em português."},
         },
-        ["conversa", "texto"],
+        ["contato", "texto"],
     ),
     NOME_EMAILS: esquema_funcao(
         NOME_EMAILS, "Resume os e-mails não lidos da caixa de entrada.", {}, []
