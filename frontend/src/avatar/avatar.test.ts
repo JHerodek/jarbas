@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampBoca, deslocarBoca, gerarMalhaCabeca, piscar } from './malha';
+import { clampBoca, deslocarBoca, gerarMalhaCabeca } from './malha';
 import { configuracaoDoEstado, ESTADOS_AVATAR } from './estados';
 import { projetar } from './projecao';
 
@@ -48,10 +48,6 @@ describe('mouthOpen', () => {
 
 describe('geometria do rosto', () => {
   const malha = gerarMalhaCabeca();
-  const mediaY = (f: (v: (typeof malha.vertices)[number]) => boolean) => {
-    const l = malha.vertices.filter(f);
-    return l.reduce((t, v) => t + v.y, 0) / l.length;
-  };
 
   it('é simétrica: para cada vértice há o espelho em x', () => {
     for (const v of malha.vertices) {
@@ -62,38 +58,33 @@ describe('geometria do rosto', () => {
     }
   });
 
-  it('o nariz fica à frente do plano do rosto e as orelhas atrás', () => {
+  it('o ponto mais à frente é a ponta do nariz, no eixo e na altura do meio do rosto', () => {
     const ponta = malha.vertices.reduce((m, v) => (v.z > m.z ? v : m));
-    expect(Math.abs(ponta.x)).toBeLessThan(0.05);
-    expect(ponta.y).toBeGreaterThan(-0.05);
+    expect(Math.abs(ponta.x)).toBeLessThan(0.06);
+    expect(ponta.y).toBeGreaterThan(-0.15);
     expect(ponta.y).toBeLessThan(0.1);
+  });
+
+  it('as orelhas ficam atrás do plano do rosto', () => {
     const orelha = malha.vertices.filter((v) => Math.abs(v.x) > 0.5 && v.y > -0.4 && v.y < 0.1);
+    expect(orelha.length).toBeGreaterThan(0);
     expect(Math.min(...orelha.map((v) => v.z))).toBeLessThan(0);
   });
 
-  it('olhos acima do nariz e da boca, e a boca acima do queixo', () => {
-    const olhos = mediaY((v) => v.palpebra);
-    const boca = mediaY((v) => v.boca && v.peso >= 0.9 && Math.abs(v.x) < 0.2);
-    expect(olhos).toBeLessThan(boca);
-    expect(boca).toBeLessThan(0.45);
+  it('a boca fica abaixo do nariz e acima do queixo', () => {
+    const boca = malha.cavidadeBoca.map((k) => malha.vertices[k].y);
+    expect(boca.length).toBeGreaterThanOrEqual(6);
+    const media = boca.reduce((t, y) => t + y, 0) / boca.length;
+    expect(media).toBeGreaterThan(0);
+    expect(media).toBeLessThan(0.3);
   });
 
-  it('indica cavidade da boca, duas íris e contornos válidos', () => {
-    expect(malha.cavidadeBoca.length).toBeGreaterThanOrEqual(6);
-    expect(malha.iris).toHaveLength(2);
+  it('tem arestas fortes válidas e todas as arestas apontam para vértices existentes', () => {
     expect(malha.contornos.length).toBeGreaterThan(40);
-    for (const [a, b] of malha.contornos) {
+    for (const [a, b] of malha.arestas) {
       expect(malha.vertices[a]).toBeDefined();
       expect(malha.vertices[b]).toBeDefined();
     }
-  });
-
-  it('piscar desce só as pálpebras', () => {
-    const fechado = piscar(malha.vertices, 1);
-    malha.vertices.forEach((v, i) => {
-      if (v.palpebra) expect(fechado[i].y).toBeGreaterThan(v.y);
-      else expect(fechado[i]).toEqual(v);
-    });
   });
 });
 

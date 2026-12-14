@@ -155,47 +155,22 @@ export function NeuralAvatar({ estado = 'repouso', mouthOpen = 0, ativo = true, 
         ctx.stroke();
       }
 
-      // Traços: curvas suaves (quadráticas pelos pontos médios), mais firmes que as facetas.
-      const curva = (ids: number[], fechado: boolean, angular: boolean) => {
-        const pts = ids.map((k) => pontos[k]);
-        const n = pts.length;
-        if (n < 2) return;
-        if (angular) {
-          ctx.moveTo(pts[0].x, pts[0].y);
-          for (let k = 1; k < n; k++) ctx.lineTo(pts[k].x, pts[k].y);
-          if (fechado) ctx.closePath();
-          return;
-        }
-        const meio = (u: { x: number; y: number }, v: { x: number; y: number }) => ({
-          x: (u.x + v.x) / 2,
-          y: (u.y + v.y) / 2,
-        });
-        if (fechado) {
-          const m0 = meio(pts[n - 1], pts[0]);
-          ctx.moveTo(m0.x, m0.y);
-          for (let k = 0; k < n; k++) {
-            const m = meio(pts[k], pts[(k + 1) % n]);
-            ctx.quadraticCurveTo(pts[k].x, pts[k].y, m.x, m.y);
-          }
-        } else {
-          ctx.moveTo(pts[0].x, pts[0].y);
-          for (let k = 1; k < n - 1; k++) {
-            const m = meio(pts[k], pts[k + 1]);
-            ctx.quadraticCurveTo(pts[k].x, pts[k].y, m.x, m.y);
-          }
-          ctx.lineTo(pts[n - 1].x, pts[n - 1].y);
-        }
-      };
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.shadowBlur = 14;
-      for (const t of MALHA.tracos) {
-        ctx.lineWidth = t.fino ? 0.9 : 1.5;
-        const cor = t.ambar ? '253, 211, 77' : '165, 243, 252';
-        ctx.strokeStyle = `rgba(${cor}, ${(t.fino ? 0.45 : 0.75 + 0.2 * brilho).toFixed(3)})`;
-        ctx.shadowColor = t.ambar ? 'rgba(251, 191, 36, 0.8)' : 'rgba(34, 211, 238, 0.9)';
+      // Arestas fortes (as mais brilhantes da imagem): mais grossas, com halo.
+      ctx.lineWidth = 1.5;
+      for (const ambar of [false, true]) {
+        const cor = ambar ? '253, 211, 77' : '165, 243, 252';
+        ctx.strokeStyle = `rgba(${cor}, ${(0.7 + 0.25 * brilho).toFixed(3)})`;
+        ctx.shadowColor = ambar ? 'rgba(251, 191, 36, 0.8)' : 'rgba(34, 211, 238, 0.9)';
         ctx.beginPath();
-        curva(t.ids, t.fechado, t.angular);
+        for (const [a, b] of MALHA.contornos) {
+          const doisAmbar = MALHA.vertices[a].destaque && MALHA.vertices[b].destaque;
+          if (doisAmbar !== ambar) continue;
+          ctx.moveTo(pontos[a].x, pontos[a].y);
+          ctx.lineTo(pontos[b].x, pontos[b].y);
+        }
         ctx.stroke();
       }
 
