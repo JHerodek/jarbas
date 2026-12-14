@@ -73,7 +73,9 @@ try {
     Escrever-Passo 'Compilando a bridge do WhatsApp (Baileys) na pasta que o canal lê'
     # A pasta é a do próprio OpenJarvis: o canal não aceita outro caminho (ver o plano, F7-T10).
     $pastaBridge = Obter-Python 'from openjarvis.channels.whatsapp_baileys import _DEFAULT_RUNTIME_DIR as d; print(d)'
-    $fonteBridge = Obter-Python 'import openjarvis.channels.whatsapp_baileys as m; from pathlib import Path; print(Path(m.__file__).resolve().parent / "whatsapp_baileys_bridge")'
+    # Sem aspas no código Python: o PowerShell remove aspas duplas ao repassar o argumento ao uv.
+    $pastaPacote = Obter-Python 'import openjarvis.channels.whatsapp_baileys as m; from pathlib import Path; print(Path(m.__file__).resolve().parent)'
+    $fonteBridge = Join-Path $pastaPacote 'whatsapp_baileys_bridge'
     New-Item -ItemType Directory -Force -Path $pastaBridge | Out-Null
     Copy-Item -Force -Path (Join-Path $fonteBridge 'package.json'), (Join-Path $fonteBridge 'package-lock.json'), (Join-Path $fonteBridge 'tsconfig.json') -Destination $pastaBridge
     Copy-Item -Recurse -Force -Path (Join-Path $fonteBridge 'src') -Destination $pastaBridge
