@@ -23,3 +23,20 @@ def _testclient_fala_como_o_proprio_computador(monkeypatch: pytest.MonkeyPatch) 
 
     monkeypatch.setattr(TestClient, "__init__", iniciar)
     yield
+
+
+@pytest.fixture(autouse=True)
+def _sem_arquivo_de_log_do_alfred_no_logger_raiz() -> Iterator[None]:
+    """`main()` liga o log em arquivo no logger raiz; não pode vazar para os outros testes."""
+    import logging
+
+    def limpar() -> None:
+        raiz = logging.getLogger()
+        for handler in list(raiz.handlers):
+            if getattr(handler, "_marca", None) == "alfred-log-do-servidor":
+                raiz.removeHandler(handler)
+                handler.close()
+
+    limpar()
+    yield
+    limpar()

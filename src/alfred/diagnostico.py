@@ -24,6 +24,7 @@ from alfred.configuracoes import (
     ErroConfiguracao,
     testar_chave_gemini,
 )
+from alfred.engines.foundry import ErroFoundry, FoundryEngine
 from alfred.engines.router import HOST_SONDA, PORTA_SONDA
 
 TIMEOUT_TCP_SEGUNDOS = 4.0
@@ -98,9 +99,14 @@ def verificar_chave(chave: str | None, testar: Callable[[str], bool]) -> Verific
     return Verificacao("chave", titulo, None, "Não consegui testar a chave agora (sem conexão?).")
 
 
-def verificar_foundry(motor_local: object | None) -> Verificacao:
+def verificar_foundry(obter_motor: Callable[[], object | None]) -> Verificacao:
     titulo = "Foundry Local (motor offline)"
-    if motor_local is None:
+    try:
+        motor = obter_motor()
+    except ErroFoundry as erro:
+        # O motivo (não está no PATH, serviço sem endereço...) é o que ajuda a corrigir.
+        return Verificacao("foundry", titulo, None, f"{erro} É opcional: serve de reserva offline.")
+    if motor is None:
         return Verificacao(
             "foundry", titulo, None, "Não encontrado. É opcional: serve de reserva sem internet."
         )
@@ -187,9 +193,7 @@ def _executavel_do_chromium() -> str:
 
 
 def _motor_local() -> object | None:
-    from alfred.servicos import _motor_local_ou_none
-
-    return _motor_local_ou_none()
+    return FoundryEngine()
 
 
 def rodar_diagnostico(
@@ -215,7 +219,7 @@ def rodar_diagnostico(
         return [
             verificar_internet(http, tcp=tcp, ambiente=ambiente),
             verificar_chave(chave or None, testar),
-            verificar_foundry(motor_local()),
+            verificar_foundry(motor_local),
             verificar_chromium(chromium, abrir_chromium),
             verificar_whatsapp(
                 servicos.integracao_ligada("whatsapp_baileys"), servicos.erro_whatsapp()

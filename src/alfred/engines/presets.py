@@ -105,6 +105,9 @@ def preparar_ambiente(resolvido: MotorResolvido) -> None:
 
 # Sem limite, um modelo do Google sobrecarregado deixa o chat esperando sem fim.
 TIMEOUT_GOOGLE_MS = 45_000
+# O `google-genai` 3.x usa a API estável (`v1`) por padrão, onde aliases como
+# `gemini-flash-lite-latest` e os modelos preview não existem (erro 404). O `v1beta` os tem.
+VERSAO_API_GOOGLE = "v1beta"
 
 
 def criar_motor_nuvem() -> InferenceEngine:
@@ -117,6 +120,9 @@ def criar_motor_nuvem() -> InferenceEngine:
 
         chave = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         motor._google_client = genai.Client(
-            api_key=chave, http_options=types.HttpOptions(timeout=TIMEOUT_GOOGLE_MS)
+            api_key=chave,
+            http_options=types.HttpOptions(
+                timeout=TIMEOUT_GOOGLE_MS, api_version=VERSAO_API_GOOGLE
+            ),
         )
     return motor

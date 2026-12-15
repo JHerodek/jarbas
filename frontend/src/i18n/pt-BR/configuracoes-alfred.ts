@@ -35,6 +35,13 @@ export const configuracoesAlfred = {
     falhou: 'FALHOU',
     opcional: 'OPCIONAL',
     falhaGeral: 'Não consegui rodar o diagnóstico. Reinicie o Alfred e tente de novo.',
+    ajudaLog:
+      'Se algo não funcionar, baixe o log e envie junto. Chaves e o nome do usuário saem ocultos.',
+    baixarLog: 'Baixar log',
+    copiarLog: 'Copiar log',
+    logBaixado: 'Log baixado.',
+    logCopiado: 'Log copiado.',
+    logFalhou: 'Não consegui ler o log. Reinicie o Alfred e tente de novo.',
   },
   voz: {
     ditar: 'Ditar pelo microfone',

@@ -155,3 +155,25 @@ def test_modelo_padrao_e_qwen3_4b() -> None:
 def test_registrar_extensoes_registra_o_motor_foundry() -> None:
     assert registrar_extensoes() == ("foundry", "outlook_web", "teams_web")
     assert EngineRegistry.get("foundry") is FoundryEngine
+
+
+def test_ambiente_do_foundry_poe_a_pasta_dos_atalhos_no_path() -> None:
+    from alfred.engines.foundry import ambiente_do_foundry
+
+    local = "C:\\Users\\u\\AppData\\Local"
+    base = {"Path": "C:\\Ferramentas", "LOCALAPPDATA": local, "X_TOKEN": "s"}
+
+    ambiente = ambiente_do_foundry(base, "win32")
+
+    assert ambiente["Path"].endswith(local + "\\Microsoft\\WindowsApps")
+    assert "PATH" not in ambiente
+    assert "X_TOKEN" not in ambiente
+    assert ambiente_do_foundry(ambiente, "win32")["Path"].count("WindowsApps") == 1
+
+
+def test_ambiente_do_foundry_fora_do_windows_nao_mexe_no_path() -> None:
+    from alfred.engines.foundry import ambiente_do_foundry
+
+    base = {"PATH": "/usr/bin", "LOCALAPPDATA": "/x"}
+
+    assert ambiente_do_foundry(base, "linux") == base

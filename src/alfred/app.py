@@ -12,13 +12,13 @@ import os
 import sqlite3
 import threading
 import webbrowser
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
@@ -56,6 +56,7 @@ from alfred.engines.modelo_rapido import Reavaliador, escolher_com_descoberta
 from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
 from alfred.engines.router import ErroSemMotor, sonda_padrao
 from alfred.extensions import registrar_extensoes
+from alfred.logs import configurar_logs, registrar_rotas_log
 from alfred.node_embutido import garantir_node_no_path
 from alfred.openai_chave import GerenteOpenAI, registrar_rotas_openai
 from alfred.programas import registrar_rotas_programas
@@ -210,6 +211,26 @@ def construir_app(
     app.state.servicos = servicos
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(HOSTS_PERMITIDOS))
 
+    @app.middleware("http")
+    async def permitir_imagens_e_fontes_embutidas(
+        requisicao: Request, proxima: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        # A política do OpenJarvis só aceita 'self', e o navegador então recusa a textura de fundo
+        # e a fonte que a interface traz embutidas (data:). Soma só imagem e fonte, nada de script.
+        resposta = await proxima(requisicao)
+        politica = resposta.headers.get("content-security-policy")
+        if politica and "img-src" not in politica:
+            resposta.headers["content-security-policy"] = (
+                f"{politica}; img-src 'self' data: blob:; font-src 'self' data:"
+            )
+        return resposta
+
+    @app.get("/v1/managed-agents")
+    def agentes_gerenciados() -> dict[str, list[object]]:
+        # O painel lateral conta "ferramentas ativas" por aqui. O Alfred não usa os agentes
+        # gerenciados do OpenJarvis (as automações têm tela própria): a lista é sempre vazia.
+        return {"agents": []}
+
     @app.exception_handler(ErroSemMotor)
     async def sem_motor(_requisicao: Request, erro: ErroSemMotor) -> JSONResponse:
         # Sem isto o chat recebia um 500 sem texto; a tela mostra o `detail` ao usuário.
@@ -267,6 +288,7 @@ def construir_app(
         )
         registrar_rotas_ferramentas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_diagnostico(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
+        registrar_rotas_log(app, pasta_dados=servicos.pasta, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_programas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_chat(
             app,
@@ -357,6 +379,8 @@ def main() -> None:
     """Ponto de entrada do comando `alfred`."""
     pasta = pasta_dados()
     criar_pastas(pasta)
+    handler_log = configurar_logs(pasta)
+    logging.getLogger(__name__).info("Alfred iniciando.")
     garantir_node_no_path()
     servicos = Servicos(pasta)
     servicos.sincronizar_whatsapp()
@@ -473,5 +497,8 @@ def main() -> None:
     if os.environ.get(VARIAVEL_SEM_NAVEGADOR) != "1":
         threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
     logging.getLogger("uvicorn.access").addFilter(FiltroAcessosRepetidos())
-    servidor = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORTA, log_level="info"))
-    servidor.run()
+    configuracao = uvicorn.Config(app, host=HOST, port=PORTA, log_level="info")
+    # O uvicorn troca os handlers dos próprios loggers ao ser configurado: religa o arquivo.
+    for nome in ("uvicorn", "uvicorn.access"):
+        logging.getLogger(nome).addHandler(handler_log)
+    uvicorn.Server(configuracao).run()

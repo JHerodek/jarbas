@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { configuracoesAlfred as t } from '../../i18n/pt-BR/configuracoes-alfred';
-import { formatarDiagnostico, rodarDiagnostico, type Verificacao } from '../../lib/diagnostico';
+import {
+  baixarTexto,
+  formatarDiagnostico,
+  lerLog,
+  rodarDiagnostico,
+  type Verificacao,
+} from '../../lib/diagnostico';
 
 const ROTULO = {
   true: t.diagnostico.ok,
@@ -14,6 +20,7 @@ export function Diagnostico() {
   const [rodando, setRodando] = useState(false);
   const [erro, setErro] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [avisoLog, setAvisoLog] = useState<string | null>(null);
 
   const testar = async () => {
     setRodando(true);
@@ -35,6 +42,22 @@ export function Diagnostico() {
       setCopiado(true);
     } catch {
       setCopiado(false);
+    }
+  };
+
+  const usarLog = async (acao: 'baixar' | 'copiar') => {
+    setAvisoLog(null);
+    try {
+      const texto = await lerLog();
+      if (acao === 'baixar') {
+        baixarTexto('alfred-log.txt', texto);
+        setAvisoLog(t.diagnostico.logBaixado);
+      } else {
+        await navigator.clipboard.writeText(texto);
+        setAvisoLog(t.diagnostico.logCopiado);
+      }
+    } catch {
+      setAvisoLog(t.diagnostico.logFalhou);
     }
   };
 
@@ -63,6 +86,28 @@ export function Diagnostico() {
           </button>
         )}
       </div>
+      <p className="text-xs text-[var(--color-text-tertiary)]">{t.diagnostico.ajudaLog}</p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => void usarLog('baixar')}
+          className="rounded-md border border-[var(--color-border)] px-3 py-1 text-sm"
+        >
+          {t.diagnostico.baixarLog}
+        </button>
+        <button
+          type="button"
+          onClick={() => void usarLog('copiar')}
+          className="rounded-md border border-[var(--color-border)] px-3 py-1 text-sm"
+        >
+          {t.diagnostico.copiarLog}
+        </button>
+      </div>
+      {avisoLog && (
+        <p role="status" className="text-sm">
+          {avisoLog}
+        </p>
+      )}
       {erro && (
         <p role="alert" className="text-sm text-[var(--color-error)]">
           {t.diagnostico.falhaGeral}
