@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAppStore, generateId } from '../../lib/store';
 import { streamChat, streamResearch } from '../../lib/sse';
 import { fetchSavings } from '../../lib/api';
+import { relatarAoLog } from '../../lib/diagnostico';
 import { enviarAoAlfred } from '../../lib/chat-alfred';
 import { alfredChat } from '../../i18n/pt-BR/alfred-chat';
 import { telemetriaDoMotor } from '../../lib/rotulo-motor';
@@ -15,6 +16,7 @@ import {
   resolveChatEngine,
 } from '../../lib/chat-telemetry';
 import { MicButton } from './MicButton';
+import { ErroDoChat } from './ErroDoChat';
 import { useSpeech } from '../../hooks/useSpeech';
 import { chat } from '../../i18n/pt-BR/chat';
 import type {
@@ -111,6 +113,7 @@ export function InputArea() {
   const {
     state: speechState,
     error: speechError,
+    limparErro: limparErroDoMicrofone,
     available: speechAvailable,
     unavailableReason: speechUnavailableReason,
     startRecording,
@@ -133,18 +136,14 @@ export function InputArea() {
     prevModelRef.current = selectedModel;
   }, [selectedModel, streamState.isStreaming, resetStream]);
 
+  const [erroDoChat, setErroDoChat] = useState<{ convId: string; mensagem: string } | null>(null);
+
   const micDisabled = !speechEnabled || !speechAvailable || streamState.isStreaming;
   const micReason: 'not-enabled' | 'no-backend' | 'streaming' | undefined =
     !speechEnabled ? 'not-enabled'
     : !speechAvailable ? 'no-backend'
     : streamState.isStreaming ? 'streaming'
     : undefined;
-
-  useEffect(() => {
-    if (speechError) {
-      toast.error(speechError, { duration: 8000 });
-    }
-  }, [speechError]);
 
   // Envio do texto ditado: `sendMessage` é declarado mais abaixo, então chega pela referência.
   const enviarDitadoRef = useRef<(texto: string) => void>(() => undefined);
@@ -183,6 +182,7 @@ export function InputArea() {
 
   const responderPeloAlfred = useCallback(
     async (convId: string) => {
+      setErroDoChat(null);
       setStreamState({
         conversationId: convId,
         isStreaming: true,
@@ -212,7 +212,11 @@ export function InputArea() {
           setAcoesAlfred([...acoesAlfred, ...resposta.acoes_pendentes]);
         }
       } catch (erro) {
-        toast.error(erro instanceof Error ? erro.message : alfredChat.falhaEnvio);
+        relatarAoLog('chat', erro);
+        setErroDoChat({
+          convId,
+          mensagem: erro instanceof Error ? erro.message : alfredChat.falhaEnvio,
+        });
       } finally {
         resetStream();
       }
@@ -664,6 +668,14 @@ export function InputArea() {
           </div>
         )}
       </div>
+      {speechError && <ErroDoChat mensagem={speechError} aoFechar={limparErroDoMicrofone} />}
+      {erroDoChat && erroDoChat.convId === activeId && !streamState.isStreaming && (
+        <ErroDoChat
+          mensagem={erroDoChat.mensagem}
+          aoTentarDeNovo={() => void responderPeloAlfred(erroDoChat.convId)}
+          aoFechar={() => setErroDoChat(null)}
+        />
+      )}
       <div
         className="flex items-center gap-2 rounded-2xl px-4 py-3 transition-shadow"
         style={{

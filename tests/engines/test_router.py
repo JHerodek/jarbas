@@ -491,3 +491,157 @@ def test_list_models_nao_duplica_e_tolera_erro_da_nuvem() -> None:
         MotorFalso("nuvem"), None, modelo_local="m", modelo_nuvem="modelo-nuvem"
     )
     assert duplicado.list_models() == ["modelo-nuvem"]
+
+
+class Http503(Exception):
+    status_code = 503
+
+
+class Http404(Exception):
+    status_code = 404
+
+
+class NuvemPorModelo(InferenceEngine):
+    """Cada modelo responde (texto) ou falha (exceção), como as filas separadas do Google."""
+
+    engine_id = "por-modelo"
+
+    def __init__(self, resultados: dict[str, Exception | str]) -> None:
+        self.resultados = resultados
+        self.pedidos: list[str] = []
+
+    def generate(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        self.pedidos.append(model)
+        resultado = self.resultados[model]
+        if isinstance(resultado, Exception):
+            raise resultado
+        return {"content": resultado, "usage": {}}
+
+    async def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        raise NotImplementedError
+        yield ""
+
+    def list_models(self) -> list[str]:
+        return list(self.resultados)
+
+    def health(self) -> bool:
+        return True
+
+
+def _roteador_com_reserva(nuvem: InferenceEngine, **extra: Any) -> RoteadorMotores:
+    return RoteadorMotores(
+        nuvem,
+        extra.pop("local", None),
+        modelo_local=MODELO_LOCAL,
+        sonda=Sonda(True),
+        relogio=Relogio(),
+        modelos_reserva=("a", "b", "c", "d"),
+        **extra,
+    )
+
+
+def test_modelo_sobrecarregado_tenta_o_proximo_modelo() -> None:
+    nuvem = NuvemPorModelo({"a": Http503("alta demanda"), "b": "resposta de b"})
+    roteador = _roteador_com_reserva(nuvem)
+
+    resposta = roteador.generate(MENSAGENS, model="a")
+
+    assert resposta["content"] == "resposta de b"
+    assert resposta["motor"] == NOME_NUVEM
+    assert nuvem.pedidos == ["a", "b"]
+
+
+def test_modelo_ausente_ou_sem_cota_tambem_tenta_o_proximo() -> None:
+    nuvem = NuvemPorModelo({"a": Http404("nao existe"), "b": RespostaHttp429("cota"), "c": "ok c"})
+    roteador = _roteador_com_reserva(nuvem)
+
+    assert roteador.generate(MENSAGENS, model="a")["content"] == "ok c"
+    assert nuvem.pedidos == ["a", "b", "c"]
+
+
+def test_para_depois_de_tres_modelos_e_vai_ao_foundry() -> None:
+    nuvem = NuvemPorModelo({m: Http503("alta demanda") for m in "abcd"})
+    local = MotorFalso("local")
+    roteador = _roteador_com_reserva(nuvem, local=local)
+
+    resposta = roteador.generate(MENSAGENS, model="a")
+
+    assert nuvem.pedidos == ["a", "b", "c"]
+    assert resposta["motor"] == NOME_LOCAL
+
+
+def test_sem_foundry_a_falha_do_ultimo_modelo_vira_erro_para_a_tela() -> None:
+    nuvem = NuvemPorModelo({m: Http503("alta demanda") for m in "abcd"})
+    roteador = _roteador_com_reserva(nuvem)
+
+    with pytest.raises(ErroSemMotor, match="sobrecarregado"):
+        roteador.generate(MENSAGENS, model="a")
+
+
+def test_erro_que_nao_e_do_modelo_nao_troca_de_modelo() -> None:
+    nuvem = NuvemPorModelo({"a": ValueError("pedido inválido"), "b": "ok"})
+    roteador = _roteador_com_reserva(nuvem)
+
+    with pytest.raises(ValueError):
+        roteador.generate(MENSAGENS, model="a")
+    assert nuvem.pedidos == ["a"]
+
+
+def test_sem_modelos_de_reserva_o_comportamento_antigo_segue() -> None:
+    nuvem = NuvemPorModelo({"a": Http503("alta demanda")})
+    roteador = RoteadorMotores(
+        nuvem, None, modelo_local=MODELO_LOCAL, sonda=Sonda(True), relogio=Relogio()
+    )
+
+    with pytest.raises(ErroSemMotor):
+        roteador.generate(MENSAGENS, model="a")
+    assert nuvem.pedidos == ["a"]
+
+
+def test_foundry_aberto_depois_do_alfred_passa_a_ser_usado() -> None:
+    nuvem = MotorFalso("nuvem", erro=EngineConnectionError("sem rede"))
+    local = MotorFalso("local")
+    abertos: list[int] = []
+    relogio = Relogio()
+
+    def fabrica() -> InferenceEngine | None:
+        abertos.append(1)
+        return local if len(abertos) >= 2 else None
+
+    roteador = RoteadorMotores(
+        nuvem,
+        None,
+        modelo_local=MODELO_LOCAL,
+        sonda=Sonda(True),
+        relogio=relogio,
+        fabrica_local=fabrica,
+    )
+
+    with pytest.raises(ErroSemMotor):
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+    # Dentro do intervalo, o Foundry não é procurado de novo.
+    with pytest.raises(ErroSemMotor):
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+    assert len(abertos) == 1
+
+    relogio.agora = 120.0
+    resposta = roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_LOCAL
+    assert len(abertos) == 2

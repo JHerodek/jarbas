@@ -225,6 +225,16 @@ def construir_app(
             )
         return resposta
 
+    # O /health do OpenJarvis devolve 503 quando o motor está fora (sem internet e sem Foundry),
+    # e o Electron usa esse endereço para saber se o servidor subiu: sem internet o Alfred nem
+    # abria. Aqui "saudável" quer dizer só "o servidor responde"; o motor tem rota própria.
+    @app.get("/health")
+    def saude() -> dict[str, str]:
+        return {"status": "ok"}
+
+    # A rota do OpenJarvis fica dentro de um roteador incluído; a primeira que casa vence.
+    app.router.routes.insert(0, app.router.routes.pop())
+
     @app.get("/v1/managed-agents")
     def agentes_gerenciados() -> dict[str, list[object]]:
         # O painel lateral conta "ferramentas ativas" por aqui. O Alfred não usa os agentes

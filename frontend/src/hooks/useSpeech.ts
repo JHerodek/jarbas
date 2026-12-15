@@ -4,6 +4,7 @@ import { voz } from '../i18n/pt-BR/voz';
 import { gravacaoParaWav } from '../lib/wav';
 import { Gravador } from '../lib/gravador';
 import { useBocaStore } from '../avatar/bocaStore';
+import { relatarAoLog } from '../lib/diagnostico';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
@@ -28,6 +29,7 @@ export function useSpeech() {
     if (gravadorRef.current === null) {
       gravadorRef.current = new Gravador(() => {
         useBocaStore.getState().definirOuvindo(false);
+        relatarAoLog('microfone', 'O gravador falhou durante a gravação.');
         setError(voz.acessoMicrofoneNegado);
         setState('idle');
       });
@@ -58,6 +60,7 @@ export function useSpeech() {
     setError(null);
 
     if (!navigator.mediaDevices?.getUserMedia) {
+      relatarAoLog('microfone', 'navigator.mediaDevices.getUserMedia não existe nesta janela.');
       setError(voz.microfoneNaoSuportado);
       return;
     }
@@ -68,6 +71,7 @@ export function useSpeech() {
         useBocaStore.getState().definirOuvindo(true);
       }
     } catch (err) {
+      relatarAoLog('microfone', err);
       setError(motivoDoMicrofone(err));
       setState('idle');
     }
@@ -85,15 +89,19 @@ export function useSpeech() {
       setState('idle');
       return result.text;
     } catch (err) {
+      relatarAoLog('escuta', err);
       setState('idle');
       setError(err instanceof Error ? err.message : voz.falhaTranscricao);
       throw err;
     }
   }, []);
 
+  const limparErro = useCallback(() => setError(null), []);
+
   return {
     state,
     error,
+    limparErro,
     available,
     unavailableReason,
     startRecording,

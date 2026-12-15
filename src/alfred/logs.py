@@ -11,7 +11,9 @@ import logging
 import platform
 import sys
 import threading
+import time
 from collections import deque
+from collections.abc import Callable
 from datetime import datetime
 from importlib import metadata
 from logging.handlers import RotatingFileHandler
@@ -20,6 +22,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
 
 from alfred.chat import conferir_origem
 from alfred.segredos import ocultar_segredos
@@ -62,6 +65,10 @@ def configurar_logs(pasta_dados: Path) -> logging.Handler:
     # Estes registram a URL de cada chamada; ficam só com avisos e erros.
     for nome in ("httpx", "httpcore", "hpack", "asyncio", "multipart"):
         logging.getLogger(nome).setLevel(logging.WARNING)
+    # Ruído do SDK do Google que não indica problema ("AFC is enabled...", partes que não são
+    # texto numa resposta com chamada de ferramenta) e escondia os avisos de verdade.
+    logging.getLogger("google_genai.models").setLevel(logging.WARNING)
+    logging.getLogger("google_genai.types").setLevel(logging.ERROR)
     _registrar_erros_nao_tratados()
     return handler
 
@@ -112,8 +119,40 @@ def montar_relatorio(pasta_dados: Path, linhas: int = LINHAS_DO_DOWNLOAD) -> str
     return cabecalho + corpo
 
 
-def registrar_rotas_log(app: FastAPI, *, pasta_dados: Path, origens: frozenset[str]) -> None:
-    """`GET /alfred/log`: o log do servidor em texto, para baixar."""
+# A interface relata os erros que só ela vê (microfone, falha do chat): sem isso o log baixado
+# não tem como mostrar por que um botão "não fez nada".
+MAX_EVENTOS_DA_INTERFACE_POR_MINUTO = 30
+_log_interface = logging.getLogger("alfred.interface")
+
+
+class EventoDaInterface(BaseModel):
+    origem: str = Field(max_length=40)
+    mensagem: str = Field(max_length=600)
+
+
+def registrar_rotas_log(
+    app: FastAPI,
+    *,
+    pasta_dados: Path,
+    origens: frozenset[str],
+    relogio: Callable[[], float] = time.monotonic,
+) -> None:
+    """`GET /alfred/log` (baixar o log) e `POST /alfred/log/interface` (a tela relata um erro)."""
+    recentes: deque[float] = deque()
+
+    @app.post("/alfred/log/interface", status_code=204)
+    def registrar_evento(evento: EventoDaInterface, request: Request) -> None:
+        conferir_origem(request, origens)
+        agora = relogio()
+        while recentes and agora - recentes[0] >= 60.0:
+            recentes.popleft()
+        if len(recentes) >= MAX_EVENTOS_DA_INTERFACE_POR_MINUTO:
+            return
+        recentes.append(agora)
+        # Quebras de linha viram espaço: o texto vem da tela e não pode forjar linhas de log.
+        mensagem = " ".join(evento.mensagem.split())
+        origem = " ".join(evento.origem.split())
+        _log_interface.warning("Interface (%s): %s", origem, ocultar_segredos(mensagem))
 
     @app.get("/alfred/log")
     def baixar_log(request: Request) -> PlainTextResponse:

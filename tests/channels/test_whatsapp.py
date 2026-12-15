@@ -113,3 +113,123 @@ def test_envio_confirmado_sem_bridge_conectado_nao_envia(tmp_path: Path) -> None
 
     assert canal.enviar_confirmado("5511999990000@s.whatsapp.net", "Oi") is False
     assert escritos == []
+
+
+# --- Visibilidade da ponte: o que ela escreve vai para o log, o QR nunca -----------------------
+
+import logging  # noqa: E402
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+import time  # noqa: E402
+
+BRIDGE_FALSA = r"""
+import json, sys, time
+print("linha solta fora do protocolo", flush=True)
+erro = "Error: WebSocket Error (getaddrinfo ENOTFOUND web.whatsapp.com)"
+print(json.dumps({"level": 30, "msg": erro, "jid": "5511999998888@s.whatsapp.net"}), flush=True)
+print(json.dumps({"type": "status", "status": "disconnected"}), flush=True)
+print(json.dumps({"type": "qr", "data": "SEGREDO-DO-QR-123"}), flush=True)
+print("█▀▀▀▀▀█ ▄▄ █▀▀▀▀▀█", file=sys.stderr, flush=True)
+print("Conexao fechada (codigo 405) key=AIzaFAKEFAKEFAKE9999", file=sys.stderr, flush=True)
+if sys.argv[1] == "morre":
+    sys.exit(3)
+time.sleep(60)
+"""
+
+
+def _canal_com_bridge_falsa(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, modo: str, relogio: Any = time.monotonic
+) -> CanalWhatsApp:
+    script = tmp_path / "bridge_falsa.py"
+    script.write_text(BRIDGE_FALSA, encoding="utf-8")
+    monkeypatch.setattr(CanalWhatsApp, "_ensure_bridge", lambda self: script)
+    real = subprocess.Popen
+
+    def popen(_comando: list[str], **kwargs: Any) -> subprocess.Popen[str]:
+        return real([sys.executable, str(script), modo], **kwargs)
+
+    monkeypatch.setattr("openjarvis.channels.whatsapp_baileys.subprocess.Popen", popen)
+    return CanalWhatsApp(tmp_path / "auth", relogio=relogio)
+
+
+def _esperar(condicao: Any, segundos: float = 10.0) -> None:
+    limite = time.monotonic() + segundos
+    while time.monotonic() < limite:
+        if condicao():
+            return
+        time.sleep(0.05)
+    raise AssertionError("a condição não ficou verdadeira a tempo")
+
+
+def test_ponte_que_para_deixa_rastro_no_log_e_vira_erro(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    canal = _canal_com_bridge_falsa(tmp_path, monkeypatch, "morre")
+
+    canal.connect()
+    _esperar(lambda: canal.status() == ChannelStatus.ERROR)
+    _esperar(lambda: "terminou sozinha" in caplog.text)
+    _esperar(lambda: "codigo 405" in caplog.text)
+
+    assert "linha solta fora do protocolo" in caplog.text
+    assert "ENOTFOUND web.whatsapp.com" in caplog.text
+    assert "estado): disconnected" in caplog.text
+    assert "código 3" in caplog.text
+    # Segredos, QR e número de telefone nunca chegam ao log.
+    assert "SEGREDO-DO-QR-123" not in caplog.text
+    assert "█" not in caplog.text
+    assert "AIzaFAKEFAKE" not in caplog.text
+    assert "5511999998888" not in caplog.text
+    assert "parou sozinha (código 3)" in (canal.motivo_sem_qr() or "")
+
+
+def test_estado_sem_qr_traz_o_motivo_para_a_tela(tmp_path: Path) -> None:
+    canal = _canal(tmp_path)
+    assert "erro" not in estado_do_pareamento(canal)
+
+    canal._codigo_de_saida = 3
+    estado = estado_do_pareamento(canal)
+
+    assert estado["estado"] == "desconectado"
+    assert "código 3" in estado["erro"]
+
+
+def test_ponte_viva_sem_qr_avisa_depois_de_45_segundos(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    agora = [0.0]
+    canal = _canal_com_bridge_falsa(tmp_path, monkeypatch, "fica", relogio=lambda: agora[0])
+    canal.connect()
+    try:
+        assert canal.motivo_sem_qr() is None
+        agora[0] = 60.0
+        motivo = canal.motivo_sem_qr()
+        assert motivo is not None and "não devolveu o QR" in motivo
+    finally:
+        canal.disconnect()
+
+
+def test_encerrar_o_canal_nao_conta_como_falha(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    canal = _canal_com_bridge_falsa(tmp_path, monkeypatch, "fica")
+    canal.connect()
+    canal.disconnect()
+    time.sleep(0.3)
+
+    assert "terminou sozinha" not in caplog.text
+    assert canal.motivo_sem_qr() is None
+
+
+def test_log_da_ponte_tem_limite_de_linhas(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    canal = _canal(tmp_path)
+    for i in range(500):
+        canal._registrar_linha("saida", f"linha {i}")
+
+    assert caplog.text.count("Ponte do WhatsApp (saida)") == 120
+    assert "mais mensagens omitidas" in caplog.text

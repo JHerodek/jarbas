@@ -30,6 +30,7 @@ from alfred.connectors.teams_web import TeamsWebConnector
 from alfred.connectors.whatsapp_store import ligar_ao_canal
 from alfred.engines.foundry import MODELO_PADRAO as MODELO_LOCAL
 from alfred.engines.foundry import ErroFoundry, FoundryEngine
+from alfred.engines.modelo_rapido import MODELOS_GEMINI
 from alfred.engines.offline_queue import FilaOffline
 from alfred.engines.presets import criar_motor_nuvem
 from alfred.engines.router import RoteadorMotores, sonda_padrao
@@ -288,8 +289,11 @@ class Servicos:
             "roteador",
             lambda: RoteadorMotores(
                 nuvem or criar_motor_nuvem(),
-                _motor_local_ou_none(),
+                # O Foundry é procurado quando precisa (e de novo se ainda não estava no ar).
+                None,
                 modelo_local=MODELO_LOCAL,
+                fabrica_local=_motor_local_ou_none,
+                modelos_reserva=MODELOS_GEMINI,
                 preferir_local=preferir_local,
                 modelo_nuvem=modelo_nuvem,
                 sonda=sonda or sonda_padrao,

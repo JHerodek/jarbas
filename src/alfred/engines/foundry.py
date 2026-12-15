@@ -7,16 +7,21 @@ O endereço muda a cada execução: é descoberto com `foundry service status`
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
 from openjarvis.engine._openai_compat import _OpenAICompatibleEngine
 
 from alfred.ambiente import ambiente_sem_segredos
+from alfred.segredos import ocultar_segredos
+
+_log = logging.getLogger(__name__)
 
 COMANDO_STATUS: tuple[str, ...] = ("foundry", "service", "status")
 COMANDO_INICIAR: tuple[str, ...] = ("foundry", "service", "start")
@@ -24,6 +29,10 @@ HOSTS_PERMITIDOS: frozenset[str] = frozenset({"localhost", "127.0.0.1"})
 MODELO_PADRAO = "qwen3-4b"  # apelido a confirmar no catálogo do Foundry (ver PR)
 TIMEOUT_STATUS_SEGUNDOS = 10.0
 TIMEOUT_INICIAR_SEGUNDOS = 90.0
+# `foundry service start` pode voltar antes de o serviço responder: o status é consultado de novo.
+TENTATIVAS_STATUS_APOS_INICIAR = 8
+ESPERA_ENTRE_TENTATIVAS_SEGUNDOS = 2.0
+TAMANHO_TRECHO_DA_SAIDA = 300
 
 _PADRAO_URL = re.compile(r"https?://[^\s'\"<>]+")
 
@@ -47,11 +56,21 @@ def validar_localhost(url: str) -> str:
     return f"{partes.scheme}://{partes.hostname}{porta}"
 
 
+def trecho_da_saida(saida: str) -> str:
+    """A saída do comando em uma linha curta e sem segredos, para o log e para a mensagem."""
+    compacta = " ".join(saida.replace("\x00", "").split())
+    return ocultar_segredos(compacta)[:TAMANHO_TRECHO_DA_SAIDA]
+
+
 def endereco_da_saida(saida: str) -> str:
     """Extrai o primeiro endereço HTTP da saída de `foundry service status`."""
     encontrado = _PADRAO_URL.search(saida)
     if encontrado is None:
-        raise ErroFoundry("O Foundry Local não informou o endereço do serviço.")
+        trecho = trecho_da_saida(saida)
+        detalhe = (
+            f' O Foundry respondeu: "{trecho}".' if trecho else " O Foundry não respondeu nada."
+        )
+        raise ErroFoundry(f"O Foundry Local não informou o endereço do serviço.{detalhe}")
     return validar_localhost(encontrado.group(0))
 
 
@@ -96,19 +115,35 @@ def _rodar(comando: tuple[str, ...], executar: Executor, timeout: float) -> str:
         ) from erro
     except subprocess.TimeoutExpired as erro:
         raise ErroFoundry("O Foundry Local não respondeu a tempo.") from erro
-    return f"{resultado.stdout}\n{resultado.stderr}"
+    # Alguns programas do Windows escrevem em UTF-16: os NULs quebrariam a leitura do endereço.
+    return f"{resultado.stdout}\n{resultado.stderr}".replace("\x00", "")
 
 
-def descobrir_endereco(executar: Executor = subprocess.run) -> str:
+def descobrir_endereco(
+    executar: Executor = subprocess.run,
+    dormir: Callable[[float], None] = time.sleep,
+) -> str:
     """Devolve o endereço local do Foundry, subindo o serviço se ele estiver parado.
 
     Roda `foundry service status`; sem endereço na saída, roda `foundry service start` e
-    consulta de novo. Os dois comandos têm argumentos fixos e não passam por shell.
+    consulta de novo por alguns segundos (o serviço leva um tempo para responder). Os comandos
+    têm argumentos fixos e não passam por shell. O que o Foundry respondeu vai para o log.
     """
     saida = _rodar(COMANDO_STATUS, executar, TIMEOUT_STATUS_SEGUNDOS)
-    if _PADRAO_URL.search(saida) is None:
-        _rodar(COMANDO_INICIAR, executar, TIMEOUT_INICIAR_SEGUNDOS)
+    if _PADRAO_URL.search(saida) is not None:
+        return endereco_da_saida(saida)
+    _log.info("foundry service status: %s", trecho_da_saida(saida))
+    saida_iniciar = _rodar(COMANDO_INICIAR, executar, TIMEOUT_INICIAR_SEGUNDOS)
+    _log.info("foundry service start: %s", trecho_da_saida(saida_iniciar))
+    if _PADRAO_URL.search(saida_iniciar) is not None:
+        return endereco_da_saida(saida_iniciar)
+    for tentativa in range(TENTATIVAS_STATUS_APOS_INICIAR):
         saida = _rodar(COMANDO_STATUS, executar, TIMEOUT_STATUS_SEGUNDOS)
+        if _PADRAO_URL.search(saida) is not None:
+            return endereco_da_saida(saida)
+        if tentativa + 1 < TENTATIVAS_STATUS_APOS_INICIAR:
+            dormir(ESPERA_ENTRE_TENTATIVAS_SEGUNDOS)
+    _log.warning("O Foundry não informou o endereço. Última resposta: %s", trecho_da_saida(saida))
     return endereco_da_saida(saida)
 
 
@@ -127,6 +162,7 @@ class FoundryEngine(_OpenAICompatibleEngine):  # type: ignore[misc]
         api_key: str | None = None,
         timeout: float = 600.0,
         executar: Executor = subprocess.run,
+        dormir: Callable[[float], None] = time.sleep,
     ) -> None:
-        endereco = host or os.environ.get("FOUNDRY_HOST") or descobrir_endereco(executar)
+        endereco = host or os.environ.get("FOUNDRY_HOST") or descobrir_endereco(executar, dormir)
         super().__init__(validar_localhost(endereco), api_key=api_key, timeout=timeout)

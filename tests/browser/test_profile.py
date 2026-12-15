@@ -164,3 +164,42 @@ async def test_navegacao_recusada_vira_erro_do_navegador(tmp_path: Path) -> None
     with pytest.raises(ErroNavegador, match="Confira a internet"):
         async with perfil.pagina_logada(URL_CAIXA):
             pass
+
+
+@pytest.mark.asyncio
+async def test_perfil_ocupado_vira_erro_em_vez_de_esperar_para_sempre(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alfred.browser import profile as modulo_perfil
+
+    monkeypatch.setattr(modulo_perfil, "TEMPO_ESPERA_PERFIL_SEGUNDOS", 0.2)
+    perfil = _perfil(tmp_path)
+    trava = modulo_perfil._trava_do_perfil(perfil.pasta)
+    trava.acquire()  # outra tarefa segura o perfil e não solta
+    try:
+        with pytest.raises(ErroNavegador, match="ocupado com outra tarefa"):
+            async with perfil.abrir():
+                pass
+    finally:
+        trava.release()
+
+
+@pytest.mark.asyncio
+async def test_driver_que_nao_responde_vira_erro_com_prazo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alfred.browser import profile as modulo_perfil
+
+    class DriverTravado:
+        async def __aenter__(self) -> None:
+            await asyncio.sleep(60)
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+    monkeypatch.setattr(modulo_perfil, "TEMPO_PARTIDA_DO_DRIVER_SEGUNDOS", 0.2)
+    monkeypatch.setattr(modulo_perfil, "async_playwright", lambda: DriverTravado())
+
+    with pytest.raises(ErroNavegador, match="não respondeu a tempo"):
+        async with _perfil(tmp_path).abrir():
+            pass
