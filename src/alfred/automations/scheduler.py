@@ -188,12 +188,12 @@ def executar_vencidas(
 ) -> dict[str, str]:
     """Roda as automações ativas vencidas. Devolve {id: resultado}; erro vira ultimo_erro."""
     vencidas = conexao.execute(
-        "SELECT id, funcao, horario, dias FROM automacoes "
+        "SELECT id, funcao FROM automacoes "
         "WHERE ativa = 1 AND proxima_execucao IS NOT NULL AND proxima_execucao <= ?",
         (agora.isoformat(),),
     ).fetchall()
     resultados: dict[str, str] = {}
-    for automacao_id, funcao, horario, dias in vencidas:
+    for automacao_id, funcao in vencidas:
         erro: str | None = None
         resultado: str | None = None
         try:
@@ -201,6 +201,15 @@ def executar_vencidas(
             resultados[automacao_id] = resultado
         except Exception as falha:
             erro = f"Falhou: {type(falha).__name__}"[:MAX_ERRO]
+        # A automação pode ter sido editada, desligada ou apagada durante a execução (outra
+        # conexão): relê a linha e calcula a próxima a partir do que vale agora.
+        atual = conexao.execute(
+            "SELECT horario, dias, ativa FROM automacoes WHERE id = ?", (automacao_id,)
+        ).fetchone()
+        if atual is None:
+            continue
+        horario_atual, dias_atuais, ativa = atual
+        proxima = proxima_execucao(horario_atual, dias_atuais, agora).isoformat() if ativa else None
         conexao.execute(
             """
             UPDATE automacoes SET ultima_execucao = ?, ultimo_erro = ?, proxima_execucao = ?,
@@ -210,7 +219,7 @@ def executar_vencidas(
             (
                 agora.isoformat(),
                 erro,
-                proxima_execucao(horario, dias, agora).isoformat(),
+                proxima,
                 resultado if erro is None else None,
                 automacao_id,
             ),
