@@ -7,6 +7,7 @@ Chromium (Playwright) e confere o que o usuário veria. Sem a interface compilad
 
 import os
 import socket
+import sys
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator, Sequence
@@ -26,10 +27,18 @@ RAIZ = Path(__file__).resolve().parents[2]
 INTERFACE = RAIZ / "frontend" / "dist"
 MODELO = "gemini-flash-latest"
 
-pytestmark = pytest.mark.skipif(
-    not (INTERFACE / "index.html").exists(),
-    reason="Interface não compilada: rode npm --prefix frontend run build.",
-)
+pytestmark = [
+    pytest.mark.skipif(
+        not (INTERFACE / "index.html").exists(),
+        reason="Interface não compilada: rode npm --prefix frontend run build.",
+    ),
+    # No Windows a tela consulta /alfred/voz/disponivel, que chama a voz real (SAPI, via COM); no
+    # runner do CI isso derrubou o Python com violação de acesso. O app no Windows já é aberto de
+    # verdade pelo teste do Electron (npm --prefix desktop run e2e).
+    pytest.mark.skipif(
+        sys.platform == "win32", reason="Cobertura do Windows: teste do Electron (desktop)."
+    ),
+]
 
 
 class PerfilFalso:
