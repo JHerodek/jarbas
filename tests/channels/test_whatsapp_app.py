@@ -34,6 +34,12 @@ class CanalFalso:
             raise self.falha_ao_conectar
         self.conexoes += 1
 
+    def status(self) -> Any:
+        class _Status:
+            value = "connecting"
+
+        return _Status()
+
     def disconnect(self) -> None:
         self.desconexoes += 1
 

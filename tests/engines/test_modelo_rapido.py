@@ -46,6 +46,7 @@ def _item(nome: str, metodos: list[str] | None = None) -> dict[str, Any]:
 
 def test_escolhe_o_mais_rapido_que_respondeu() -> None:
     tempos = {
+        "gemini-flash-lite-latest": 2.0,
         "gemini-flash-latest": 2.0,
         "gemini-3.5-flash-lite": 0.5,
         "gemini-3.1-flash-lite": None,
@@ -64,6 +65,7 @@ def test_escolhe_o_mais_rapido_que_respondeu() -> None:
 
 def test_latest_fica_se_o_outro_nao_for_bem_mais_rapido() -> None:
     tempos = {
+        "gemini-flash-lite-latest": 1.0,
         "gemini-flash-latest": 1.0,
         "gemini-3.5-flash-lite": 0.8,  # só 20% mais rápido: não troca
         "gemini-3.1-flash-lite": None,
@@ -75,11 +77,12 @@ def test_latest_fica_se_o_outro_nao_for_bem_mais_rapido() -> None:
         medidor=lambda _motor, modelo: tempos[modelo],
     )
 
-    assert escolha is not None and escolha.modelo == "gemini-flash-latest"
+    assert escolha is not None and escolha.modelo == "gemini-flash-lite-latest"
 
 
 def test_troca_do_latest_quando_o_outro_e_bem_mais_rapido() -> None:
     tempos = {
+        "gemini-flash-lite-latest": 1.0,
         "gemini-flash-latest": 1.0,
         "gemini-3.5-flash-lite": 0.7,  # exatamente 30% mais rápido: troca
         "gemini-3.1-flash-lite": None,
@@ -96,6 +99,7 @@ def test_troca_do_latest_quando_o_outro_e_bem_mais_rapido() -> None:
 
 def test_latest_que_falhou_cede_ao_mais_rapido_dos_outros() -> None:
     tempos = {
+        "gemini-flash-lite-latest": None,
         "gemini-flash-latest": None,
         "gemini-3.5-flash-lite": 0.9,
         "gemini-3.1-flash-lite": 0.8,

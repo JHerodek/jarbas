@@ -36,12 +36,12 @@ class ClienteAnthropicFalso:
 
 
 def test_gemini_e_o_padrao_com_modelo_flash() -> None:
-    assert PRESETS["gemini"].modelo_padrao == "gemini-flash-latest"
+    assert PRESETS["gemini"].modelo_padrao == "gemini-flash-lite-latest"
 
     resolvido = resolver("gemini", ambiente={"GEMINI_API_KEY": " chave "})
 
     assert resolvido.nome == "gemini"
-    assert resolvido.modelo == "gemini-flash-latest"
+    assert resolvido.modelo == "gemini-flash-lite-latest"
     assert resolvido.chave == "chave"
 
 
@@ -60,7 +60,7 @@ def test_resolver_sem_chave_levanta_erro_com_modelo() -> None:
         resolver("gemini", ambiente={})
 
     assert erro.value.nome == "gemini"
-    assert erro.value.modelo == "gemini-flash-latest"
+    assert erro.value.modelo == "gemini-flash-lite-latest"
 
 
 def test_claude_fica_desligado_sem_modelo_liberado() -> None:
@@ -100,3 +100,13 @@ def test_troca_para_claude_chama_motor_de_nuvem_com_modelo_anthropic(
         assert resposta["content"] == "Resposta de teste."
     finally:
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+
+def test_cliente_do_google_tem_limite_de_tempo(monkeypatch: pytest.MonkeyPatch) -> None:
+    from alfred.engines.presets import TIMEOUT_GOOGLE_MS
+
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-falsa-so-para-teste")
+
+    cliente = criar_motor_nuvem()._google_client  # type: ignore[attr-defined]
+
+    assert cliente._api_client._http_options.timeout == TIMEOUT_GOOGLE_MS

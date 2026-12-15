@@ -157,3 +157,57 @@ def test_primeiras_conexoes_ao_mesmo_tempo_nao_disputam_a_migracao(tmp_path: Pat
         fio.join(timeout=20)
 
     assert erros == []
+
+
+class _CanalQueTerminaEmErro:
+    """Imita o canal do OpenJarvis: `connect()` não levanta, só marca o status como erro."""
+
+    def __init__(self) -> None:
+        self.conectou = False
+
+    def connect(self) -> None:
+        self.conectou = True
+
+    def status(self) -> Any:
+        class _Status:
+            value = "error"
+
+        return _Status()
+
+    def on_message(self, _handler: Any) -> None:
+        return None
+
+    def disconnect(self) -> None:
+        return None
+
+
+def test_ponte_do_whatsapp_em_erro_sem_excecao_aparece_para_o_usuario(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alfred.servicos import MENSAGEM_WHATSAPP_SEM_NODE
+
+    _banco(tmp_path, {"integracao.whatsapp_baileys": "1"})
+    monkeypatch.setattr("alfred.servicos.shutil.which", lambda _nome: None)
+    canal = _CanalQueTerminaEmErro()
+    servicos = Servicos(tmp_path, fabricas={"whatsapp": lambda: canal})
+    monkeypatch.setattr("alfred.servicos.ligar_ao_canal", lambda *a, **k: None)
+
+    servicos.sincronizar_whatsapp()
+
+    assert canal.conectou
+    assert servicos.erro_whatsapp() == MENSAGEM_WHATSAPP_SEM_NODE
+
+
+def test_ponte_do_whatsapp_em_erro_com_node_usa_a_mensagem_generica(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from alfred.servicos import MENSAGEM_WHATSAPP_NAO_SUBIU
+
+    _banco(tmp_path, {"integracao.whatsapp_baileys": "1"})
+    monkeypatch.setattr("alfred.servicos.shutil.which", lambda _nome: "C:/node/node.exe")
+    servicos = Servicos(tmp_path, fabricas={"whatsapp": lambda: _CanalQueTerminaEmErro()})
+    monkeypatch.setattr("alfred.servicos.ligar_ao_canal", lambda *a, **k: None)
+
+    servicos.sincronizar_whatsapp()
+
+    assert servicos.erro_whatsapp() == MENSAGEM_WHATSAPP_NAO_SUBIU

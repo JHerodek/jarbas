@@ -12,6 +12,7 @@ Alfred.
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import sqlite3
 import threading
@@ -29,6 +30,8 @@ from alfred.browser.profile import PerfilNavegador
 from alfred.chat import conferir_origem
 from alfred.storage.db import gravar_setting, ler_settings
 
+_log = logging.getLogger(__name__)
+
 CHAVE_GEMINI = config.VARIAVEL_CHAVE_GEMINI
 MOTORES_VALIDOS = ("gemini", "foundry", "chatgpt", "openai")
 INTEGRACOES_VALIDAS = ("outlook_web", "teams_web", "whatsapp_baileys", "onedrive_folder")
@@ -39,6 +42,7 @@ _TAMANHO_MINIMO_CHAVE = 20
 _TAMANHO_MAXIMO_CHAVE = 200
 
 MENSAGEM_REINICIAR = "Reinicie o Alfred para usar a nova chave."
+MENSAGEM_CHAVE_APLICADA = "Chave salva e já em uso."
 MENSAGEM_CHAVE_NAO_TESTADA = (
     "Chave salva, mas não consegui testá-la agora (sem conexão?). "
     "Reinicie o Alfred para usar a nova chave."
@@ -217,6 +221,7 @@ class LoginM365:
             self._definir("erro", str(erro))
         except Exception:
             # Sem repassar o texto da exceção; senão o estado ficaria "aguardando" para sempre.
+            _log.exception("O login do Microsoft 365 falhou.")
             self._definir("erro", MENSAGEM_ERRO_LOGIN_M365)
         else:
             self._definir("conectado", MENSAGEM_CONECTADO_M365)
@@ -237,12 +242,14 @@ def registrar_rotas(
     ao_mudar_integracao: Callable[[str], None] | None = None,
     testar_chave: Callable[[str], bool] = testar_chave_gemini,
     ao_mudar_motor: Callable[[str], bool] | None = None,
+    ao_mudar_chave: Callable[[str], bool] | None = None,
 ) -> None:
     """Monta as rotas `/alfred/configuracoes*`. `abrir_banco` devolve uma conexão já migrada.
 
     `ao_mudar_integracao` roda depois de uma integração ser salva (ex.: para subir o WhatsApp).
     `ao_mudar_motor` roda depois de o motor ser salvo e devolve True se já aplicou a troca
     (senão a troca só vale na próxima abertura do Alfred).
+    `ao_mudar_chave` recebe a chave salva e devolve True se o motor já passou a usá-la.
     """
 
     def _com_banco(acao: Callable[[sqlite3.Connection], _T]) -> _T:
@@ -267,6 +274,9 @@ def registrar_rotas(
             mensagem = _com_banco(lambda c: gravar_chave_gemini(c, entrada.valor, testar_chave))
         except ErroConfiguracao as erro:
             raise _erro(erro) from erro
+        if ao_mudar_chave is not None and ao_mudar_chave(validar_chave(entrada.valor)):
+            if mensagem == MENSAGEM_REINICIAR:
+                mensagem = MENSAGEM_CHAVE_APLICADA
         return {"mensagem": mensagem}
 
     @app.put("/alfred/configuracoes/motor")

@@ -52,7 +52,7 @@ def test_configuracao_padrao_tem_integracoes_desligadas() -> None:
     configuracao = ConfiguracaoAlfred()
 
     assert configuracao.motor_ativo == "gemini"
-    assert configuracao.modelos["gemini"] == "gemini-flash-latest"
+    assert configuracao.modelos["gemini"] == "gemini-flash-lite-latest"
     assert configuracao.modelos["foundry"] == "qwen3-4b"
     assert configuracao.pasta_onedrive is None
     assert configuracao.integracoes.outlook_web is False
@@ -67,7 +67,7 @@ def test_configuracoes_padrao_nao_compartilham_estado() -> None:
 
     primeira.modelos["gemini"] = "outro"
 
-    assert segunda.modelos["gemini"] == "gemini-flash-latest"
+    assert segunda.modelos["gemini"] == "gemini-flash-lite-latest"
 
 
 def test_chave_gemini_lida_do_ambiente() -> None:

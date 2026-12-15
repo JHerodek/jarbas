@@ -35,7 +35,12 @@ from alfred.automations.rotas import registrar_rotas_automacoes
 from alfred.channels import CanalWhatsApp, estado_do_pareamento
 from alfred.chat import NOMES_DE_REDE, conferir_origem, registrar_rotas_chat
 from alfred.chatgpt_login import GerenteChatGPT, registrar_rotas_chatgpt
-from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
+from alfred.config import (
+    VARIAVEL_CHAVE_GEMINI,
+    ConfiguracaoAlfred,
+    criar_pastas,
+    pasta_dados,
+)
 from alfred.configuracoes import LoginM365, registrar_rotas
 from alfred.diagnostico import registrar_rotas_diagnostico
 from alfred.engines import (
@@ -51,6 +56,7 @@ from alfred.engines.modelo_rapido import Reavaliador, escolher_com_descoberta
 from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
 from alfred.engines.router import ErroSemMotor, sonda_padrao
 from alfred.extensions import registrar_extensoes
+from alfred.node_embutido import garantir_node_no_path
 from alfred.openai_chave import GerenteOpenAI, registrar_rotas_openai
 from alfred.programas import registrar_rotas_programas
 from alfred.servicos import Servicos
@@ -195,6 +201,7 @@ def construir_app(
     gerente_chatgpt: GerenteChatGPT | None = None,
     gerente_openai: GerenteOpenAI | None = None,
     ao_mudar_motor: Callable[[str], bool] | None = None,
+    ao_mudar_chave: Callable[[str], bool] | None = None,
 ) -> FastAPI:
     """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
@@ -248,6 +255,7 @@ def construir_app(
                 (lambda _nome: servicos.sincronizar_whatsapp()) if servicos is not None else None
             ),
             ao_mudar_motor=ao_mudar_motor,
+            ao_mudar_chave=ao_mudar_chave,
         )
 
     if servicos is not None:
@@ -349,6 +357,7 @@ def main() -> None:
     """Ponto de entrada do comando `alfred`."""
     pasta = pasta_dados()
     criar_pastas(pasta)
+    garantir_node_no_path()
     servicos = Servicos(pasta)
     servicos.sincronizar_whatsapp()
     # Agendador do app: cria o briefing padrão (desligado) e roda as automações vencidas.
@@ -402,15 +411,25 @@ def main() -> None:
         nuvem=nuvem_chatgpt,
         sonda=(lambda: sonda_padrao(HOST_CHATGPT)) if nuvem_chatgpt is not None else None,
     )
-    if reavaliar_gemini is not None:
-        chave_gemini = reavaliar_gemini
-        reavaliador = Reavaliador(
+    reavaliadores: list[Reavaliador] = []
+
+    def iniciar_reavaliador(chave: str) -> Reavaliador:
+        # Um só reavaliador vale por vez: o da chave anterior, se houver, para.
+        for antigo in reavaliadores:
+            antigo.parar()
+        reavaliadores.clear()
+        novo = Reavaliador(
             roteador,
             criar_motor_nuvem(),
-            escolher=lambda motor: escolher_com_descoberta(motor, chave_gemini),
+            escolher=lambda motor: escolher_com_descoberta(motor, chave),
         )
-        roteador.definir_ao_falhar_nuvem(reavaliador.pedir)
-        reavaliador.iniciar()
+        roteador.definir_ao_falhar_nuvem(novo.pedir)
+        reavaliadores.append(novo)
+        novo.iniciar()
+        return novo
+
+    if reavaliar_gemini is not None:
+        iniciar_reavaliador(reavaliar_gemini)
     # Gemini e Foundry Local trocam na hora. Com ChatGPT/OpenAI como principal (ou ao ir para
     # eles), o motor de nuvem muda, e isso só vale na próxima abertura.
     troca_ao_vivo = motor_principal in ("gemini", "foundry")
@@ -419,6 +438,16 @@ def main() -> None:
         if not troca_ao_vivo or novo not in ("gemini", "foundry"):
             return False
         roteador.definir_preferir_local(novo == "foundry")
+        return True
+
+    def aplicar_chave(chave: str) -> bool:
+        # O motor de nuvem do OpenJarvis lê a chave só ao ser criado: recria-o com a chave nova.
+        if not troca_ao_vivo:
+            return False
+        os.environ[VARIAVEL_CHAVE_GEMINI] = chave
+        roteador.definir_nuvem(criar_motor_nuvem())
+        # Sem isto o modelo ficaria no padrão, que pode estar sobrecarregado: mede e escolhe já.
+        iniciar_reavaliador(chave).pedir()
         return True
 
     avisos = Avisos()
@@ -437,6 +466,7 @@ def main() -> None:
         gerente_chatgpt=gerente_chatgpt,
         gerente_openai=gerente_openai,
         ao_mudar_motor=aplicar_motor,
+        ao_mudar_chave=aplicar_chave,
     )
 
     # O aplicativo desktop (Electron) abre a própria janela e sobe o servidor com esta variável.
