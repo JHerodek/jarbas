@@ -82,8 +82,8 @@ def test_chave_ausente_aceita_recusada_e_nao_testada() -> None:
 
 
 def test_foundry_ausente_e_opcional() -> None:
-    assert verificar_foundry(None).ok is None
-    assert verificar_foundry(object()).ok is True
+    assert verificar_foundry(lambda: None).ok is None
+    assert verificar_foundry(lambda: object()).ok is True
 
 
 def test_chromium_presente_ausente_e_falha_ao_iniciar(tmp_path: Path) -> None:
@@ -226,3 +226,15 @@ def test_chromium_que_existe_mas_nao_abre_e_falha(tmp_path: Path) -> None:
     assert falha.ok is False and "não abriu (RuntimeError)" in falha.detalhe
     assert "falhou" not in falha.detalhe
     assert ok.ok is True and "abriu sem erro" in ok.detalhe
+
+
+def test_foundry_que_falha_mostra_o_motivo_e_continua_opcional() -> None:
+    from alfred.engines.foundry import ErroFoundry
+
+    def falha() -> object:
+        raise ErroFoundry("O Foundry Local não está instalado ou não está no PATH.")
+
+    v = verificar_foundry(falha)
+
+    assert v.ok is None
+    assert "não está no PATH" in v.detalhe

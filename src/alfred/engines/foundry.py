@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -54,6 +55,28 @@ def endereco_da_saida(saida: str) -> str:
     return validar_localhost(encontrado.group(0))
 
 
+def ambiente_do_foundry(
+    base: dict[str, str] | None = None, plataforma: str | None = None
+) -> dict[str, str]:
+    """Ambiente do comando `foundry`, sem segredos e com a pasta dos atalhos do Windows no PATH.
+
+    O `foundry` instalado pela loja ou pelo winget é um atalho em `WindowsApps`; um processo
+    aberto por outro programa nem sempre recebe essa pasta no PATH.
+    """
+    ambiente = ambiente_sem_segredos(base)
+    if (sys.platform if plataforma is None else plataforma) != "win32":
+        return ambiente
+    local = ambiente.get("LOCALAPPDATA")
+    if not local:
+        return ambiente
+    atalhos = f"{local}\\Microsoft\\WindowsApps"
+    chave = next((k for k in ambiente if k.upper() == "PATH"), "PATH")
+    partes = ambiente.get(chave, "").split(";")
+    if atalhos.lower() not in (parte.lower() for parte in partes):
+        ambiente[chave] = ";".join([*(p for p in partes if p), atalhos])
+    return ambiente
+
+
 def _rodar(comando: tuple[str, ...], executar: Executor, timeout: float) -> str:
     """Roda um comando fixo do Foundry (sem shell) e devolve stdout e stderr juntos."""
     try:
@@ -63,7 +86,8 @@ def _rodar(comando: tuple[str, ...], executar: Executor, timeout: float) -> str:
             text=True,
             timeout=timeout,
             check=False,
-            env=ambiente_sem_segredos(),
+            errors="replace",
+            env=ambiente_do_foundry(),
         )
     except FileNotFoundError as erro:
         raise ErroFoundry(

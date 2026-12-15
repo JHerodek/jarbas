@@ -543,6 +543,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T23 | O chat dizia "sem conexão com o Google" mesmo com chave válida e Google acessível. Por quê? | O motor de nuvem do OpenJarvis só lê a chave ao iniciar: com a chave salva depois, o cliente do Google não existia e o erro era mostrado como falha de rede. Agora a chave salva vale na hora (o motor é recriado) e o erro diz o motivo real. |
 | 15/12/2026 | FU-T23 | Qual modelo do Gemini é o padrão? | Pedido do usuário: `gemini-flash-lite-latest`. Com a chave real, `gemini-flash-latest` deu 503 e ficou 45 s sem responder, e o lite respondeu em 1 a 2 s. A escolha automática continua podendo trocar. O cliente do Google ganhou limite de 45 s e erro 5xx passa a cair no Foundry. |
 | 15/12/2026 | FU-T23 | O WhatsApp não conecta mesmo com o diagnóstico "ligado, sem erro". Por quê? | O Electron abre o servidor com o PATH do usuário, sem o Node do instalador, e o canal do OpenJarvis só registra o erro e segue sem levantar exceção. Agora o Alfred põe o Node embutido no PATH, trata o status de erro da ponte, e o diagnóstico checa Node, ponte e a abertura real do Chromium. Causa raiz não confirmada no Windows real. |
+| 15/12/2026 | FU-T24 | O Foundry Local aparece como "não encontrado" mesmo instalado. Por quê? | O diagnóstico escondia o motivo. Agora ele mostra o erro real, e o comando `foundry` roda com a pasta de atalhos da loja no PATH e sem quebrar com texto fora do UTF-8. Causa raiz não confirmada no Windows real. |
 
 ## 8. Estratégia de testes
 
