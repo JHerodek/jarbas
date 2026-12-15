@@ -536,6 +536,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T16 | `abrir_programa` abre terminais (PowerShell, cmd) sem confirmação. O que fazer? | Pedir confirmação só para terminais e o editor do registro; os demais programas continuam abrindo direto. |
 | 15/12/2026 | FU-T21 | O login do Microsoft 365 fica em Configurações; o usuário esperava uma aba. Onde fica? | Aba própria no menu (Recomendado); Configurações só aponta para ela. O WhatsApp também ganhou a aba que o texto já citava. |
 | 15/12/2026 | FU-T21 | O Alfred não tem anexo de imagem (nem tela, nem servidor). Criar? | Sim, escrever a spec antes (Recomendado). |
+| 15/12/2026 | FU-T21 | A chave do Gemini só tinha o formato conferido ao salvar, e a troca de motor só valia ao reabrir. O que muda? | Pedido do usuário: a chave é testada no Google ao salvar (recusada não é gravada; sem rede, grava com aviso); Gemini e Foundry trocam na hora; falha do motor vira mensagem em português em vez de 500 sem texto. |
 
 ## 8. Estratégia de testes
 
