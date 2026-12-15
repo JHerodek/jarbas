@@ -214,6 +214,7 @@ class LoginM365:
         return self.estado()
 
     def _executar(self) -> None:
+        _log.info("Login do Microsoft 365: abrindo a janela do navegador e esperando você entrar.")
         try:
             asyncio.run(self._perfil.login_assistido(self._url))
         except LoginRequiredError as erro:
@@ -230,6 +231,7 @@ class LoginM365:
             _log.error("O login do Microsoft 365 falhou:\n%s", texto_da_excecao(erro))
             self._definir("erro", MENSAGEM_ERRO_LOGIN_M365)
         else:
+            _log.info("Login do Microsoft 365 concluído.")
             self._definir("conectado", MENSAGEM_CONECTADO_M365)
 
     def _definir(self, estado: str, mensagem: str) -> None:

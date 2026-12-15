@@ -399,3 +399,14 @@ def test_falha_do_login_do_365_vai_para_o_log_com_a_causa_e_sem_segredo(
     assert login.estado()["estado"] == "erro"
     assert "chromium nao abriu" in caplog.text
     assert CHAVE not in caplog.text
+
+
+def test_login_m365_registra_o_inicio_e_a_conclusao(caplog: pytest.LogCaptureFixture) -> None:
+    login = LoginM365(PerfilFalso())  # type: ignore[arg-type]
+
+    with caplog.at_level("INFO"):
+        login._executar()
+
+    assert "abrindo a janela do navegador" in caplog.text
+    assert "Login do Microsoft 365 concluído" in caplog.text
+    assert login.estado()["estado"] == "conectado"
