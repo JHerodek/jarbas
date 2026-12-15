@@ -8,6 +8,7 @@ Teste manual no Windows: ver o passo manual do PR da F7-T07.
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -19,6 +20,12 @@ SSFM_CRIAR_PARA_ESCRITA = 3  # SpeechStreamFileMode.SSFMCreateForWrite
 SVSF_NAO_E_XML = 16  # SpeechVoiceSpeakFlags.SVSFIsNotXML: o texto não é lido como marcação SAPI
 TAXA_MINIMA = -10  # limites de `SpVoice.Rate` na SAPI
 TAXA_MAXIMA = 10
+TEMPO_SONDA_SEGUNDOS = 30.0
+# Roda num processo à parte: uma violação de acesso dentro do COM mata só a sonda, não o servidor.
+CODIGO_SONDA = (
+    "import sys; from alfred.voice.sapi_windows import SapiWindows; "
+    "sys.exit(0 if SapiWindows().vozes() else 1)"
+)
 
 
 @contextmanager
@@ -51,16 +58,34 @@ def _taxa(velocidade: float) -> int:
     return max(TAXA_MINIMA, min(TAXA_MAXIMA, round((velocidade - 1.0) * 10)))
 
 
+def _sondar_em_processo_a_parte() -> bool:
+    """Código de saída 0 = há voz pt-BR. Queda, tempo esgotado ou erro contam como sem voz."""
+    try:
+        # Lista de argumentos fixa, sem shell e sem texto do usuário.
+        resultado = subprocess.run(  # noqa: S603
+            [sys.executable, "-I", "-c", CODIGO_SONDA],
+            capture_output=True,
+            timeout=TEMPO_SONDA_SEGUNDOS,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return resultado.returncode == 0
+
+
 class SapiWindows:
     """Implementa `MotorSapi` (ver `voice/tts.py`) com o SpVoice do Windows."""
 
+    def __init__(self) -> None:
+        self._sonda: bool | None = None
+
     def disponivel(self) -> bool:
+        """Há voz pt-BR? A sondagem roda isolada e o resultado fica guardado até o app fechar."""
         if sys.platform != "win32":
             return False
-        try:
-            return bool(self.vozes())
-        except Exception:
-            return False
+        if self._sonda is None:
+            self._sonda = _sondar_em_processo_a_parte()
+        return self._sonda
 
     def vozes(self) -> Sequence[str]:
         if sys.platform != "win32":
