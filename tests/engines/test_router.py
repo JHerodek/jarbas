@@ -233,6 +233,40 @@ def test_cloud_engine_real_so_ganha_cliente_do_google_ao_ser_recriado(
     assert depois._google_client is not None  # type: ignore[attr-defined]
 
 
+class RespostaHttp503(Exception):
+    status_code = 503
+
+
+def test_google_sobrecarregado_503_refaz_no_foundry() -> None:
+    nuvem = MotorFalso("nuvem", erro=RespostaHttp503("alta demanda"))
+    local = MotorFalso("local")
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+
+    resposta = roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_LOCAL
+
+
+def test_google_sobrecarregado_sem_foundry_diz_o_motivo() -> None:
+    nuvem = MotorFalso("nuvem", erro=RespostaHttp503("alta demanda"))
+    roteador = RoteadorMotores(
+        nuvem, None, modelo_local=MODELO_LOCAL, sonda=Sonda(True), relogio=Relogio()
+    )
+
+    with pytest.raises(ErroSemMotor, match="sobrecarregado \\(erro 503\\)"):
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+
+def test_tempo_esgotado_do_cliente_http_refaz_no_foundry() -> None:
+    class ReadTimeout(Exception):
+        pass
+
+    nuvem = MotorFalso("nuvem", erro=ReadTimeout("sem resposta"))
+    roteador = _roteador(nuvem, MotorFalso("local"), Sonda(True), Relogio())
+
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["motor"] == NOME_LOCAL
+
+
 def test_sonda_fora_pula_a_nuvem_sem_esperar() -> None:
     nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
     sonda = Sonda(False)

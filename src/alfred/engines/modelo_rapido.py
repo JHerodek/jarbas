@@ -21,9 +21,10 @@ import httpx
 from openjarvis.core.types import Message
 from openjarvis.engine._stubs import InferenceEngine
 
-# Em ordem de preferência: vale em caso de empate. O primeiro é um alias do Google que acompanha
-# o Flash vigente; é também o padrão do preset quando a medição não consegue rodar.
+# Em ordem de preferência: vale em caso de empate. O primeiro é o alias do Google do Flash Lite
+# vigente; é também o padrão do preset quando a medição não consegue rodar.
 MODELOS_GEMINI: tuple[str, ...] = (
+    "gemini-flash-lite-latest",
     "gemini-flash-latest",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",

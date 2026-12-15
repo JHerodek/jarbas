@@ -59,6 +59,9 @@ def descrever_falha_de_rede(exc: BaseException) -> str:
         return "o limite de uso do plano gratuito foi atingido"
     if isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower():
         return "o Google demorou demais para responder"
+    codigo = codigo_http(exc)
+    if codigo is not None and codigo >= 500:
+        return f"o Google está sobrecarregado (erro {codigo})"
     if isinstance(exc, EngineConnectionError) and "not available" in str(exc):
         # O OpenJarvis só cria o cliente do Google se a chave existir ao iniciar.
         return (
@@ -73,7 +76,10 @@ def e_falha_recuperavel(exc: BaseException) -> bool:
     """Rede fora, tempo esgotado ou cota (429): o pedido vai para o Foundry Local."""
     if isinstance(exc, (EngineConnectionError, TimeoutError, ConnectionError, OSError)):
         return True
-    return codigo_http(exc) == 429
+    if "timeout" in type(exc).__name__.lower():
+        return True
+    codigo = codigo_http(exc)
+    return codigo == 429 or (codigo is not None and 500 <= codigo <= 599)
 
 
 # O OpenJarvis não tem tipos para InferenceEngine; o mypy a vê como Any.

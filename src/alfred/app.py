@@ -409,15 +409,25 @@ def main() -> None:
         nuvem=nuvem_chatgpt,
         sonda=(lambda: sonda_padrao(HOST_CHATGPT)) if nuvem_chatgpt is not None else None,
     )
-    if reavaliar_gemini is not None:
-        chave_gemini = reavaliar_gemini
-        reavaliador = Reavaliador(
+    reavaliadores: list[Reavaliador] = []
+
+    def iniciar_reavaliador(chave: str) -> Reavaliador:
+        # Um só reavaliador vale por vez: o da chave anterior, se houver, para.
+        for antigo in reavaliadores:
+            antigo.parar()
+        reavaliadores.clear()
+        novo = Reavaliador(
             roteador,
             criar_motor_nuvem(),
-            escolher=lambda motor: escolher_com_descoberta(motor, chave_gemini),
+            escolher=lambda motor: escolher_com_descoberta(motor, chave),
         )
-        roteador.definir_ao_falhar_nuvem(reavaliador.pedir)
-        reavaliador.iniciar()
+        roteador.definir_ao_falhar_nuvem(novo.pedir)
+        reavaliadores.append(novo)
+        novo.iniciar()
+        return novo
+
+    if reavaliar_gemini is not None:
+        iniciar_reavaliador(reavaliar_gemini)
     # Gemini e Foundry Local trocam na hora. Com ChatGPT/OpenAI como principal (ou ao ir para
     # eles), o motor de nuvem muda, e isso só vale na próxima abertura.
     troca_ao_vivo = motor_principal in ("gemini", "foundry")
@@ -434,6 +444,8 @@ def main() -> None:
             return False
         os.environ[VARIAVEL_CHAVE_GEMINI] = chave
         roteador.definir_nuvem(criar_motor_nuvem())
+        # Sem isto o modelo ficaria no padrão, que pode estar sobrecarregado: mede e escolhe já.
+        iniciar_reavaliador(chave).pedir()
         return True
 
     avisos = Avisos()

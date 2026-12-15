@@ -29,7 +29,7 @@ class Preset:
 PRESETS: dict[str, Preset] = {
     # Alias do Google que acompanha o Flash vigente. Nomes fixos (ex.: 2.5-flash) são aposentados
     # para contas novas e passam a dar 404. O app mede e usa o mais rápido (modelo_rapido).
-    "gemini": Preset("gemini", "gemini-flash-latest", "GEMINI_API_KEY"),
+    "gemini": Preset("gemini", "gemini-flash-lite-latest", "GEMINI_API_KEY"),
     # Desligado: o modelo [PREENCHER] entra quando for liberado.
     "claude": Preset("claude", None, "ANTHROPIC_API_KEY"),
 }
@@ -103,6 +103,20 @@ def preparar_ambiente(resolvido: MotorResolvido) -> None:
     os.environ[resolvido.variavel_chave] = resolvido.chave
 
 
+# Sem limite, um modelo do Google sobrecarregado deixa o chat esperando sem fim.
+TIMEOUT_GOOGLE_MS = 45_000
+
+
 def criar_motor_nuvem() -> InferenceEngine:
     """Motor de nuvem do OpenJarvis. Deve ser criado depois de `preparar_ambiente`."""
-    return CloudEngine()
+    motor = CloudEngine()
+    if getattr(motor, "_google_client", None) is not None:
+        # O OpenJarvis cria o cliente do Google sem limite de tempo: recria-o com um.
+        from google import genai
+        from google.genai import types
+
+        chave = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+        motor._google_client = genai.Client(
+            api_key=chave, http_options=types.HttpOptions(timeout=TIMEOUT_GOOGLE_MS)
+        )
+    return motor

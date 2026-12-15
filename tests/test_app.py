@@ -88,7 +88,7 @@ def test_motor_gemini_salvo_vira_o_principal(
     alfred_app.main()
 
     assert recebidos["nome_motor"] == "gemini"
-    assert recebidos["modelo"] == "gemini-flash-latest"
+    assert recebidos["modelo"] == "gemini-flash-lite-latest"
 
 
 def test_sem_motor_vira_503_com_mensagem_em_ptbr() -> None:
