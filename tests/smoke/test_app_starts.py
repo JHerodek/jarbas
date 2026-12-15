@@ -178,6 +178,7 @@ def test_tela_nao_trata_a_chave_guardada_como_variavel_do_usuario(
     migrar(conexao)
     gravar_setting(conexao, "GEMINI_API_KEY", "chave-guardada")
     conexao.close()
+    monkeypatch.setattr(alfred_app, "escolher_com_descoberta", lambda *_a, **_k: None)
     monkeypatch.setattr(alfred_app.threading, "Timer", _TimerFalso)
     monkeypatch.setattr(alfred_app.uvicorn.Server, "run", lambda self: None)
     recebidos: dict[str, Any] = {}

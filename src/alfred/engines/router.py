@@ -76,9 +76,13 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         validade_cache: float = VALIDADE_CACHE_SEGUNDOS,
         preferir_local: bool = False,
         modelo_nuvem: str | None = None,
+        ao_falhar_nuvem: Callable[[], None] | None = None,
     ) -> None:
         self._nuvem = nuvem
         self._modelo_nuvem = modelo_nuvem
+        # Nomes trocados (ex.: aposentado -> atual): telas abertas ainda pedem o nome antigo.
+        self._substituicoes: dict[str, str] = {}
+        self._ao_falhar_nuvem = ao_falhar_nuvem
         # Motor principal escolhido na tela: Foundry primeiro (com nuvem de reserva) ou
         # nuvem primeiro (com Foundry de reserva, comportamento padrão deste roteador).
         self._preferir_local = preferir_local
@@ -90,6 +94,17 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         self._nuvem_online: bool | None = None
         self._verificado_em = 0.0
         self.ultimo_motor: str | None = None
+
+    def _traduzir(self, modelo: str) -> str:
+        return self._substituicoes.get(modelo, modelo)
+
+    def _nuvem_falhou(self) -> None:
+        """Avisa quem escolhe o modelo (a escolha automática) de que a nuvem falhou."""
+        if self._ao_falhar_nuvem is not None:
+            try:
+                self._ao_falhar_nuvem()
+            except Exception:  # o aviso nunca atrapalha a resposta ao usuário
+                pass
 
     def _nuvem_disponivel(self) -> bool:
         agora = self._relogio()
@@ -119,6 +134,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         max_tokens: int = 1024,
         **kwargs: Any,
     ) -> dict[str, Any]:
+        model = self._traduzir(model)
         if self._preferir_local:
             return self._generate_local_primeiro(
                 messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
@@ -131,6 +147,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 self.ultimo_motor = NOME_NUVEM
                 return {**resposta, "motor": NOME_NUVEM}
             except Exception as exc:
+                self._nuvem_falhou()
                 if not e_falha_recuperavel(exc):
                     raise
                 self._marcar_nuvem_fora()
@@ -158,6 +175,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                     messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
                 )
             except Exception as exc:
+                self._nuvem_falhou()
                 if not e_falha_recuperavel(exc):
                     raise
                 self._marcar_nuvem_fora()
@@ -219,6 +237,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         max_tokens: int = 1024,
         **kwargs: Any,
     ) -> AsyncIterator[str]:
+        model = self._traduzir(model)
         if self._preferir_local:
             if self._local is not None:
                 primeiro = True
@@ -250,6 +269,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                     self.ultimo_motor = NOME_NUVEM
                     return
                 except Exception as exc:
+                    self._nuvem_falhou()
                     if not e_falha_recuperavel(exc):
                         raise
                     self._marcar_nuvem_fora()
@@ -265,6 +285,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 self.ultimo_motor = NOME_NUVEM
                 return
             except Exception as exc:
+                self._nuvem_falhou()
                 if not e_falha_recuperavel(exc) or not primeiro:
                     raise
                 self._marcar_nuvem_fora()
@@ -289,6 +310,25 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
         return self._local
 
+    def definir_modelo_nuvem(self, modelo: str) -> None:
+        """Troca o modelo da nuvem anunciado (usado pela escolha do mais rápido).
+
+        Pedidos que ainda trazem o nome antigo (tela aberta antes da troca) passam a usar o novo.
+        """
+        antigo = self._modelo_nuvem
+        if antigo and antigo != modelo:
+            self._substituicoes = {
+                velho: (modelo if novo == antigo else novo)
+                for velho, novo in self._substituicoes.items()
+            }
+            self._substituicoes[antigo] = modelo
+        self._substituicoes.pop(modelo, None)
+        self._modelo_nuvem = modelo
+
+    def definir_ao_falhar_nuvem(self, aviso: Callable[[], None]) -> None:
+        """Registra quem é avisado quando uma chamada à nuvem falha."""
+        self._ao_falhar_nuvem = aviso
+
     def list_models(self) -> list[str]:
         """Modelos da nuvem e do Foundry, sempre juntos.
 
@@ -301,7 +341,9 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             modelos = []
         # Sem chave ou sem rede a nuvem não lista nada; o modelo configurado continua anunciado,
         # senão a tela fica sem modelo para escolher e o chat não deixa nem enviar.
-        if self._modelo_nuvem and self._modelo_nuvem not in modelos:
+        # O modelo escolhido vai sempre na frente: é o primeiro que a tela seleciona.
+        if self._modelo_nuvem:
+            modelos = [m for m in modelos if m != self._modelo_nuvem]
             modelos.insert(0, self._modelo_nuvem)
         if self._local is not None:
             try:

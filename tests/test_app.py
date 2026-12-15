@@ -37,6 +37,8 @@ def _preparar(
     conexao.close()
     monkeypatch.setattr(alfred_app.threading, "Timer", _TimerFalso)
     monkeypatch.setattr(alfred_app.uvicorn.Server, "run", lambda self: None)
+    # Sem rede: a escolha do modelo mais rápido não mede nada nos testes.
+    monkeypatch.setattr(alfred_app, "escolher_com_descoberta", lambda *_a, **_k: None)
     recebidos: dict[str, Any] = {}
     original = alfred_app.construir_app
 
@@ -84,7 +86,7 @@ def test_motor_gemini_salvo_vira_o_principal(
     alfred_app.main()
 
     assert recebidos["nome_motor"] == "gemini"
-    assert recebidos["modelo"] == "gemini-2.5-flash"
+    assert recebidos["modelo"] == "gemini-flash-latest"
 
 
 def test_sem_motor_vira_503_com_mensagem_em_ptbr() -> None:

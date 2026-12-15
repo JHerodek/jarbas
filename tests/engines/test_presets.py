@@ -36,12 +36,12 @@ class ClienteAnthropicFalso:
 
 
 def test_gemini_e_o_padrao_com_modelo_flash() -> None:
-    assert PRESETS["gemini"].modelo_padrao == "gemini-2.5-flash"
+    assert PRESETS["gemini"].modelo_padrao == "gemini-flash-latest"
 
     resolvido = resolver("gemini", ambiente={"GEMINI_API_KEY": " chave "})
 
     assert resolvido.nome == "gemini"
-    assert resolvido.modelo == "gemini-2.5-flash"
+    assert resolvido.modelo == "gemini-flash-latest"
     assert resolvido.chave == "chave"
 
 
@@ -60,7 +60,7 @@ def test_resolver_sem_chave_levanta_erro_com_modelo() -> None:
         resolver("gemini", ambiente={})
 
     assert erro.value.nome == "gemini"
-    assert erro.value.modelo == "gemini-2.5-flash"
+    assert erro.value.modelo == "gemini-flash-latest"
 
 
 def test_claude_fica_desligado_sem_modelo_liberado() -> None:
