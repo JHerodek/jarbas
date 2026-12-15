@@ -164,10 +164,13 @@ def registrar_rotas_openai(
         conferir_origem(request, origens)
         if gerente.chave() is None:
             raise HTTPException(status_code=409, detail=MENSAGEM_SEM_CHAVE)
+        motor = gerente.criar_motor()
         try:
-            return {"modelos": gerente.criar_motor().list_models(), "escolhido": gerente.modelo()}
+            return {"modelos": motor.list_models(), "escolhido": gerente.modelo()}
         except Exception as erro:  # a mensagem do motor já é para o usuário e não leva a chave
             raise HTTPException(status_code=502, detail=str(erro)) from erro
+        finally:
+            motor.close()
 
     @app.put("/alfred/openai/modelo")
     def modelo(entrada: EntradaModelo, request: Request) -> dict[str, str]:

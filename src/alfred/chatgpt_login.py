@@ -35,8 +35,10 @@ CHAVE_ID_COMPUTADOR = "chatgpt.id_computador"
 CHAVE_MODELO = "chatgpt.modelo"
 PORTA_PREFERIDA = 1455
 PRAZO_LOGIN_SEGUNDOS = 300.0
+TEMPO_CONEXAO_SEGUNDOS = 5.0
 HOST_LOCAL = "127.0.0.1"
 
+MENSAGEM_FALHA_INESPERADA = "Não consegui concluir o login. Tente entrar de novo."
 MENSAGEM_PORTA = "Não consegui abrir a porta local do login. Feche outros programas e tente."
 MENSAGEM_SEM_LOGIN = "Entre com o ChatGPT nas Configurações primeiro."
 MENSAGEM_ENTRAR_PRIMEIRO = "Entre com o ChatGPT para escolher o modelo."
@@ -47,7 +49,9 @@ PAGINA_OK = "Pronto! Pode fechar esta aba e voltar ao Alfred."
 _T = TypeVar("_T")
 
 
-class _ServidorLocal(socketserver.TCPServer):
+class _ServidorLocal(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    """Uma thread por conexão: uma conexão aberta e muda (preconnect do navegador) não trava."""
+
     allow_reuse_address = False
     daemon_threads = True
 
@@ -118,7 +122,7 @@ class GerenteChatGPT:
         credenciais = self.credenciais()
         with self._trava:
             estado, mensagem = self._estado, self._mensagem
-        if credenciais is not None and estado != "aguardando":
+        if credenciais is not None and estado not in ("aguardando", "erro"):
             estado, mensagem = "conectado", MENSAGEM_CONECTADO
         return {
             "estado": estado,
@@ -160,19 +164,24 @@ class GerenteChatGPT:
             if self._estado == "aguardando" and self._servidor is not None:
                 return {**self.estado(), "url": None}
             self._fechar_servidor()
-            servidor = self._abrir_servidor()
-            porta = int(servidor.server_address[1])
+            # Lê o banco antes de abrir a porta: se falhar, nenhuma porta fica ocupada.
             existentes = self.credenciais()
-            tentativa = auth.nova_tentativa(
-                porta=porta,
-                id_do_computador=self._id_do_computador(),
-                client_id=existentes.client_id if existentes else None,
-            )
+            id_do_computador = self._id_do_computador()
+            servidor = self._abrir_servidor()
+            try:
+                tentativa = auth.nova_tentativa(
+                    porta=int(servidor.server_address[1]),
+                    id_do_computador=id_do_computador,
+                    client_id=existentes.client_id if existentes else None,
+                )
+                dica = existentes.id_token if existentes else None
+                url = auth.url_de_autorizacao(tentativa, id_token_dica=dica)
+            except Exception:
+                servidor.server_close()
+                raise
             self._tentativa = tentativa
             self._servidor = servidor
             self._estado, self._mensagem = "aguardando", MENSAGEM_AGUARDANDO
-            dica = existentes.id_token if existentes else None
-            url = auth.url_de_autorizacao(tentativa, id_token_dica=dica)
         threading.Thread(target=servidor.serve_forever, daemon=True).start()
         # Daemon: um prazo pendente nunca pode segurar o encerramento do app (nem dos testes).
         prazo = threading.Timer(PRAZO_LOGIN_SEGUNDOS, self._expirar, args=(tentativa,))
@@ -185,6 +194,8 @@ class GerenteChatGPT:
         gerente = self
 
         class Tratador(http.server.BaseHTTPRequestHandler):
+            timeout = TEMPO_CONEXAO_SEGUNDOS  # conexão que não envia nada é derrubada
+
             def do_GET(self) -> None:  # noqa: N802 (nome exigido pelo http.server)
                 partes = urlsplit(self.path)
                 if partes.path != auth.CAMINHO_CALLBACK:
@@ -233,6 +244,9 @@ class GerenteChatGPT:
         except auth.ErroLoginChatGPT as erro:
             self._definir("erro", str(erro))
             mensagem = str(erro)
+        except Exception:  # banco, JWKS malformado...: o login termina em erro, nunca fica preso
+            self._definir("erro", MENSAGEM_FALHA_INESPERADA)
+            mensagem = MENSAGEM_FALHA_INESPERADA
         else:
             self._definir("conectado", MENSAGEM_CONECTADO)
             mensagem = PAGINA_OK
@@ -293,10 +307,13 @@ def registrar_rotas_chatgpt(
         conferir_origem(request, origens)
         if gerente.credenciais() is None:
             raise HTTPException(status_code=409, detail=MENSAGEM_ENTRAR_PRIMEIRO)
+        motor = gerente.criar_motor()
         try:
-            return {"modelos": gerente.criar_motor().list_models(), "escolhido": gerente.modelo()}
+            return {"modelos": motor.list_models(), "escolhido": gerente.modelo()}
         except Exception as erro:  # a mensagem do motor já é para o usuário; sem token nela
             raise HTTPException(status_code=502, detail=str(erro)) from erro
+        finally:
+            motor.close()
 
     @app.put("/alfred/chatgpt/modelo")
     def modelo(entrada: EntradaModelo, request: Request) -> dict[str, str]:

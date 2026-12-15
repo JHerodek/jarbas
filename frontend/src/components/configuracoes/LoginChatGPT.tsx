@@ -140,7 +140,8 @@ export function LoginChatGPT() {
         setAviso(null);
         setModelos(null);
         try {
-          await sairChatGPT();
+          const res = await sairChatGPT();
+          if (!res.ok) setAviso(await mensagemDeErro(res, t.erroGenerico));
           await atualizar();
         } catch {
           setAviso(t.erroGenerico);

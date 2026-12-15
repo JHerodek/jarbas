@@ -153,7 +153,8 @@ export function ChaveOpenAI() {
         setAviso(null);
         setModelos(null);
         try {
-          await removerChaveOpenAI();
+          const res = await removerChaveOpenAI();
+          if (!res.ok) setAviso(await mensagemDeErro(res, t.erroGenerico));
           await atualizar();
         } catch {
           setAviso(t.erroGenerico);

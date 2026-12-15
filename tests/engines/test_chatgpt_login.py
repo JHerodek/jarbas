@@ -246,3 +246,64 @@ def test_modelo_exige_login_e_valida_o_nome(mundo: Mundo) -> None:
         == 409
     )
     assert cliente.get("/alfred/chatgpt/modelos", headers=CABECALHO).status_code == 409
+
+
+def test_conexao_muda_nao_trava_o_login(mundo: Mundo) -> None:
+    """Preconnect do navegador: abre o soquete e não manda nada. O callback real ainda passa."""
+    import socket
+
+    consulta = mundo.entrar()
+    porta = urlsplit(consulta["redirect_uri"]).port
+    with socket.create_connection(("127.0.0.1", porta), timeout=5):
+        mundo.callback(consulta)
+        mundo.esperar("conectado")
+
+
+def test_falha_inesperada_no_callback_termina_em_erro_e_nao_fica_aguardando(
+    mundo: Mundo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    consulta = mundo.entrar()
+
+    def quebrar(_credenciais: object) -> None:
+        raise sqlite3.OperationalError("disco cheio")
+
+    monkeypatch.setattr(mundo.gerente, "_guardar", quebrar)
+    resposta = mundo.callback(consulta)
+
+    assert resposta.status_code == 200
+    mundo.esperar("erro")
+    assert "Não consegui concluir o login" in mundo.gerente.estado()["mensagem"]
+
+
+def test_erro_do_novo_login_nao_e_escondido_por_credenciais_antigas(mundo: Mundo) -> None:
+    mundo.callback(mundo.entrar())
+    mundo.esperar("conectado")
+    consulta = mundo.entrar()
+    mundo.callback(consulta, error="access_denied")
+    mundo.esperar("erro")
+
+    estado = mundo.gerente.estado()
+    assert estado["estado"] == "erro" and estado["conectado"] is True
+
+
+def test_banco_falhando_ao_iniciar_nao_deixa_a_porta_ocupada(
+    mundo: Mundo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    abertos: list[object] = []
+    original = mundo.gerente._abrir_servidor
+
+    def espiar() -> Any:
+        servidor = original()
+        abertos.append(servidor)
+        return servidor
+
+    monkeypatch.setattr(mundo.gerente, "_abrir_servidor", espiar)
+
+    def quebrar() -> str:
+        raise sqlite3.OperationalError("banco indisponível")
+
+    monkeypatch.setattr(mundo.gerente, "_id_do_computador", quebrar)
+    with pytest.raises(sqlite3.OperationalError):
+        mundo.gerente.iniciar_login()
+
+    assert abertos == []  # o banco é lido antes de abrir a porta

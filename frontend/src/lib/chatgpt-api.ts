@@ -49,7 +49,7 @@ export function textoEstadoChatGPT(
 ): string {
   if (!estado) return '';
   if (estado.estado === 'aguardando') return t.aguardando;
-  if (estado.conectado) return estado.email ? t.conectadoComo(estado.email) : t.conectado;
   if (estado.estado === 'erro' && estado.mensagem) return estado.mensagem;
+  if (estado.conectado) return estado.email ? t.conectadoComo(estado.email) : t.conectado;
   return t.semLogin;
 }
