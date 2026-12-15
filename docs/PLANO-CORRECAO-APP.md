@@ -116,6 +116,7 @@ O usuário instala o `.exe`, abre o Alfred numa **janela própria**, vê o ícon
 
 - [ ] **FU-T17** Integração com o ChatGPT · P1 · depende de: FU-T03
   - Pedido do usuário: entrar com a conta do ChatGPT. Pendente: confirmar nas fontes oficiais da OpenAI se existe login de terceiros com a assinatura; se não existir, oferecer o motor "OpenAI" por chave de API (mesma lista de ferramentas e portão de confirmação, chave guardada como a do Gemini). Exige spec (`/nova-spec`) antes do código.
+  - Pesquisa feita em 15/12/2026: a API tem cobrança separada da assinatura (confirmado); login de terceiros com a conta do ChatGPT **não foi confirmado** (`developers.openai.com` fora da rede da sessão). Spec em `specs/motor-openai/spec.md` (motor por chave de API). Código só depois de aprovar a spec e de ler a documentação de desenvolvedores.
 - [x] **FU-T18** Telas de Ferramentas e Agentes · P0 · depende de: — · spec: `specs/telas-ferramentas-agentes/spec.md`
   - Feito: `GET /alfred/ferramentas` (lista fechada, tipo, confirmação, integração e estado); tela de Ferramentas agrupada em "só leem" e "agem fora"; Agentes passa a mostrar só as automações do Alfred. Critério: `uv run pytest tests/tools/test_rotas_ferramentas.py` e `npm --prefix frontend test`.
 - [x] **FU-T20** Ações do computador por voz e texto · P0 · depende de: FU-T18 · spec: `specs/acoes-do-computador/spec.md`
