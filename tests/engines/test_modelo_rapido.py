@@ -335,3 +335,35 @@ def test_troca_de_modelo_traduz_o_nome_antigo_e_anuncia_o_novo_na_frente() -> No
 
     assert nuvem.modelos == ["gemini-3.8-flash", "gemini-2.5-pro"]
     assert roteador.list_models()[0] == "gemini-3.8-flash"
+
+
+def test_ciclo_sobrevive_a_erro_ao_escolher() -> None:
+    chamadas: list[int] = []
+
+    def escolher(_motor: Any) -> Escolha | None:
+        chamadas.append(1)
+        if len(chamadas) == 1:
+            raise TypeError("API devolveu algo inesperado")
+        return Escolha("gemini-3.8-flash", {})
+
+    roteador = RoteadorFalso()
+    reavaliador = Reavaliador(
+        roteador,
+        MotorQueResponde(),  # type: ignore[arg-type]
+        escolher=escolher,
+        intervalo=0.01,
+    )
+    reavaliador.iniciar()
+    for _ in range(200):
+        if roteador.modelos:
+            break
+        threading.Event().wait(0.01)
+    reavaliador._parar.set()
+
+    assert len(chamadas) >= 2 and roteador.modelos == ["gemini-3.8-flash"]
+
+
+@respx.mock
+def test_descoberta_aceita_models_nulo() -> None:
+    respx.get(URL_MODELOS).mock(return_value=httpx.Response(200, json={"models": None}))
+    assert descobrir_candidatos("chave") == list(MODELOS_GEMINI)

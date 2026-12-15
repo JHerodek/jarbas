@@ -344,7 +344,13 @@ def registrar_rotas_chat(
                 "estado": EstadoAcao.FALHOU.value,
                 "mensagem": f"Não deu certo: {_motivo(erro)}.",
             }
-        return {"estado": EstadoAcao.CONFIRMADA.value, "mensagem": MENSAGEM_FEITO, "saida": saida}
+        # O que a ferramenta devolveu é o que o usuário precisa ler (inclusive "não consegui..."),
+        # em vez de um "Feito." que esconderia a falha.
+        return {
+            "estado": EstadoAcao.CONFIRMADA.value,
+            "mensagem": saida or MENSAGEM_FEITO,
+            "saida": saida,
+        }
 
     @app.post("/alfred/acoes/{acao_id}/recusar")
     def recusar(acao_id: str, request: Request) -> dict[str, Any]:

@@ -8,20 +8,25 @@ Garantias:
   o usuário confirma é o que roda;
 - quem recebe uma ação recebe uma cópia: alterá-la não muda a pendência;
 - uma ação roda no máximo uma vez, e falha vira estado próprio, sem nova tentativa;
-- as decisões são atômicas (trava).
+- as decisões são atômicas (trava);
+- uma ação que ninguém decide em `VALIDADE_SEGUNDOS` expira e nunca mais roda: confirmar algo
+  pedido horas antes, no clique errado, não vale.
 """
 
 from __future__ import annotations
 
 import copy
 import threading
+import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Any
 
 from alfred.tools.registry import FERRAMENTAS_ALFRED, Ferramenta, TipoFerramenta
+
+VALIDADE_SEGUNDOS = 600.0  # 10 minutos
 
 
 class EstadoAcao(StrEnum):
@@ -29,6 +34,7 @@ class EstadoAcao(StrEnum):
     CONFIRMADA = "confirmada"
     RECUSADA = "recusada"
     FALHOU = "falhou"
+    EXPIRADA = "expirada"
 
 
 class ErroPortao(Exception):
@@ -74,12 +80,21 @@ class _Registro:
     ferramenta: Ferramenta
     argumentos: dict[str, Any]
     acao: AcaoPendente
+    criada_em: float = 0.0
 
 
 class PortaoConfirmacao:
     """Decide, para cada chamada, se roda agora ou fica pendente de confirmação."""
 
-    def __init__(self, ferramentas: Mapping[str, Ferramenta] | None = None) -> None:
+    def __init__(
+        self,
+        ferramentas: Mapping[str, Ferramenta] | None = None,
+        *,
+        validade_segundos: float = VALIDADE_SEGUNDOS,
+        relogio: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._validade = validade_segundos
+        self._relogio = relogio
         self._ferramentas: Mapping[str, Ferramenta] = (
             FERRAMENTAS_ALFRED if ferramentas is None else ferramentas
         )
@@ -109,7 +124,10 @@ class PortaoConfirmacao:
         """
         ferramenta = self._ferramenta(chamada.nome)
         argumentos = copy.deepcopy(dict(chamada.argumentos))
-        if ferramenta.tipo in (TipoFerramenta.LEITURA, TipoFerramenta.LOCAL):
+        direta = ferramenta.tipo in (TipoFerramenta.LEITURA, TipoFerramenta.LOCAL)
+        if direta and ferramenta.exige_confirmacao is not None:
+            direta = not ferramenta.exige_confirmacao(argumentos)
+        if direta:
             return ResultadoChamada(executada=True, saida=ferramenta.executor(argumentos))
 
         texto = ferramenta.descrever(argumentos)
@@ -118,13 +136,26 @@ class PortaoConfirmacao:
             ferramenta=ferramenta,
             argumentos=argumentos,
             acao=AcaoPendente(acao_id, ferramenta.nome, copy.deepcopy(argumentos), texto),
+            criada_em=self._relogio(),
         )
         with self._trava:
+            self._expirar()
             self._pendentes[acao_id] = registro
         return ResultadoChamada(executada=False, acao=_copia(registro.acao))
 
+    def _expirar(self) -> None:
+        """Marca como expirada a ação esquecida e esquece as decididas há mais de uma validade."""
+        agora = self._relogio()
+        for acao_id, registro in list(self._pendentes.items()):
+            idade = agora - registro.criada_em
+            if registro.acao.estado is EstadoAcao.AGUARDANDO and idade > self._validade:
+                registro.acao = replace(registro.acao, estado=EstadoAcao.EXPIRADA)
+            elif registro.acao.estado is not EstadoAcao.AGUARDANDO and idade > 2 * self._validade:
+                del self._pendentes[acao_id]
+
     def pendentes(self) -> list[AcaoPendente]:
         with self._trava:
+            self._expirar()
             return [
                 _copia(r.acao)
                 for r in self._pendentes.values()
@@ -159,9 +190,12 @@ class PortaoConfirmacao:
             return registro.acao.estado
 
     def _aguardando(self, acao_id: str) -> _Registro:
+        self._expirar()
         registro = self._pendentes.get(acao_id)
         if registro is None:
             raise ErroPortao("Ação não encontrada.")
+        if registro.acao.estado is EstadoAcao.EXPIRADA:
+            raise ErroPortao("Esta ação expirou. Peça de novo.")
         if registro.acao.estado is not EstadoAcao.AGUARDANDO:
             raise ErroPortao("Esta ação já foi decidida.")
         return registro

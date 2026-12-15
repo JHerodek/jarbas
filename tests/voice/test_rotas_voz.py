@@ -222,3 +222,63 @@ def test_disponivel_explica_por_que_nao_escuta(
     dados = cliente.get("/alfred/voz/disponivel", headers=CABECALHO).json()
     assert dados["ouvir"] is True
     assert "motivo_ouvir" not in dados
+
+
+def test_ouvir_sem_backend_de_escuta_devolve_503_em_portugues(tmp_path: Path) -> None:
+    app = FastAPI()
+
+    def sem_whisper() -> Any:
+        raise ImportError("faster_whisper")
+
+    registrar_rotas_voz(
+        app,
+        motor=SapiFalso(),  # type: ignore[arg-type]
+        pasta_temp=tmp_path / "voz",
+        fabrica_escuta=sem_whisper,
+        origens=frozenset({ORIGEM}),
+    )
+    resposta = TestClient(app).post(
+        "/alfred/voz/ouvir", content=WAV, headers={**CABECALHO, "Content-Type": "audio/wav"}
+    )
+
+    assert resposta.status_code == 503
+    assert resposta.json()["detail"] == rotas.MENSAGEM_SEM_ESCUTA
+
+
+def test_a_fabrica_de_escuta_e_a_saude_da_fala_rodam_fora_do_laco(tmp_path: Path) -> None:
+    import threading
+
+    threads: dict[str, int] = {}
+
+    class MotorQueAnotaAThread(SapiFalso):
+        def disponivel(self) -> bool:
+            threads["fala"] = threading.get_ident()
+            return True
+
+    def fabrica() -> Any:
+        threads["escuta"] = threading.get_ident()
+        return EscutaFalsa()
+
+    laco: dict[str, int] = {}
+
+    async def anotar_laco(request: Any, call_next: Any) -> Any:
+        laco["id"] = threading.get_ident()
+        return await call_next(request)
+
+    app = FastAPI()
+    app.middleware("http")(anotar_laco)
+    registrar_rotas_voz(
+        app,
+        motor=MotorQueAnotaAThread(),  # type: ignore[arg-type]
+        pasta_temp=tmp_path / "voz",
+        fabrica_escuta=fabrica,
+        origens=frozenset({ORIGEM}),
+    )
+    cliente = TestClient(app)
+    cliente.post("/alfred/voz/falar", json={"texto": "oi"}, headers=CABECALHO)
+    cliente.post(
+        "/alfred/voz/ouvir", content=WAV, headers={**CABECALHO, "Content-Type": "audio/wav"}
+    )
+
+    assert threads["fala"] != laco["id"]
+    assert threads["escuta"] != laco["id"]

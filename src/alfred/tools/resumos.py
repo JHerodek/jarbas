@@ -27,6 +27,7 @@ from alfred.tools.comum import (
     INTEGRACAO_ARQUIVOS,
     INTEGRACAO_EMAIL,
     INTEGRACAO_TEAMS,
+    MENSAGEM_RESUMO_ADIADO,
     protegida_por_integracao,
 )
 from alfred.tools.registry import Ferramenta, TipoFerramenta
@@ -162,18 +163,28 @@ def _teams(servicos: Servicos, motor: MotorDeTexto) -> Ferramenta:
                 return MENSAGEM_SEM_NOVIDADES
             conexao = servicos.abrir_conexao()
             try:
-                partes = [
-                    await resumir_chat(
-                        conector,
-                        chat.id,
-                        chat.nome,
-                        conexao=conexao,
-                        motor=motor,
-                        modelo=MODELO_RESUMO,
-                        nome_usuario=nome,
-                    )
-                    for chat in chats
-                ]
+                partes: list[str] = []
+                falhas: list[Exception] = []
+                for chat in chats:
+                    try:
+                        partes.append(
+                            await resumir_chat(
+                                conector,
+                                chat.id,
+                                chat.nome,
+                                conexao=conexao,
+                                motor=motor,
+                                modelo=MODELO_RESUMO,
+                                nome_usuario=nome,
+                            )
+                        )
+                    except Exception as erro:
+                        # O ponto de leitura só anda depois do motor: este chat fica para a
+                        # próxima, e os resumos dos outros (já marcados) não se perdem.
+                        falhas.append(erro)
+                        partes.append(MENSAGEM_RESUMO_ADIADO.format(nome=chat.nome))
+                if len(falhas) == len(chats):
+                    raise falhas[0]
             finally:
                 conexao.close()
             return "\n\n".join(partes)

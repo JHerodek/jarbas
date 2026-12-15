@@ -325,3 +325,57 @@ def test_documento_longo_vai_so_ate_o_teto_com_aviso(ligadas: Path, motor: Motor
     # O documento tem 2000 frases; só as que cabem no teto podem ter chegado ao motor.
     assert enviado.count(frase) <= LIMITE_TEXTO_DOCUMENTO // len(frase) + 1
     assert "Resumo feito só com o início do documento" in saida
+
+
+class TeamsComMensagens:
+    def __init__(self) -> None:
+        from alfred.connectors.teams_web import MensagemTeams
+
+        self._chats = [
+            ResumoChat(id="c1", nome="Chat A", previa="", hora="09:00", nao_lida=True, url="u"),
+            ResumoChat(id="c2", nome="Chat B", previa="", hora="09:01", nao_lida=True, url="u"),
+        ]
+        self._mensagens = {
+            "c1": [MensagemTeams(autor="Ana", hora="09:00", texto="oi", id="a1")],
+            "c2": [MensagemTeams(autor="Bia", hora="09:01", texto="olá", id="b1")],
+        }
+
+    async def listar_chats_com_novidades(self) -> list[ResumoChat]:
+        return self._chats
+
+    async def ler_mensagens(self, chat_id: str) -> list[Any]:
+        return self._mensagens[chat_id]
+
+
+class MotorQueFalhaNaSegunda(MotorFalso):
+    def __init__(self) -> None:
+        super().__init__()
+        self.falhar_na_chamada = 2
+
+    def generate(self, messages: list[Any], *, model: str, **kwargs: Any) -> dict[str, Any]:
+        if len(self.chamadas) + 1 == self.falhar_na_chamada:
+            self.chamadas.append(list(messages))
+            raise ErroSemMotor("Nem a nuvem nem o Foundry Local responderam.")
+        return super().generate(messages, model=model, **kwargs)
+
+
+def test_teams_um_chat_falhando_nao_perde_o_resumo_do_outro(ligadas: Path) -> None:
+    motor = MotorQueFalhaNaSegunda()
+    servicos = _servicos(ligadas, motor, teams=lambda: TeamsComMensagens())
+
+    saida = _ferramentas(servicos)[NOME_TEAMS].executor({})
+
+    assert "Chat A:" in saida and "RESUMO FALSO" in saida
+    assert "Chat B: não consegui resumir agora" in saida
+
+    # O chat B não foi marcado como lido: na próxima rodada só ele é resumido.
+    motor.falhar_na_chamada = 0
+    segunda = _ferramentas(servicos)[NOME_TEAMS].executor({})
+    assert "Chat A: sem mensagens novas." in segunda
+    assert "Chat B:" in segunda and "RESUMO FALSO" in segunda
+
+
+def test_teams_todos_falhando_devolve_o_erro_de_antes(ligadas: Path) -> None:
+    servicos = _servicos(ligadas, MotorLocalFora(), teams=lambda: TeamsComMensagens())
+    with pytest.raises(ErroLeitura, match="Foundry Local"):
+        _ferramentas(servicos)[NOME_TEAMS].executor({})

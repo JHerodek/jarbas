@@ -92,3 +92,31 @@ def test_migracao_0002_cria_e_remove_a_tabela(conexao: sqlite3.Connection) -> No
 
     migrar(conexao)
     assert conexao.execute(tabela).fetchone() is not None
+
+
+def test_falha_definitiva_vira_aviso_sem_vazar_a_carga(conexao: sqlite3.Connection) -> None:
+    fila = FilaOffline(conexao)
+    fila.enfileirar("outlook.ler", {"texto": "segredo do usuário"})
+
+    def sempre_falha(_t: str, _c: dict[str, Any]) -> None:
+        raise RuntimeError("serviço indisponível")
+
+    avisos: list[str] = []
+    for _ in range(3):
+        avisos += list(fila.processar(sempre_falha, rede_disponivel=True).resultados)
+
+    assert len(avisos) == 1
+    assert "outlook.ler" in avisos[0] and "segredo" not in avisos[0]
+
+
+def test_carga_corrompida_nao_bloqueia_os_outros_pedidos(conexao: sqlite3.Connection) -> None:
+    fila = FilaOffline(conexao)
+    ruim = fila.enfileirar("a", {})
+    bom = fila.enfileirar("b", {})
+    conexao.execute("UPDATE fila_offline SET carga = ? WHERE id = ?", ("{não é json", ruim))
+
+    resumo = fila.processar(lambda t, c: f"{t} feito", rede_disponivel=True)
+
+    assert resumo.concluidos == 1
+    assert fila.estado_de(bom) == ESTADO_CONCLUIDO
+    assert fila.estado_de(ruim) == ESTADO_FALHOU

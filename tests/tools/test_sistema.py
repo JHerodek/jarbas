@@ -3,6 +3,8 @@
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import pytest
+
 from alfred.programas import Programa
 from alfred.tools.confirm import ChamadaFerramenta, PortaoConfirmacao
 from alfred.tools.registry import TipoFerramenta
@@ -138,3 +140,47 @@ def test_listar_programas() -> None:
     assert f.tipo is TipoFerramenta.LEITURA
     assert "Excel" in f.executor({})
     assert "Não encontrei" in criar_ferramenta_listar_programas(lambda: []).executor({})
+
+
+@pytest.mark.parametrize(
+    "nome",
+    [
+        "Windows PowerShell",
+        "powershell",
+        "Prompt de Comando",
+        "cmd",
+        "Terminal",
+        "Editor do Registro",
+    ],
+)
+def test_terminais_pedem_confirmacao_mesmo_sem_estar_na_lista(nome: str) -> None:
+    abertos: list[str] = []
+    f = criar_ferramenta_abrir_programa(lambda: PROGRAMAS, abertos.append, _sim)
+    assert f.exige_confirmacao is not None and f.exige_confirmacao({"nome": nome}) is True
+
+
+def test_programa_cujo_atalho_e_de_terminal_pede_confirmacao_pelo_caminho() -> None:
+    lista = [Programa(nome="Meu console", caminho=r"C:\Menu\Windows PowerShell.lnk")]
+    f = criar_ferramenta_abrir_programa(lambda: lista, lambda c: None, _sim)
+    assert f.exige_confirmacao is not None and f.exige_confirmacao({"nome": "meu console"}) is True
+
+
+def test_programa_comum_continua_sem_confirmacao_e_o_portao_o_abre_direto() -> None:
+    abertos: list[str] = []
+    f = criar_ferramenta_abrir_programa(lambda: PROGRAMAS, abertos.append, _sim)
+    assert f.exige_confirmacao is not None
+    nome = PROGRAMAS[0].nome
+    assert f.exige_confirmacao({"nome": nome}) is False
+    assert f.exige_confirmacao({"nome": 42}) is False
+    portao = PortaoConfirmacao({f.nome: f})
+    assert portao.solicitar(ChamadaFerramenta(f.nome, {"nome": nome})).executada is True
+    assert len(abertos) == 1
+
+
+def test_terminal_pelo_portao_fica_pendente_e_nao_abre() -> None:
+    abertos: list[str] = []
+    f = criar_ferramenta_abrir_programa(lambda: PROGRAMAS, abertos.append, _sim)
+    portao = PortaoConfirmacao({f.nome: f})
+    resultado = portao.solicitar(ChamadaFerramenta(f.nome, {"nome": "Windows PowerShell"}))
+    assert resultado.executada is False and resultado.acao is not None
+    assert abertos == []
