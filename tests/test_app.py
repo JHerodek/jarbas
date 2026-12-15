@@ -158,3 +158,43 @@ def test_filtro_tira_so_a_consulta_frequente_que_deu_certo() -> None:
     assert filtro.filter(_registro_de_acesso("/alfred/chat", 200, "POST"))
     assert filtro.filter(_registro_de_acesso("/alfred/chat", 502, "POST"))
     assert filtro.filter(_registro_de_acesso("/v1/managed-agents", 404))
+
+
+def test_recarregar_uma_rota_da_tela_serve_a_interface_e_o_resto_segue_dando_404(
+    tmp_path: Path,
+) -> None:
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from alfred.app import InterfaceComRotas
+
+    (tmp_path / "index.html").write_text("<html>tela do alfred</html>")
+    (tmp_path / "app.js").write_text("codigo")
+    app = FastAPI()
+    app.mount("/", InterfaceComRotas(directory=tmp_path, html=True), name="interface")
+    cliente = TestClient(app)
+
+    rota_da_tela = cliente.get("/whatsapp")
+    assert rota_da_tela.status_code == 200
+    assert "tela do alfred" in rota_da_tela.text
+    assert cliente.get("/app.js").text == "codigo"
+    assert cliente.get("/sumiu.js").status_code == 404
+    assert cliente.get("/alfred/rota-que-nao-existe").status_code == 404
+    assert cliente.get("/v1/rota-que-nao-existe").status_code == 404
+
+
+def test_rotas_da_api_com_barra_invertida_do_windows_tambem_dao_404(tmp_path: Path) -> None:
+    import asyncio
+
+    from starlette.exceptions import HTTPException as StarletteHTTPException
+
+    from alfred.app import InterfaceComRotas
+
+    (tmp_path / "index.html").write_text("<html>tela</html>")
+    interface = InterfaceComRotas(directory=tmp_path, html=True)
+    escopo = {"type": "http", "method": "GET", "headers": []}
+
+    with pytest.raises(StarletteHTTPException) as erro:
+        asyncio.run(interface.get_response("alfred\\rota-que-nao-existe", escopo))
+
+    assert erro.value.status_code == 404

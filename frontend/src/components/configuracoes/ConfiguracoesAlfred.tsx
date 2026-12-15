@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EstadoM365 } from '../../lib/configuracoes-alfred';
+import { useAppStore } from '../../lib/store';
 import { ChaveOpenAI } from './ChaveOpenAI';
+import { Diagnostico } from './Diagnostico';
 import { LoginChatGPT } from './LoginChatGPT';
 import { ProgramasExtras } from './ProgramasExtras';
 import { chatgpt as chatgptTextos } from '../../i18n/pt-BR/chatgpt';
@@ -39,6 +41,8 @@ export function ConfiguracoesAlfredPage() {
   const [chave, setChave] = useState('');
   const [pasta, setPasta] = useState('');
   const campoChave = useRef<HTMLInputElement>(null);
+  const voz = useAppStore((st) => st.settings);
+  const atualizarVoz = useAppStore((st) => st.updateSettings);
 
   // Vindo do cartão "Falta a chave do Gemini": leva o foco ao campo da chave.
   useEffect(() => {
@@ -103,6 +107,8 @@ export function ConfiguracoesAlfredPage() {
           {aviso}
         </p>
       )}
+
+      <Diagnostico />
 
       <section aria-labelledby="sec-motor" className="flex flex-col gap-2">
         <h2 id="sec-motor" className="font-medium">
@@ -201,6 +207,33 @@ export function ConfiguracoesAlfredPage() {
 
       <LoginChatGPT />
       <ChaveOpenAI />
+
+      <section aria-labelledby="sec-voz" className="flex flex-col gap-2">
+        <h2 id="sec-voz" className="font-medium">
+          {t.secoes.voz}
+        </h2>
+        <label className="flex items-center justify-between gap-4 text-sm">
+          <span>{t.voz.ditar}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-checked={voz.speechEnabled}
+            checked={voz.speechEnabled}
+            onChange={(e) => atualizarVoz({ speechEnabled: e.target.checked })}
+          />
+        </label>
+        <label className="flex items-center justify-between gap-4 text-sm">
+          <span>{t.voz.falar}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-checked={voz.voiceOutputEnabled}
+            checked={voz.voiceOutputEnabled}
+            onChange={(e) => atualizarVoz({ voiceOutputEnabled: e.target.checked })}
+          />
+        </label>
+        <p className="text-xs text-[var(--color-text-tertiary)]">{t.voz.ajuda}</p>
+      </section>
 
       <ProgramasExtras />
 

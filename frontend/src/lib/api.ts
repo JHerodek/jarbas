@@ -324,6 +324,8 @@ export type EstadoPareamentoWhatsApp = {
   estado: 'desligado' | 'aguardando_qr' | 'conectado' | 'desconectado';
   qr: string | null;
   aviso: string;
+  /** Motivo, em português, de o canal não ter subido. */
+  erro?: string;
 };
 
 export async function fetchPareamentoWhatsApp(): Promise<EstadoPareamentoWhatsApp> {
