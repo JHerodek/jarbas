@@ -19,12 +19,13 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, TypeVar
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
 from alfred import config
 from alfred.browser.errors import ErroNavegador, LoginRequiredError
 from alfred.browser.profile import PerfilNavegador
+from alfred.chat import conferir_origem
 from alfred.storage.db import gravar_setting, ler_settings
 
 CHAVE_GEMINI = config.VARIAVEL_CHAVE_GEMINI
@@ -189,6 +190,7 @@ def registrar_rotas(
     *,
     abrir_banco: Callable[[], sqlite3.Connection],
     login_m365: LoginM365,
+    origens: frozenset[str],
     ambiente: Mapping[str, str] | None = None,
     ao_mudar_integracao: Callable[[str], None] | None = None,
 ) -> None:
@@ -208,11 +210,13 @@ def registrar_rotas(
         return HTTPException(status_code=422, detail=str(erro))
 
     @app.get("/alfred/configuracoes")
-    def ler() -> dict[str, Any]:
+    def ler(request: Request) -> dict[str, Any]:
+        conferir_origem(request, origens)
         return _com_banco(lambda c: ler_configuracoes(c, ambiente or {}))
 
     @app.put("/alfred/configuracoes/chave-gemini")
-    def chave(entrada: EntradaChave) -> dict[str, str]:
+    def chave(entrada: EntradaChave, request: Request) -> dict[str, str]:
+        conferir_origem(request, origens)
         try:
             mensagem = _com_banco(lambda c: gravar_chave_gemini(c, entrada.valor))
         except ErroConfiguracao as erro:
@@ -220,7 +224,8 @@ def registrar_rotas(
         return {"mensagem": mensagem}
 
     @app.put("/alfred/configuracoes/motor")
-    def motor(entrada: EntradaMotor) -> dict[str, str]:
+    def motor(entrada: EntradaMotor, request: Request) -> dict[str, str]:
+        conferir_origem(request, origens)
         try:
             _com_banco(lambda c: gravar_motor(c, entrada.motor))
         except ErroConfiguracao as erro:
@@ -228,7 +233,8 @@ def registrar_rotas(
         return {"mensagem": MENSAGEM_MOTOR_SALVO}
 
     @app.put("/alfred/configuracoes/pasta-onedrive")
-    def pasta(entrada: EntradaPasta) -> dict[str, str]:
+    def pasta(entrada: EntradaPasta, request: Request) -> dict[str, str]:
+        conferir_origem(request, origens)
         try:
             _com_banco(lambda c: gravar_pasta_onedrive(c, entrada.caminho))
         except ErroConfiguracao as erro:
@@ -236,7 +242,8 @@ def registrar_rotas(
         return {"mensagem": MENSAGEM_PASTA_SALVA}
 
     @app.put("/alfred/configuracoes/integracoes/{nome}")
-    def integracao(nome: str, entrada: EntradaIntegracao) -> dict[str, str]:
+    def integracao(nome: str, entrada: EntradaIntegracao, request: Request) -> dict[str, str]:
+        conferir_origem(request, origens)
         try:
             _com_banco(lambda c: gravar_integracao(c, nome, entrada.ligada))
         except ErroConfiguracao as erro:
@@ -246,9 +253,11 @@ def registrar_rotas(
         return {"mensagem": MENSAGEM_INTEGRACAO_ATUALIZADA}
 
     @app.get("/alfred/configuracoes/microsoft-365")
-    def estado_m365() -> dict[str, str]:
+    def estado_m365(request: Request) -> dict[str, str]:
+        conferir_origem(request, origens)
         return login_m365.estado()
 
     @app.post("/alfred/configuracoes/microsoft-365/entrar")
-    def entrar_m365() -> dict[str, str]:
+    def entrar_m365(request: Request) -> dict[str, str]:
+        conferir_origem(request, origens)
         return login_m365.iniciar()

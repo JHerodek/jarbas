@@ -117,8 +117,17 @@ def test_login_completo_guarda_credenciais_e_mostra_so_o_e_mail(mundo: Mundo) ->
 def test_callback_com_state_errado_nao_guarda_nada(mundo: Mundo) -> None:
     consulta = mundo.entrar()
     mundo.callback(consulta, state="adulterado")
-    mundo.esperar("erro")
     assert mundo.gerente.credenciais() is None
+
+
+def test_pedido_forjado_nao_gasta_a_tentativa_do_login_em_andamento(mundo: Mundo) -> None:
+    """Uma página qualquer batendo no callback com state errado não derruba o login real."""
+    consulta = mundo.entrar()
+    mundo.callback(consulta, state="adulterado")
+    assert mundo.gerente.estado()["estado"] == "aguardando"
+    mundo.callback(consulta)  # o callback legítimo, depois do forjado, ainda funciona
+    mundo.esperar("conectado")
+    assert mundo.gerente.credenciais() is not None
 
 
 def test_o_codigo_so_vale_uma_vez(mundo: Mundo) -> None:

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.engine.cloud import CloudEngine
@@ -55,7 +55,7 @@ class MotorResolvido:
     nome: str
     modelo: str
     variavel_chave: str
-    chave: str
+    chave: str = field(repr=False)
 
 
 def _chave(

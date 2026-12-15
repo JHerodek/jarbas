@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 import http.server
+import secrets
 import socketserver
 import sqlite3
 import threading
@@ -216,6 +217,11 @@ class GerenteChatGPT:
         with self._trava:
             tentativa = self._tentativa
             if tentativa is None:
+                return auth.MENSAGEM_CALLBACK_INVALIDO
+            # Pedido de outra página (state errado) não gasta a tentativa do login em andamento.
+            if not secrets.compare_digest(
+                consulta.get("state", "").encode(), tentativa.estado.encode()
+            ):
                 return auth.MENSAGEM_CALLBACK_INVALIDO
             self._tentativa = None  # o código vale uma vez; um segundo pedido cai aqui
         try:
