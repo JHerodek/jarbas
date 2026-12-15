@@ -74,6 +74,9 @@ class GerenteChatGPT:
         self._relogio = relogio
         self._portas = portas
         self._trava = threading.RLock()
+        # Só uma renovação por vez (o refresh token rotaciona), sem segurar `_trava`: a rede
+        # pode demorar e a tela precisa continuar lendo o estado.
+        self._trava_renovacao = threading.Lock()
         self._estado = "nao_iniciado"
         self._mensagem = ""
         self._servidor: _ServidorLocal | None = None
@@ -140,7 +143,7 @@ class GerenteChatGPT:
     # --- token para o motor --------------------------------------------------------------
     def token(self, renovar: bool = False) -> str:
         """Access token válido, renovado quando perto de vencer (ou quando `renovar`)."""
-        with self._trava:
+        with self._trava_renovacao:
             atuais = self.credenciais()
             if atuais is None:
                 raise auth.ErroLoginChatGPT(MENSAGEM_SEM_LOGIN)

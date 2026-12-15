@@ -67,6 +67,14 @@ class ErroLoginChatGPT(Exception):
     """Falha no login. A mensagem é curta, em pt-BR, e nunca traz token."""
 
 
+class RedeIndisponivel(ErroLoginChatGPT, ConnectionError):
+    """A OpenAI não respondeu (rede fora ou erro do servidor).
+
+    É `ConnectionError` para o roteador tratar como falha recuperável e mandar o pedido ao
+    Foundry Local, sem apagar o login.
+    """
+
+
 class SessaoExpirada(ErroLoginChatGPT):
     """O refresh token não serve mais: é preciso entrar de novo."""
 
@@ -302,14 +310,14 @@ def _post_token(cliente: httpx.Client, formulario: dict[str, str]) -> httpx.Resp
             follow_redirects=False,
         )
     except httpx.HTTPError as erro:
-        raise ErroLoginChatGPT(MENSAGEM_REDE) from erro
+        raise RedeIndisponivel(MENSAGEM_REDE) from erro
 
 
 def _buscar_jwks(cliente: httpx.Client) -> dict[str, Any]:
     try:
         resposta = cliente.get(URL_JWKS, timeout=TIMEOUT_REDE_SEGUNDOS, follow_redirects=False)
     except httpx.HTTPError as erro:
-        raise ErroLoginChatGPT(MENSAGEM_REDE) from erro
+        raise RedeIndisponivel(MENSAGEM_REDE) from erro
     dados = _json_da_resposta(resposta)
     if resposta.status_code != 200 or "keys" not in dados:
         raise ErroLoginChatGPT(MENSAGEM_TOKEN_INVALIDO)
@@ -391,6 +399,8 @@ def renovar(
         codigo = str(dados.get("error") or dados.get("code") or "")
         if codigo in CODIGOS_REFRESH_INUTILIZAVEL:
             raise SessaoExpirada(MENSAGEM_SESSAO_EXPIRADA)
+        if resposta.status_code == 429 or resposta.status_code >= 500:
+            raise RedeIndisponivel(MENSAGEM_REDE)
         raise ErroLoginChatGPT(MENSAGEM_REDE)
     momento = time.time() if agora is None else agora
     try:
