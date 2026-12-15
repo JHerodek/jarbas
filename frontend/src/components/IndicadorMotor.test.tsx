@@ -34,3 +34,16 @@ describe('IndicadorMotor', () => {
     expect(html).toContain('title="O Gemini gratuito pode usar os dados');
   });
 });
+
+describe('rotuloMotor logo depois de trocar o motor', () => {
+  it('mostra Local quando o local foi escolhido e ainda não houve resposta', () => {
+    expect(
+      rotuloMotor({
+        motor: null,
+        modelo_local: 'qwen3-4b',
+        nuvem_online: true,
+        preferido: 'foundry',
+      }),
+    ).toBe('Local (offline)');
+  });
+});

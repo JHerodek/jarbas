@@ -69,6 +69,7 @@ export function ConfiguracoesAlfredPage() {
     generica: string,
     sucesso: string,
     sincronizarPasta = false,
+    usarMensagemDoServidor = false,
   ) => {
     setAviso(null);
     try {
@@ -77,7 +78,10 @@ export function ConfiguracoesAlfredPage() {
         setAviso(await mensagemDeErro(res, generica));
         return false;
       }
-      setAviso(sucesso);
+      const corpo = usarMensagemDoServidor
+        ? ((await res.json().catch(() => null)) as { mensagem?: unknown } | null)
+        : null;
+      setAviso(typeof corpo?.mensagem === 'string' ? corpo.mensagem : sucesso);
       await carregar(sincronizarPasta);
       return true;
     } catch {
@@ -109,7 +113,13 @@ export function ConfiguracoesAlfredPage() {
           <select
             value={dados.motor_ativo}
             onChange={(e) =>
-              void aoSalvar(salvarMotor(e.target.value), t.falhaSalvar, t.motor.reinicio)
+              void aoSalvar(
+                salvarMotor(e.target.value),
+                t.falhaSalvar,
+                t.motor.reinicio,
+                false,
+                true,
+              )
             }
             className="rounded-md border border-[var(--color-border)] bg-transparent p-2"
           >
@@ -151,7 +161,13 @@ export function ConfiguracoesAlfredPage() {
           type="button"
           disabled={!chave.trim()}
           onClick={async () => {
-            const ok = await aoSalvar(salvarChaveGemini(chave), t.falhaSalvar, t.chave.reiniciar);
+            const ok = await aoSalvar(
+              salvarChaveGemini(chave),
+              t.falhaSalvar,
+              t.chave.reiniciar,
+              false,
+              true,
+            );
             if (ok) setChave('');
           }}
           className="self-start rounded-md border border-[var(--color-border)] px-3 py-1 text-sm"

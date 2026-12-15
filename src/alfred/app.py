@@ -130,6 +130,32 @@ def iniciar_fila(
     return thread
 
 
+# Rotas que a tela consulta a cada poucos segundos: sem filtro, elas enchem o log do servidor
+# e escondem os erros de verdade.
+ROTAS_DE_CONSULTA_FREQUENTE = (
+    "/alfred/telemetria",
+    "/alfred/voz/disponivel",
+    "/alfred/motor",
+    "/alfred/avisos",
+    "/v1/approvals/pending",
+    "/v1/savings",
+    "/health",
+)
+
+
+class FiltroAcessosRepetidos(logging.Filter):
+    """Tira do log de acessos os GET de consulta frequente que deram certo (status 2xx)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        argumentos = record.args
+        if not isinstance(argumentos, tuple) or len(argumentos) < 5:
+            return True
+        _cliente, metodo, caminho, _versao, status = argumentos[:5]
+        rota = str(caminho).split("?", 1)[0]
+        ok = isinstance(status, int) and 200 <= status < 300
+        return not (metodo == "GET" and ok and rota in ROTAS_DE_CONSULTA_FREQUENTE)
+
+
 def construir_app(
     *,
     motor: InferenceEngine,
@@ -145,6 +171,7 @@ def construir_app(
     avisos: Avisos | None = None,
     gerente_chatgpt: GerenteChatGPT | None = None,
     gerente_openai: GerenteOpenAI | None = None,
+    ao_mudar_motor: Callable[[str], bool] | None = None,
 ) -> FastAPI:
     """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
@@ -197,6 +224,7 @@ def construir_app(
             ao_mudar_integracao=(
                 (lambda _nome: servicos.sincronizar_whatsapp()) if servicos is not None else None
             ),
+            ao_mudar_motor=ao_mudar_motor,
         )
 
     if servicos is not None:
@@ -359,6 +387,16 @@ def main() -> None:
         )
         roteador.definir_ao_falhar_nuvem(reavaliador.pedir)
         reavaliador.iniciar()
+    # Gemini e Foundry Local trocam na hora. Com ChatGPT/OpenAI como principal (ou ao ir para
+    # eles), o motor de nuvem muda, e isso só vale na próxima abertura.
+    troca_ao_vivo = motor_principal in ("gemini", "foundry")
+
+    def aplicar_motor(novo: str) -> bool:
+        if not troca_ao_vivo or novo not in ("gemini", "foundry"):
+            return False
+        roteador.definir_preferir_local(novo == "foundry")
+        return True
+
     avisos = Avisos()
     iniciar_fila(servicos.fila(), criar_executor_da_fila(servicos.portao()), avisos)
     app = construir_app(
@@ -374,10 +412,12 @@ def main() -> None:
         avisos=avisos,
         gerente_chatgpt=gerente_chatgpt,
         gerente_openai=gerente_openai,
+        ao_mudar_motor=aplicar_motor,
     )
 
     # O aplicativo desktop (Electron) abre a própria janela e sobe o servidor com esta variável.
     if os.environ.get(VARIAVEL_SEM_NAVEGADOR) != "1":
         threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
+    logging.getLogger("uvicorn.access").addFilter(FiltroAcessosRepetidos())
     servidor = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORTA, log_level="info"))
     servidor.run()

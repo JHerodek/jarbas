@@ -13,6 +13,8 @@ export interface LeituraMotor {
 export function rotuloMotor(estado: EstadoMotor | null): string {
   if (estado === null) return central.motor.verificando;
   if (estado.motor === 'foundry') return central.motor.local;
+  // Logo depois de trocar o motor, ainda não houve resposta: vale o que foi escolhido.
+  if (estado.motor === null && estado.preferido === 'foundry') return central.motor.local;
   if (estado.nuvem_online) {
     const nome = central.motor.nomes.gemini;
     return `${nome} (${central.motor.nuvem})`;
@@ -44,9 +46,10 @@ export function IndicadorMotor() {
   }, []);
 
   const estado = leitura?.estado ?? null;
-  const cor = estado?.nuvem_online || estado?.motor === 'foundry'
-    ? 'text-[var(--color-accent)]'
-    : 'text-[var(--color-text-tertiary)]';
+  const cor =
+    estado?.nuvem_online || estado?.motor === 'foundry'
+      ? 'text-[var(--color-accent)]'
+      : 'text-[var(--color-text-tertiary)]';
 
   return (
     <span
@@ -55,7 +58,9 @@ export function IndicadorMotor() {
       className={`inline-flex items-center gap-2 rounded-md border border-[var(--color-border)] px-2 py-0.5 text-xs ${cor}`}
     >
       <span>{rotuloMotor(estado)}</span>
-      {leitura && <span className="text-[var(--color-text-tertiary)]">{leitura.latenciaMs} ms</span>}
+      {leitura && (
+        <span className="text-[var(--color-text-tertiary)]">{leitura.latenciaMs} ms</span>
+      )}
     </span>
   );
 }

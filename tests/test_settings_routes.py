@@ -4,17 +4,22 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from alfred import configuracoes
 from alfred.browser.errors import ErroNavegador, LoginRequiredError
 from alfred.configuracoes import (
+    MENSAGEM_CHAVE_NAO_TESTADA,
+    ErroConfiguracao,
     LoginM365,
+    gravar_chave_gemini,
     ler_configuracoes,
     mascarar_chave,
     registrar_rotas,
@@ -73,6 +78,7 @@ def _cliente(
         login_m365=login,
         origens=ORIGENS,
         ambiente=ambiente or {},
+        testar_chave=lambda _chave: True,
     )
     yield TestClient(app)
 
@@ -245,3 +251,79 @@ def test_todas_as_rotas_recusam_pedido_de_outra_pagina(cliente: TestClient) -> N
 
 def test_a_propria_interface_continua_passando(cliente: TestClient) -> None:
     assert cliente.get("/alfred/configuracoes", headers={"Origin": ORIGEM}).status_code == 200
+
+
+def _cliente_http(status: int | None) -> httpx.Client:
+    """Cliente HTTP falso: devolve o status dado, ou erro de rede quando for None."""
+
+    def tratar(requisicao: httpx.Request) -> httpx.Response:
+        assert requisicao.headers["x-goog-api-key"] == CHAVE
+        if status is None:
+            raise httpx.ConnectError("sem rede", request=requisicao)
+        return httpx.Response(status, json={})
+
+    return httpx.Client(transport=httpx.MockTransport(tratar))
+
+
+def _testador(status: int | None) -> Callable[[str], bool]:
+    return lambda chave: configuracoes.testar_chave_gemini(chave, cliente=_cliente_http(status))
+
+
+@pytest.mark.parametrize("status", [400, 401, 403])
+def test_chave_recusada_pelo_google_nao_e_gravada(pasta: Path, status: int) -> None:
+    conexao = abrir(caminho_banco(pasta))
+    migrar(conexao)
+
+    with pytest.raises(ErroConfiguracao, match="Google recusou"):
+        gravar_chave_gemini(
+            conexao,
+            CHAVE,
+            _testador(status),
+        )
+
+    assert conexao.execute("SELECT COUNT(*) FROM settings").fetchone()[0] == 0
+
+
+def test_chave_aceita_pelo_google_e_cota_esgotada_valem() -> None:
+    assert configuracoes.testar_chave_gemini(CHAVE, cliente=_cliente_http(200)) is True
+    assert configuracoes.testar_chave_gemini(CHAVE, cliente=_cliente_http(429)) is True
+
+
+def test_sem_rede_a_chave_e_gravada_com_aviso(pasta: Path) -> None:
+    conexao = abrir(caminho_banco(pasta))
+    migrar(conexao)
+
+    mensagem = gravar_chave_gemini(
+        conexao,
+        CHAVE,
+        _testador(None),
+    )
+
+    assert mensagem == MENSAGEM_CHAVE_NAO_TESTADA
+    assert conexao.execute("SELECT COUNT(*) FROM settings").fetchone()[0] == 1
+
+
+def test_motor_trocado_ao_vivo_avisa_a_tela_e_chama_o_aplicador(pasta: Path) -> None:
+    app = FastAPI()
+    aplicados: list[str] = []
+
+    def abrir_banco() -> sqlite3.Connection:
+        conexao = abrir(caminho_banco(pasta))
+        migrar(conexao)
+        return conexao
+
+    registrar_rotas(
+        app,
+        abrir_banco=abrir_banco,
+        login_m365=LoginM365(PerfilFalso()),  # type: ignore[arg-type]
+        origens=ORIGENS,
+        ao_mudar_motor=lambda motor: aplicados.append(motor) or motor == "foundry",
+    )
+    cliente = TestClient(app)
+
+    ao_vivo = cliente.put("/alfred/configuracoes/motor", json={"motor": "foundry"})
+    so_depois = cliente.put("/alfred/configuracoes/motor", json={"motor": "chatgpt"})
+
+    assert ao_vivo.json()["mensagem"] == "Motor salvo e já em uso."
+    assert "próxima vez" in so_depois.json()["mensagem"]
+    assert aplicados == ["foundry", "chatgpt"]

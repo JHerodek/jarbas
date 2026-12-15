@@ -232,7 +232,12 @@ def test_sem_motor_local_e_nuvem_fora_gera_erro_claro() -> None:
 def test_estado_informa_motor_que_respondeu_e_se_a_nuvem_esta_no_ar() -> None:
     nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
     roteador = _roteador(nuvem, local, Sonda(True), Relogio())
-    assert roteador.estado() == {"motor": None, "modelo_local": MODELO_LOCAL, "nuvem_online": False}
+    assert roteador.estado() == {
+        "motor": None,
+        "modelo_local": MODELO_LOCAL,
+        "nuvem_online": False,
+        "preferido": NOME_NUVEM,
+    }
 
     roteador.generate(MENSAGENS, model=MODELO_NUVEM)
 
@@ -240,7 +245,24 @@ def test_estado_informa_motor_que_respondeu_e_se_a_nuvem_esta_no_ar() -> None:
         "motor": NOME_NUVEM,
         "modelo_local": MODELO_LOCAL,
         "nuvem_online": True,
+        "preferido": NOME_NUVEM,
     }
+
+
+def test_trocar_o_motor_principal_vale_na_proxima_resposta_sem_reiniciar() -> None:
+    nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["motor"] == NOME_NUVEM
+
+    roteador.definir_preferir_local(True)
+
+    assert roteador.estado()["preferido"] == NOME_LOCAL
+    assert roteador.estado()["motor"] is None
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["motor"] == NOME_LOCAL
+
+    roteador.definir_preferir_local(False)
+
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["motor"] == NOME_NUVEM
 
 
 def test_sem_motor_local_lista_modelos_e_saude_seguem_a_nuvem() -> None:

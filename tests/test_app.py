@@ -3,12 +3,14 @@
 Nenhum teste sobe servidor nem abre navegador: `uvicorn` e o timer são falsos.
 """
 
+import logging
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from alfred import app as alfred_app
+from alfred.app import FiltroAcessosRepetidos
 from alfred.engines.router import RoteadorMotores
 from alfred.storage.db import abrir, caminho_banco, gravar_setting
 from alfred.storage.migrate import migrar
@@ -133,3 +135,26 @@ def test_navegador_so_abre_sem_a_variavel_do_aplicativo(
     alfred_app.main()
 
     assert _TimerFalso.criados == abre
+
+
+def _registro_de_acesso(caminho: str, status: int, metodo: str = "GET") -> logging.LogRecord:
+    return logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        0,
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1:1", metodo, caminho, "1.1", status),
+        None,
+    )
+
+
+def test_filtro_tira_so_a_consulta_frequente_que_deu_certo() -> None:
+    filtro = FiltroAcessosRepetidos()
+
+    assert not filtro.filter(_registro_de_acesso("/alfred/telemetria", 200))
+    assert not filtro.filter(_registro_de_acesso("/health", 200))
+    assert filtro.filter(_registro_de_acesso("/alfred/telemetria", 500))
+    assert filtro.filter(_registro_de_acesso("/alfred/chat", 200, "POST"))
+    assert filtro.filter(_registro_de_acesso("/alfred/chat", 502, "POST"))
+    assert filtro.filter(_registro_de_acesso("/v1/managed-agents", 404))

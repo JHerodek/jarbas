@@ -21,8 +21,10 @@ from pydantic import BaseModel, Field
 
 from alfred.browser.errors import ErroNavegador
 from alfred.connectors.onedrive_folder import ErroArquivo
+from alfred.engines.chatgpt import ErroChatGPT
+from alfred.engines.chatgpt_auth import ErroLoginChatGPT
 from alfred.engines.offline_queue import Avisos, FilaOffline
-from alfred.engines.router import sonda_padrao
+from alfred.engines.router import ErroSemMotor, codigo_http, sonda_padrao
 from alfred.telemetry import Telemetria
 from alfred.text import preparar_para_motor
 from alfred.tools.catalogo import esquemas_para_motor
@@ -253,6 +255,22 @@ def _conversar(
     return RespostaChat(MENSAGEM_CICLO, motor_usado, criadas)
 
 
+def descrever_falha_do_motor(erro: BaseException) -> str:
+    """Motivo em pt-BR, sem dados sensíveis, de uma falha do motor sem outro tratamento."""
+    codigo = codigo_http(erro)
+    if codigo in (401, 403):
+        return "O motor recusou a chave ou a conta. Confira a chave nas Configurações."
+    if codigo == 404:
+        return "O motor não achou o modelo. Reinicie o Alfred para ele escolher outro."
+    if codigo == 429:
+        return "O limite de uso do motor acabou por agora. Tente de novo daqui a pouco."
+    if codigo is not None and 400 <= codigo < 500:
+        return f"O motor recusou o pedido (erro {codigo}). O log do Alfred tem o detalhe."
+    if codigo is not None and codigo >= 500:
+        return f"O motor está com problema (erro {codigo}). Tente de novo daqui a pouco."
+    return f"O motor falhou ({type(erro).__name__}). O log do Alfred tem o detalhe."
+
+
 class EntradaTurno(BaseModel):
     papel: Literal["user", "assistant"]
     texto: str = Field(min_length=1, max_length=8000)
@@ -302,14 +320,21 @@ def registrar_rotas_chat(
     def chat(entrada: EntradaChat, request: Request) -> dict[str, Any]:
         conferir_origem(request, origens)
         historico = [TurnoChat(t.papel, t.texto) for t in entrada.mensagens]
-        resposta = conversar(
-            historico,
-            motor=motor,
-            modelo=modelo,
-            portao=portao,
-            fila=fila,
-            telemetria=telemetria,
-        )
+        try:
+            resposta = conversar(
+                historico,
+                motor=motor,
+                modelo=modelo,
+                portao=portao,
+                fila=fila,
+                telemetria=telemetria,
+            )
+        except (ErroSemMotor, ErroChatGPT, ErroLoginChatGPT):
+            raise  # o app já devolve a mensagem própria (503)
+        except Exception as erro:
+            # Sem isto o erro virava um 500 sem texto e a tela só dizia "não consegui falar".
+            _log.warning("motor falhou: %s (código %s)", type(erro).__name__, codigo_http(erro))
+            raise HTTPException(status_code=502, detail=descrever_falha_do_motor(erro)) from erro
         return {
             "texto": resposta.texto,
             "motor": resposta.motor,
