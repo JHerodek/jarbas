@@ -17,6 +17,7 @@ from alfred.connectors.teams_transcripts import (
     nome_do_arquivo,
 )
 from alfred.text.vtt import ErroVtt, parse_vtt, texto_da_transcricao
+from chromium_teste import argumentos as argumentos_chromium
 
 CHROMIUM_CONTEINER = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -57,7 +58,7 @@ def _perfil(pasta: Path, rotas: dict[str, tuple[str, str] | None]) -> PerfilNave
     return PerfilNavegador(
         pasta / "browser-profile",
         executavel=executavel,
-        argumentos=("--no-sandbox",) if executavel else (),
+        argumentos=argumentos_chromium(executavel),
         preparar_contexto=preparar,
     )
 
