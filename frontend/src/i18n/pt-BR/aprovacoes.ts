@@ -7,6 +7,7 @@ export const aprovacoes = {
   ocultarDetalhes: 'Ocultar detalhes',
   aprovar: 'Aprovar',
   recusar: 'Recusar',
+  falhaAcao: 'Não consegui concluir. A lista foi atualizada; tente de novo.',
   agoraMesmo: 'agora mesmo',
   minutosAtras: (n: number) => `há ${n} min`,
   horasAtras: (n: number) => `há ${n} h`,

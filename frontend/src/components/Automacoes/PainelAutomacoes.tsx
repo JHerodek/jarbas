@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import {
   apagarAutomacao,
@@ -9,6 +9,7 @@ import {
   type Automacao,
 } from '../../lib/automacoes-api';
 import { automacoes as tx } from '../../i18n/pt-BR/automacoes';
+import { criarUmaPorVez } from '../../lib/uma-por-vez';
 
 const formatoHorario = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -23,6 +24,8 @@ export function PainelAutomacoes() {
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [editHorario, setEditHorario] = useState('');
   const [editDias, setEditDias] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const umaPorVez = useMemo(() => criarUmaPorVez(setOcupado), []);
 
   const recarregar = async () => {
     const dados = await listarAutomacoes();
@@ -46,8 +49,10 @@ export function PainelAutomacoes() {
 
   const executar = async (acao: () => Promise<unknown>) => {
     try {
-      await acao();
-      await recarregar();
+      await umaPorVez(async () => {
+        await acao();
+        await recarregar();
+      });
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : tx.erroSalvar);
     }
@@ -108,12 +113,14 @@ export function PainelAutomacoes() {
               <div className="flex gap-2">
                 <button
                   type="button"
+                  disabled={ocupado}
                   onClick={() => void executar(() => definirAutomacaoAtiva(a.id, !a.ativa))}
                 >
                   {a.ativa ? tx.desligar : tx.ligar}
                 </button>
                 <button
                   type="button"
+                  disabled={ocupado}
                   onClick={() => {
                     setEditandoId(a.id);
                     setEditHorario(a.horario);
@@ -122,7 +129,7 @@ export function PainelAutomacoes() {
                 >
                   {tx.editar}
                 </button>
-                <button type="button" onClick={() => apagar(a.id)}>
+                <button type="button" disabled={ocupado} onClick={() => apagar(a.id)}>
                   {tx.apagar}
                 </button>
               </div>
@@ -139,7 +146,9 @@ export function PainelAutomacoes() {
                   <input className="block border rounded px-2 py-1" value={editDias}
                     onChange={(e) => setEditDias(e.target.value)} />
                 </label>
-                <button type="button" onClick={() => salvarEdicao(a.id)}>{tx.salvar}</button>
+                <button type="button" disabled={ocupado} onClick={() => salvarEdicao(a.id)}>
+                  {tx.salvar}
+                </button>
                 <button type="button" onClick={() => setEditandoId(null)}>{tx.cancelar}</button>
               </div>
             )}
@@ -179,7 +188,7 @@ export function PainelAutomacoes() {
           <input className="block border rounded px-2 py-1" value={dias}
             onChange={(e) => setDias(e.target.value)} />
         </label>
-        <button type="submit" disabled={!funcao}>{tx.criar}</button>
+        <button type="submit" disabled={!funcao || ocupado}>{tx.criar}</button>
       </form>
     </section>
   );
