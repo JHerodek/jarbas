@@ -5,26 +5,46 @@
 
 ## Objetivo
 
-O usuário pode escolher a OpenAI como motor de IA, com a mesma lista fechada de ferramentas, o mesmo portão de confirmação e a mesma proteção de segredos do Gemini. O pedido original era "entrar com a conta do ChatGPT"; esta spec separa o que a pesquisa confirmou do que não confirmou.
+O usuário pode escolher a OpenAI como motor de IA, com a mesma lista fechada de ferramentas, o mesmo portão de confirmação e a mesma proteção de segredos do Gemini. O pedido original era "entrar com a conta do ChatGPT"; a documentação oficial descreve esse fluxo (em preview), e a spec o inclui junto com a chave de API.
 
 ## O que a pesquisa nas fontes oficiais confirmou (15/12/2026)
 
 - A API e o ChatGPT têm cobrança separada. "ChatGPT and the API platform have separate billing systems" e "API usage is billed separately from your ChatGPT subscription". Fonte: https://help.openai.com/en/articles/9039756-billing-settings-in-chatgpt-vs-platform
 - O "sign in with ChatGPT" aparece nas páginas oficiais para os clientes da própria OpenAI (Codex: app do ChatGPT, CLI, extensão de IDE e web), e a mesma página diz que sessões com chave de API são cobradas à parte. Fonte: https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan
 
-## O que NÃO foi confirmado
+## Login com a conta do ChatGPT: existe fluxo oficial (lido em 15/12/2026)
 
-- Se existe fluxo oficial e suportado para um **aplicativo de terceiros** (como o Alfred) usar a assinatura do ChatGPT como motor. As páginas lidas não dizem isso. A documentação de desenvolvedores (`developers.openai.com`, para onde `platform.openai.com/docs` redireciona) não foi lida: o host está fora da rede desta sessão. Enquanto isso ficar sem resposta, **não há login com a conta do ChatGPT**: nada de automação de navegador, de extração de sessão ou de uso de credenciais de outro cliente. [PREENCHER] quando a documentação oficial for lida.
-- O endpoint exato, o nome dos modelos e o formato do cabeçalho de autenticação. O motor de nuvem do OpenJarvis (`CloudEngine`) já escolhe o provedor pelo nome do modelo e é o ponto de reuso; o nome do modelo padrão fica [PREENCHER] até conferir a lista oficial.
+A documentação oficial descreve "Sign in with ChatGPT" com **uso do plano do ChatGPT** ("ChatGPT plan usage") para apps de código aberto e hospedados localmente. É um recurso em **preview**. Fontes: https://developers.openai.com/siwc/token-sharing-open-source (visão geral), `.../sign-in`, `.../models-and-inference`, `.../preview-limitations`, `.../token-reference` e `.../errors-and-recovery`.
+
+O que a documentação diz, e que esta spec adota:
+
+- OAuth 2 com PKCE (S256) e callback em `http://127.0.0.1:<porta>/auth/callback`, abrindo o navegador do sistema em `https://auth.openai.com/api/accounts/authorize`. Sem segredo de cliente. Escopos: `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`; `resource=https://api.openai.com/v1`.
+- Primeiro registro com `client_id=dynamic_agent_client`, `agent_name_hint` (nome do app) e `ext_agent_host_id` (identificador estável do computador, `urn:uuid:...`, gerado uma vez e guardado). O callback devolve o `client_id` emitido, que deve ser guardado e reusado.
+- Troca do código em `https://auth.openai.com/api/accounts/oauth/token`; validar `state`, `nonce`, assinatura do ID token (JWKS da OpenAI), emissor, audiência e expiração; conferir que o escopo `chatgpt.tokens.use.direct` foi concedido.
+- Inferência: `POST https://api.openai.com/v1/responses` com `Authorization: Bearer <access_token>`, `store: false` e `stream: true`; modelos listados por `GET https://api.openai.com/v1/models` com o mesmo token. Vários campos são recusados (`temperature`, `max_output_tokens`, `previous_response_id` por HTTP, ferramentas hospedadas etc.); o histórico vai inteiro em `input`.
+- O acesso **não** dá acesso às conversas do ChatGPT. O uso é descontado do plano do usuário.
+- O token precisa ser renovado pelo app (refresh rotativo) e guardado em arquivo protegido.
+- Para app **pago ou hospedado remotamente** há um formulário de interesse à parte; o Alfred é local e de código aberto, e o caso se encaixa no que a página descreve, mas isso é uma leitura minha, não uma confirmação da OpenAI.
+
+O que continua **não confirmado:** a estabilidade do preview (pode mudar ou sair), os limites de uso do plano, e o nome do modelo padrão (a documentação usa exemplos como `gpt-6.1-sol` que variam entre páginas; o app deve listar os modelos da conta em vez de fixar um). [PREENCHER] modelo padrão e limites ao testar com uma conta real.
+
+## Dois modos de entrar
+
+1. **Conta do ChatGPT (preview):** fluxo acima; sem chave, usa o plano do usuário.
+2. **Chave de API:** cobrada à parte da assinatura; para quem não quer o preview.
+
+Os dois usam o mesmo motor "OpenAI" e o mesmo cliente da API Responses; só muda de onde vem o token.
 
 ## Fora do escopo
 
-- Login com a conta/assinatura do ChatGPT (ver acima).
+- Uso hospedado/remoto, apps pagos e o formulário de interesse da OpenAI.
+- Ferramentas hospedadas da Responses API (busca em arquivos, interpretador de código, MCP hospedado): só ferramentas do registro do Alfred, como nos outros motores.
 - Cobrança, saldo ou limite de gasto da API dentro do Alfred.
 - Ligar o motor sozinho: nasce desligado.
 
 ## Fluxo
 
+0. **Entrar com o ChatGPT:** o botão abre o navegador do sistema, o usuário autoriza, o callback em `127.0.0.1` devolve o código, o Alfred troca por token, valida o ID token, guarda as credenciais (SQLite local, tabela `settings`, nunca em log) e mostra o e-mail da conta. "Sair" apaga as credenciais.
 1. Em Configurações, o usuário vê o motor "OpenAI" desligado, com o aviso de que a API é cobrada à parte da assinatura do ChatGPT.
 2. Ele digita a chave da API (campo mascarado); a tela guarda no SQLite local, igual à chave do Gemini, e mostra só os 4 últimos caracteres.
 3. Ele escolhe "OpenAI" como motor ativo ou como reserva. O chip do cabeçalho mostra o motor e o modelo em uso.
@@ -56,7 +76,10 @@ Nenhuma nova. As ações externas continuam passando pelo portão (`tools/confir
 - **CA-1:** `presets.resolver("openai")` sem chave levanta `ErroChaveAusente` com a mensagem em pt-BR; com a chave no ambiente, devolve o motor sem expor a chave (`tests/engines/test_presets.py`).
 - **CA-2:** a chave digitada na tela é guardada só no SQLite e a rota devolve apenas os 4 últimos caracteres (`tests/test_configuracoes.py`).
 - **CA-3:** os três motores (Claude, Gemini, OpenAI) usam o mesmo registro de ferramentas; teste que compara a lista exposta a cada motor.
-- **CA-4:** nenhum teste chama a API real; todos usam motor falso.
+- **CA-4:** nenhum teste chama a API real nem abre navegador; o servidor OAuth, o endpoint de token e a Responses API são falsos.
+- **CA-6:** o fluxo OAuth gera `state`, `nonce` e PKCE novos por tentativa, rejeita `state` diferente e callback com `client_id` trocado, e recusa token sem o escopo `chatgpt.tokens.use.direct`.
+- **CA-7:** o pedido à Responses API sai com `store: false`, `stream: true` e sem os campos recusados; o token é renovado antes de expirar e as credenciais novas substituem as antigas juntas.
+- **CA-8:** token, refresh token e ID token nunca aparecem em log, mensagem de erro, resposta de rota ou ao motor (teste que varre a saída).
 - **CA-5:** a tela mostra o aviso de cobrança separada e o estado desligado por padrão (`npm --prefix frontend test`).
 
 ## Segurança
@@ -67,5 +90,7 @@ Nenhuma nova. As ações externas continuam passando pelo portão (`tools/confir
 
 ## Riscos
 
-- A suposição de que existe login de terceiros com a assinatura não foi confirmada; se for implementada sem fonte oficial, pode violar os termos da OpenAI.
+- O login com a conta é um **preview**: a OpenAI pode mudar o fluxo, os limites ou retirá-lo. O Alfred mantém a chave de API como alternativa.
+- Guardar refresh token no SQLite local amplia o dano se o arquivo vazar; o arquivo fica fora do repositório e as rotas nunca devolvem o token.
+- Não dá para testar com a conta real nesta sessão; só com servidores falsos. A primeira prova real é do usuário.
 - Custo por token na API é do usuário; o cache de respostas repetidas e "script antes de LLM" seguem valendo.
