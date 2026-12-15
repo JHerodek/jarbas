@@ -12,6 +12,7 @@ import respx
 from openjarvis.core.registry import EngineRegistry
 
 from alfred.engines.foundry import (
+    COMANDO_INICIAR,
     COMANDO_STATUS,
     MODELO_PADRAO,
     ErroFoundry,
@@ -71,6 +72,42 @@ def test_descoberta_usa_argumentos_fixos() -> None:
 
     assert descobrir_endereco(executor) == "http://127.0.0.1:53392"
     assert executor.argumentos == [list(COMANDO_STATUS)]
+
+
+class ExecutorQueSobe:
+    """Status sem endereço até o `start`; depois informa o endereço."""
+
+    def __init__(self) -> None:
+        self.argumentos: list[Any] = []
+        self.no_ar = False
+
+    def __call__(self, args: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        self.argumentos.append(args)
+        if args == list(COMANDO_INICIAR):
+            self.no_ar = True
+        saida = (
+            "http://127.0.0.1:5555" if self.no_ar else "Model management service is not running!"
+        )
+        return subprocess.CompletedProcess(args, 0, stdout=saida, stderr="")
+
+
+def test_servico_parado_e_iniciado_com_argumentos_fixos() -> None:
+    executor = ExecutorQueSobe()
+
+    assert descobrir_endereco(executor) == "http://127.0.0.1:5555"
+    assert executor.argumentos == [
+        list(COMANDO_STATUS),
+        list(COMANDO_INICIAR),
+        list(COMANDO_STATUS),
+    ]
+
+
+def test_servico_que_nao_sobe_gera_erro_claro() -> None:
+    executor = ExecutorFalso(saida="not running")
+
+    with pytest.raises(ErroFoundry, match="não informou o endereço"):
+        descobrir_endereco(executor)
+    assert executor.argumentos[1] == list(COMANDO_INICIAR)
 
 
 def test_comando_ausente_gera_mensagem_em_portugues() -> None:

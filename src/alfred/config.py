@@ -58,7 +58,7 @@ class ConfiguracaoAlfred:
     # Foundry Local é o padrão (offline); a tela escolhe o principal, e o outro vira reserva.
     motor_ativo: str = "gemini"
     modelos: dict[str, str] = field(
-        default_factory=lambda: {"gemini": "gemini-2.5-flash", "foundry": "qwen3-4b"}
+        default_factory=lambda: {"gemini": "gemini-flash-latest", "foundry": "qwen3-4b"}
     )
     pasta_onedrive: str | None = None
     integracoes: Integracoes = field(default_factory=Integracoes)

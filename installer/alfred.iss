@@ -80,6 +80,7 @@ begin
   if CurStep = ssPostInstall then
   begin
     Parametros := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}') + '\scripts\instalar-embutido.ps1" -Pasta "' + ExpandConstant('{app}') + '"';
+    if WizardSilent then Parametros := Parametros + ' -Silencioso';
     CaminhoLog := ExpandConstant('{localappdata}\Alfred\instalacao.log');
     if not Exec('powershell.exe', Parametros, '', SW_SHOW, ewWaitUntilTerminated, CodigoSaida) then
       MsgBox('Não consegui iniciar a instalação das dependências do Alfred.', mbError, MB_OK)
