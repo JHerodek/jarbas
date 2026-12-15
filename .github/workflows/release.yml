@@ -101,7 +101,10 @@ jobs:
           foreach ($c in $abertos) { if ($c.LocalAddress -notin @('127.0.0.1', '::1')) { throw ('O servidor escuta fora do localhost: ' + $c.LocalAddress) } }
           Write-Host 'Fechando e desinstalando...'
           Get-Process -Name 'Alfred' -ErrorAction Stop | Out-Null
-          taskkill /IM Alfred.exe /T /F | Out-Null
+          # O taskkill devolve 1 quando um processo filho já morreu junto com o pai (corrida). Isso
+          # não é falha: o código de saída do último comando nativo viraria o do passo inteiro.
+          taskkill /IM Alfred.exe /T /F 2>&1 | Out-Null
+          $global:LASTEXITCODE = 0
           Start-Sleep -Seconds 3
           $desinstalador = Join-Path $app 'unins000.exe'
           $remocao = Start-Process -FilePath $desinstalador -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
