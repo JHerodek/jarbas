@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ProgramasExtras } from './ProgramasExtras';
 import { configuracoesAlfred as t } from '../../i18n/pt-BR/configuracoes-alfred';
 import {
   entrarMicrosoft365,
@@ -172,6 +173,8 @@ export function ConfiguracoesAlfredPage() {
           {t.onedrive.salvar}
         </button>
       </section>
+
+      <ProgramasExtras />
 
       <section aria-labelledby="sec-integracoes" className="flex flex-col gap-2">
         <h2 id="sec-integracoes" className="font-medium">{t.secoes.integracoes}</h2>

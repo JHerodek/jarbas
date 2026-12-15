@@ -41,6 +41,20 @@ from alfred.tools.resumos import (
     NOME_TEAMS,
     criar_ferramentas_de_leitura,
 )
+from alfred.tools.sistema import (
+    NOME_ABRIR_PROGRAMA,
+    NOME_BLOQUEAR,
+    NOME_CANCELAR_DESLIGAMENTO,
+    NOME_DESLIGAR,
+    NOME_ENCERRAR_CHAMADA_TEAMS,
+    NOME_LISTAR_PROGRAMAS,
+    criar_ferramenta_abrir_programa,
+    criar_ferramenta_bloquear,
+    criar_ferramenta_cancelar_desligamento,
+    criar_ferramenta_desligar,
+    criar_ferramenta_encerrar_chamada_teams,
+    criar_ferramenta_listar_programas,
+)
 from alfred.tools.whatsapp import NOME_ENVIAR as NOME_ENVIAR_WHATSAPP
 from alfred.tools.whatsapp import NOME_RESUMIR as NOME_RESUMIR_WHATSAPP
 from alfred.tools.whatsapp import criar_ferramentas_whatsapp
@@ -68,6 +82,12 @@ INTEGRACAO_DA_FERRAMENTA: dict[str, str | None] = {
     NOME_LISTAR_DOCUMENTOS: INTEGRACAO_ARQUIVOS,
     NOME_RESUMIR_DOCUMENTO: INTEGRACAO_ARQUIVOS,
     NOME_PERGUNTAR_DOCUMENTO: INTEGRACAO_ARQUIVOS,
+    NOME_BLOQUEAR: None,
+    NOME_DESLIGAR: None,
+    NOME_CANCELAR_DESLIGAMENTO: None,
+    NOME_ENCERRAR_CHAMADA_TEAMS: None,
+    NOME_LISTAR_PROGRAMAS: None,
+    NOME_ABRIR_PROGRAMA: None,
 }
 
 ESQUEMAS: dict[str, dict[str, Any]] = {
@@ -135,6 +155,34 @@ ESQUEMAS: dict[str, dict[str, Any]] = {
         "Resume um documento da pasta do OneDrive.",
         {"caminho": {"type": "string", "description": "Caminho relativo, como listar_documentos."}},
         ["caminho"],
+    ),
+    NOME_BLOQUEAR: esquema_funcao(NOME_BLOQUEAR, "Bloqueia a tela do computador.", {}, []),
+    NOME_DESLIGAR: esquema_funcao(
+        NOME_DESLIGAR,
+        "Desliga o computador com 30 segundos para desistir. O usuário confirma antes.",
+        {},
+        [],
+    ),
+    NOME_CANCELAR_DESLIGAMENTO: esquema_funcao(
+        NOME_CANCELAR_DESLIGAMENTO,
+        "Cancela um desligamento do computador que já foi agendado.",
+        {},
+        [],
+    ),
+    NOME_ENCERRAR_CHAMADA_TEAMS: esquema_funcao(
+        NOME_ENCERRAR_CHAMADA_TEAMS,
+        "Encerra a chamada em andamento no app do Teams do computador.",
+        {},
+        [],
+    ),
+    NOME_LISTAR_PROGRAMAS: esquema_funcao(
+        NOME_LISTAR_PROGRAMAS, "Lista os programas instalados que o Alfred pode abrir.", {}, []
+    ),
+    NOME_ABRIR_PROGRAMA: esquema_funcao(
+        NOME_ABRIR_PROGRAMA,
+        "Abre um programa instalado ou cadastrado, pelo nome. Não aceita caminho.",
+        {"nome": {"type": "string", "description": "Nome do programa, como em listar_programas."}},
+        ["nome"],
     ),
     NOME_PERGUNTAR_DOCUMENTO: esquema_funcao(
         NOME_PERGUNTAR_DOCUMENTO,
@@ -229,4 +277,10 @@ def criar_catalogo(
         NOME_ABRIR: criar_ferramenta_abrir_claude(abrir_url),
         **criar_ferramentas_de_leitura(servicos),
         **criar_ferramentas_whatsapp(servicos),
+        NOME_BLOQUEAR: criar_ferramenta_bloquear(),
+        NOME_DESLIGAR: criar_ferramenta_desligar(),
+        NOME_CANCELAR_DESLIGAMENTO: criar_ferramenta_cancelar_desligamento(),
+        NOME_ENCERRAR_CHAMADA_TEAMS: criar_ferramenta_encerrar_chamada_teams(),
+        NOME_LISTAR_PROGRAMAS: criar_ferramenta_listar_programas(servicos.programas_permitidos),
+        NOME_ABRIR_PROGRAMA: criar_ferramenta_abrir_programa(servicos.programas_permitidos),
     }

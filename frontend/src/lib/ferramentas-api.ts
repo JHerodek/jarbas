@@ -5,7 +5,7 @@ import { ferramentas as tx } from '../i18n/pt-BR/ferramentas';
 export interface FerramentaAlfred {
   nome: string;
   descricao: string;
-  tipo: 'leitura' | 'externa';
+  tipo: 'leitura' | 'local' | 'externa';
   pede_confirmacao: boolean;
   integracao: string | null;
   integracao_ligada: boolean;
@@ -14,6 +14,7 @@ export interface FerramentaAlfred {
 
 export interface GruposDeFerramentas {
   leitura: FerramentaAlfred[];
+  local: FerramentaAlfred[];
   externa: FerramentaAlfred[];
 }
 
@@ -28,6 +29,7 @@ export async function listarFerramentas(): Promise<FerramentaAlfred[]> {
 export function agruparFerramentas(lista: readonly FerramentaAlfred[]): GruposDeFerramentas {
   return {
     leitura: lista.filter((f) => f.tipo === 'leitura'),
+    local: lista.filter((f) => f.tipo === 'local'),
     externa: lista.filter((f) => f.tipo === 'externa'),
   };
 }

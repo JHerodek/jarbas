@@ -522,6 +522,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 14/12/2026 | FU-T06 | Como resolver a fala sem voz pt-BR no Windows? | Embutir a voz neural do Piper (baixada no build, pelo GitHub Actions) com a voz do Windows de reserva; licença GPL do Piper e da voz a conferir pelo autor |
 | 2026-12-14 | FU-T19 | Modelo do Gemini: o `gemini-2.5-flash` deu 404 (aposentado para contas novas). Como escolher? | O Alfred mede os modelos Flash disponíveis (os 4 que responderam mais os novos que a API listar) e usa o mais rápido; refaz a medição toda semana e quando o modelo falhar. `ALFRED_MODELO_GEMINI` fixa um modelo. |
 | 2026-12-14 | FU-T19 | O `gemini-flash-latest` é o padrão; a escolha automática pode trocá-lo? | Fica no latest e só troca se outro responder pelo menos 30% mais rápido; se o latest falhar, vale o mais rápido dos outros. |
+| 15/12/2026 | FU-T20 | O que o Alfred deve desligar, qual Teams, como abrir programas e o que confirmar? | Desligar o Windows e encerrar a chamada do Teams (app do PC, Ctrl+Shift+H); abrir programas por nome. Depois o usuário pediu: bloquear, encerrar a chamada e abrir programas sem confirmação; só desligar o Windows confirma. Programas: todos os instalados (atalhos do Menu Iniciar) mais a lista cadastrada em Configurações. |
 
 ## 8. Estratégia de testes
 

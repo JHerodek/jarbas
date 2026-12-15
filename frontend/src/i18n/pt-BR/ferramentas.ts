@@ -12,6 +12,10 @@ export const ferramentas = {
       titulo: 'Só leem e resumem',
       dica: 'Rodam direto, sem confirmação, porque não mudam nada fora do Alfred.',
     },
+    local: {
+      titulo: 'Agem só no seu computador',
+      dica: 'Bloquear a tela, encerrar a chamada do Teams e abrir programas: rodam direto, sem confirmação, e não enviam nada para fora.',
+    },
     externa: {
       titulo: 'Agem fora do Alfred',
       dica: 'O Alfred só propõe: nada acontece sem a sua confirmação na tela.',

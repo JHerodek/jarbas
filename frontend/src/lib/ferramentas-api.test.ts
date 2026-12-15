@@ -3,7 +3,7 @@ import { agruparFerramentas, listarFerramentas, type FerramentaAlfred } from './
 
 afterEach(() => vi.unstubAllGlobals());
 
-function item(nome: string, tipo: 'leitura' | 'externa'): FerramentaAlfred {
+function item(nome: string, tipo: 'leitura' | 'local' | 'externa'): FerramentaAlfred {
   return {
     nome,
     descricao: `Descrição de ${nome}`,
@@ -21,8 +21,10 @@ describe('agruparFerramentas', () => {
       item('a', 'leitura'),
       item('b', 'externa'),
       item('c', 'leitura'),
+      item('d', 'local'),
     ]);
     expect(grupos.leitura.map((f) => f.nome)).toEqual(['a', 'c']);
+    expect(grupos.local.map((f) => f.nome)).toEqual(['d']);
     expect(grupos.externa.map((f) => f.nome)).toEqual(['b']);
   });
 });

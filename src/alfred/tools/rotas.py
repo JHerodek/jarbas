@@ -24,6 +24,12 @@ from alfred.tools.registry import Ferramenta, TipoFerramenta
 if TYPE_CHECKING:
     from alfred.servicos import Servicos
 
+_TIPO_NA_API = {
+    TipoFerramenta.LEITURA: "leitura",
+    TipoFerramenta.LOCAL: "local",
+    TipoFerramenta.EXTERNA: "externa",
+}
+
 NOTA_ENVIO_EMAIL_DESLIGADO = (
     "O envio de e-mail está desligado nesta versão: o texto é só exibido e nada é enviado."
 )
@@ -54,7 +60,7 @@ def descrever_ferramentas(
             {
                 "nome": nome,
                 "descricao": _descricao(ferramenta),
-                "tipo": "externa" if externa else "leitura",
+                "tipo": _TIPO_NA_API[ferramenta.tipo],
                 "pede_confirmacao": externa,
                 "integracao": integracao,
                 "integracao_ligada": True if integracao is None else integracao_ligada(integracao),

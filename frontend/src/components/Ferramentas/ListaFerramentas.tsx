@@ -42,7 +42,7 @@ function Grupo({
   chave,
   itens,
 }: {
-  chave: 'leitura' | 'externa';
+  chave: 'leitura' | 'local' | 'externa';
   itens: readonly FerramentaAlfred[];
 }) {
   if (itens.length === 0) return null;
@@ -90,6 +90,7 @@ export function ListaFerramentas({
   return (
     <>
       <Grupo chave="leitura" itens={grupos.leitura} />
+      <Grupo chave="local" itens={grupos.local} />
       <Grupo chave="externa" itens={grupos.externa} />
     </>
   );
