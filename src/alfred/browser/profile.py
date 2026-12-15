@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,7 +16,7 @@ from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from alfred.browser.errors import ErroNavegador, LoginRequiredError
-from alfred.browser.selectors.microsoft import HOSTS_LOGIN_MICROSOFT
+from alfred.browser.selectors.microsoft import HOSTS_APP_MICROSOFT, HOSTS_LOGIN_MICROSOFT
 
 _log = logging.getLogger(__name__)
 
@@ -26,6 +27,11 @@ TEMPO_LOGIN_PADRAO_MS = 300_000
 TEMPO_ESPERA_PERFIL_SEGUNDOS = 20.0
 TEMPO_PARTIDA_DO_DRIVER_SEGUNDOS = 60.0
 TEMPO_LANCAR_CHROMIUM_MS = 60_000
+# Login concluído = a página ficou num endereço do app (não do login) por este tempo, depois de ter
+# passado pelo login. Sem passar pelo login (sessão já válida), vale o tempo maior.
+ESTABILIDADE_APOS_LOGIN_SEGUNDOS = 5.0
+ESTABILIDADE_SEM_LOGIN_SEGUNDOS = 20.0
+INTERVALO_DE_CONFERENCIA_SEGUNDOS = 0.5
 
 PreparaContexto = Callable[[BrowserContext], Awaitable[None]]
 
@@ -154,33 +160,60 @@ class PerfilNavegador:
         url: str,
         *,
         hosts_login: Sequence[str] = HOSTS_LOGIN_MICROSOFT,
+        hosts_app: Sequence[str] = HOSTS_APP_MICROSOFT,
         tempo_limite_ms: int = TEMPO_LOGIN_PADRAO_MS,
         visivel: bool = True,
+        estabilidade_apos_login_s: float = ESTABILIDADE_APOS_LOGIN_SEGUNDOS,
+        estabilidade_sem_login_s: float = ESTABILIDADE_SEM_LOGIN_SEGUNDOS,
     ) -> None:
         """Abre o navegador visível em `url` e espera o usuário entrar.
 
-        Considera o login concluído quando a página sai dos hosts de login.
-        Não preenche usuário nem senha: quem digita é o usuário. `visivel=False`
-        existe só para os testes, que não têm tela.
+        Não basta a página "não estar no login": a Microsoft abre o app e só depois manda para o
+        login, e o navegador fechava na hora, antes de o usuário digitar. O login só conta como
+        concluído quando a página está num endereço do app e assim fica por alguns segundos, depois
+        de ter passado pelo login (ou por mais tempo, se a sessão já valia). Não preenche usuário
+        nem senha: quem digita é o usuário. `visivel=False` existe só para os testes.
         """
+        apps = {h.lower() for h in hosts_app}
         async with self.abrir(visivel=visivel) as contexto:
             pagina = await contexto.new_page()
             try:
                 await pagina.goto(url, timeout=TEMPO_LIMITE_PADRAO_MS)
-                _log.info(
-                    "Página de login aberta em %s; esperando você entrar.",
-                    urlsplit(pagina.url).hostname,
-                )
-                await pagina.wait_for_url(
-                    lambda atual: not url_de_login(atual, hosts_login),
-                    timeout=tempo_limite_ms,
-                )
             except PlaywrightTimeoutError as erro:
-                raise LoginRequiredError(
-                    "O tempo para entrar na conta acabou. Tente o login de novo."
-                ) from erro
+                raise ErroNavegador(MENSAGEM_PAGINA_NAO_ABRIU) from erro
             except PlaywrightError as erro:
                 raise ErroNavegador("A janela de login foi fechada antes de terminar.") from erro
+            _log.info("Página aberta em %s; esperando você entrar.", urlsplit(pagina.url).hostname)
+            limite = time.monotonic() + tempo_limite_ms / 1000
+            passou_pelo_login = False
+            estavel_desde: float | None = None
+            while True:
+                agora = time.monotonic()
+                if agora >= limite:
+                    raise LoginRequiredError(
+                        "O tempo para entrar na conta acabou. Tente o login de novo."
+                    )
+                if pagina.is_closed():
+                    raise ErroNavegador("A janela de login foi fechada antes de terminar.")
+                host = (urlsplit(pagina.url).hostname or "").lower()
+                if url_de_login(pagina.url, hosts_login):
+                    if not passou_pelo_login:
+                        _log.info("A página pediu login; esperando você entrar.")
+                    passou_pelo_login = True
+                    estavel_desde = None
+                elif host in apps:
+                    estavel_desde = estavel_desde if estavel_desde is not None else agora
+                    precisa = (
+                        estabilidade_apos_login_s
+                        if passou_pelo_login
+                        else (estabilidade_sem_login_s)
+                    )
+                    if agora - estavel_desde >= precisa:
+                        return
+                else:
+                    # Passo intermediário (verificação em duas etapas, "continuar conectado").
+                    estavel_desde = None
+                await asyncio.sleep(INTERVALO_DE_CONFERENCIA_SEGUNDOS)
 
     @asynccontextmanager
     async def pagina_logada(

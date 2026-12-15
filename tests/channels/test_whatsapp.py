@@ -233,3 +233,10 @@ def test_log_da_ponte_tem_limite_de_linhas(
 
     assert caplog.text.count("Ponte do WhatsApp (saida)") == 120
     assert "mais mensagens omitidas" in caplog.text
+
+
+def test_qr_tem_fundo_branco_para_aparecer_na_tela_escura() -> None:
+    url = qr_para_svg_data_url("2@QR-EXEMPLO,ABC")
+    svg = base64.b64decode(url.split(",", 1)[1]).decode("utf-8")
+
+    assert svg.index('<rect width="100%" height="100%" fill="#ffffff"/>') < svg.index("<path ")
