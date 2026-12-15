@@ -1,3 +1,4 @@
+import { InterruptorEscuta } from './InterruptorEscuta';
 import { useEffect, useRef, useState } from 'react';
 import type { EstadoM365 } from '../../lib/configuracoes-alfred';
 import { useAppStore } from '../../lib/store';
@@ -109,6 +110,8 @@ export function ConfiguracoesAlfredPage() {
       )}
 
       <Diagnostico />
+
+      <InterruptorEscuta />
 
       <section aria-labelledby="sec-motor" className="flex flex-col gap-2">
         <h2 id="sec-motor" className="font-medium">

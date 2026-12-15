@@ -284,3 +284,28 @@ def test_a_fabrica_de_escuta_e_a_saude_da_fala_rodam_fora_do_laco(tmp_path: Path
 
     assert threads["fala"] != laco["id"]
     assert threads["escuta"] != laco["id"]
+
+
+def test_nome_chamado_devolve_so_o_comando(tmp_path: Path, sem_subprocess: None) -> None:
+    cliente = _cliente(tmp_path, SapiFalso(), EscutaFalsa("Alfred, que horas são?"))
+
+    resposta = cliente.post("/alfred/voz/nome", content=WAV, headers=CABECALHO)
+
+    assert resposta.json() == {"chamou": True, "comando": "que horas são?"}
+
+
+def test_nome_nao_chamado_descarta_o_texto(tmp_path: Path) -> None:
+    cliente = _cliente(tmp_path, SapiFalso(), EscutaFalsa("conversa qualquer na sala"))
+
+    resposta = cliente.post("/alfred/voz/nome", content=WAV, headers=CABECALHO)
+
+    assert resposta.json() == {"chamou": False, "comando": ""}
+    assert "conversa" not in resposta.text
+
+
+def test_nome_recusa_origem_estranha(tmp_path: Path) -> None:
+    cliente = _cliente(tmp_path, SapiFalso(), EscutaFalsa())
+
+    resposta = cliente.post("/alfred/voz/nome", content=WAV, headers={"Origin": "http://evil.com"})
+
+    assert resposta.status_code == 403

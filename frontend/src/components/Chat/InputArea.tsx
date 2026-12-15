@@ -18,6 +18,7 @@ import {
 import { MicButton } from './MicButton';
 import { ErroDoChat } from './ErroDoChat';
 import { useSpeech } from '../../hooks/useSpeech';
+import { useEscutaStore } from '../../lib/escutaStore';
 import { chat } from '../../i18n/pt-BR/chat';
 import type {
   ChatMessage,
@@ -614,6 +615,14 @@ export function InputArea() {
       void sendMessage(texto);
     };
   }, [sendMessage]);
+
+  // Comando ouvido pela escuta por nome ("Alfred, ..."): entra como mensagem de voz comum.
+  const comandoPendente = useEscutaStore((s) => s.comandoPendente);
+  useEffect(() => {
+    if (comandoPendente === null || streamState.isStreaming) return;
+    const texto = useEscutaStore.getState().consumirComando();
+    if (texto) enviarDitadoRef.current(texto);
+  }, [comandoPendente, streamState.isStreaming]);
 
   // Ctrl+Espaço liga e desliga o microfone, como o botão.
   useEffect(() => {
