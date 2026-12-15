@@ -29,6 +29,7 @@ from alfred.engines.foundry import ErroFoundry, FoundryEngine
 from alfred.engines.offline_queue import FilaOffline
 from alfred.engines.presets import criar_motor_nuvem
 from alfred.engines.router import RoteadorMotores
+from alfred.programas import Programa, descobrir_instalados, juntar_programas, ler_programas
 from alfred.storage.db import abrir, caminho_banco, ler_settings
 from alfred.storage.migrate import migrar
 from alfred.telemetry import Telemetria
@@ -127,6 +128,11 @@ class Servicos:
         )
 
     # Arquivos, canal, portão, telemetria e fila -----------------------------------------
+
+    def programas_permitidos(self) -> list[Programa]:
+        """Programas que o Alfred pode abrir: os cadastrados e os instalados no Windows."""
+        cadastrados = ler_programas(self.configuracoes_guardadas())
+        return juntar_programas(cadastrados, descobrir_instalados())
 
     def pasta_onedrive(self) -> PastaOneDrive | None:
         """Pasta do OneDrive guardada na configuração, ou None se não houver.

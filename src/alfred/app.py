@@ -43,6 +43,7 @@ from alfred.engines import (
 from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
 from alfred.engines.router import ErroSemMotor, sonda_padrao
 from alfred.extensions import registrar_extensoes
+from alfred.programas import registrar_rotas_programas
 from alfred.servicos import Servicos
 from alfred.telemetry import coletar_recursos
 from alfred.tools.confirm import ChamadaFerramenta, PortaoConfirmacao
@@ -178,6 +179,7 @@ def construir_app(
             origens=ORIGENS_PERMITIDAS,
         )
         registrar_rotas_ferramentas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
+        registrar_rotas_programas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_chat(
             app,
             motor=motor,

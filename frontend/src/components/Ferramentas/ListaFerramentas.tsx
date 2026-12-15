@@ -1,27 +1,36 @@
-import { agruparFerramentas, type FerramentaAlfred } from '../../lib/ferramentas-api';
-import { ferramentas as tx } from '../../i18n/pt-BR/ferramentas';
+import {
+  agruparFerramentas,
+  type FerramentaAlfred,
+} from "../../lib/ferramentas-api";
+import { ferramentas as tx } from "../../i18n/pt-BR/ferramentas";
 
-export const ROTA_CONFIGURACOES = '/configuracoes-alfred';
+export const ROTA_CONFIGURACOES = "/configuracoes-alfred";
 
 function nomeDaIntegracao(chave: string): string {
   return (tx.integracoes as Record<string, string>)[chave] ?? chave;
 }
 
 function CartaoFerramenta({ ferramenta }: { ferramenta: FerramentaAlfred }) {
-  const desligada = ferramenta.integracao !== null && !ferramenta.integracao_ligada;
+  const desligada =
+    ferramenta.integracao !== null && !ferramenta.integracao_ligada;
   return (
-    <li className="rounded-md border border-[var(--color-border)] p-3" data-testid="ferramenta">
+    <li
+      className="rounded-md border border-[var(--color-border)] p-3"
+      data-testid="ferramenta"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-medium">{ferramenta.descricao}</p>
         <code className="text-xs opacity-60">{ferramenta.nome}</code>
       </div>
       <p className="mt-1 flex flex-wrap gap-x-3 text-xs opacity-80">
-        <span>{ferramenta.pede_confirmacao ? tx.pedeConfirmacao : tx.semConfirmacao}</span>
+        <span>
+          {ferramenta.pede_confirmacao ? tx.pedeConfirmacao : tx.semConfirmacao}
+        </span>
         {ferramenta.integracao === null ? (
           <span>{tx.semIntegracao}</span>
         ) : (
           <span>
-            {nomeDaIntegracao(ferramenta.integracao)}:{' '}
+            {nomeDaIntegracao(ferramenta.integracao)}:{" "}
             {desligada ? tx.integracaoDesligada : tx.integracaoLigada}
           </span>
         )}
@@ -42,7 +51,7 @@ function Grupo({
   chave,
   itens,
 }: {
-  chave: 'leitura' | 'externa';
+  chave: "leitura" | "local" | "externa";
   itens: readonly FerramentaAlfred[];
 }) {
   if (itens.length === 0) return null;
@@ -63,9 +72,9 @@ function Grupo({
 }
 
 export type EstadoFerramentas =
-  | { fase: 'carregando' }
-  | { fase: 'erro'; mensagem: string }
-  | { fase: 'pronto'; lista: readonly FerramentaAlfred[] };
+  | { fase: "carregando" }
+  | { fase: "erro"; mensagem: string }
+  | { fase: "pronto"; lista: readonly FerramentaAlfred[] };
 
 export function ListaFerramentas({
   estado,
@@ -74,12 +83,19 @@ export function ListaFerramentas({
   estado: EstadoFerramentas;
   aoTentarDeNovo: () => void;
 }) {
-  if (estado.fase === 'carregando') return <p>{tx.carregando}</p>;
-  if (estado.fase === 'erro') {
+  if (estado.fase === "carregando") return <p>{tx.carregando}</p>;
+  if (estado.fase === "erro") {
     return (
-      <div role="alert" className="rounded-md border border-[var(--color-error)] p-3 text-sm">
+      <div
+        role="alert"
+        className="rounded-md border border-[var(--color-error)] p-3 text-sm"
+      >
         <p>{estado.mensagem}</p>
-        <button type="button" className="mt-2 underline" onClick={aoTentarDeNovo}>
+        <button
+          type="button"
+          className="mt-2 underline"
+          onClick={aoTentarDeNovo}
+        >
           {tx.tentarDeNovo}
         </button>
       </div>
@@ -90,6 +106,7 @@ export function ListaFerramentas({
   return (
     <>
       <Grupo chave="leitura" itens={grupos.leitura} />
+      <Grupo chave="local" itens={grupos.local} />
       <Grupo chave="externa" itens={grupos.externa} />
     </>
   );

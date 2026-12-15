@@ -58,3 +58,8 @@ Descrições das ferramentas e mensagens de resultado e erro em `src/alfred/tool
 - O atalho Ctrl+Shift+H e o título da janela do Teams podem mudar entre versões do app; o encerramento é por automação de janela e não foi verificado em Windows real.
 - `SetForegroundWindow` pode ser barrado pelo Windows quando o Alfred não está em primeiro plano; o script usa `AppActivate` e, se não achar a janela, avisa que não encontrou o Teams.
 - Desligar o PC pode perder trabalho não salvo: por isso a confirmação e os 30 segundos para cancelar.
+
+## Ajustes pedidos pelo usuário depois da spec
+
+- Bloquear, encerrar a chamada do Teams e abrir programas rodam **sem confirmação** (tipo `local`). Só desligar o Windows continua com confirmação.
+- Abrir programa vale para **todos os programas instalados**: o Alfred lê os atalhos do Menu Iniciar (só leitura) e junta com a lista cadastrada em Configurações (cadastrado vence o de mesmo nome). A voz só passa o nome; caminho e parâmetros nunca vêm do pedido.

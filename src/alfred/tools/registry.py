@@ -1,8 +1,9 @@
 """Lista fechada das ferramentas do Alfred.
 
-Toda ferramenta é `leitura` (roda direto) ou `externa` (muda algo fora do Alfred e
-só roda com confirmação na tela). Nenhum motor registra ferramenta nova: a lista
-é fechada e vive aqui.
+Toda ferramenta é `leitura` (só lê, roda direto), `local` (age só no computador do
+usuário, de forma reversível ou restrita a uma lista dele, e roda direto) ou `externa`
+(muda algo fora do Alfred e só roda com confirmação na tela). Nenhum motor registra
+ferramenta nova: a lista é fechada e vive aqui.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from typing import Any
 
 class TipoFerramenta(StrEnum):
     LEITURA = "read"
+    LOCAL = "local"
     EXTERNA = "external"
 
 

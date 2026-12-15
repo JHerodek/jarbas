@@ -74,7 +74,8 @@ def test_externas_pedem_confirmacao_e_leituras_nao(tmp_path: Path) -> None:
     for nome, ferramenta in catalogo.items():
         externa = ferramenta.tipo is TipoFerramenta.EXTERNA
         assert itens[nome]["pede_confirmacao"] is externa
-        assert itens[nome]["tipo"] == ("externa" if externa else "leitura")
+        esperado = {"EXTERNA": "externa", "LOCAL": "local", "LEITURA": "leitura"}
+        assert itens[nome]["tipo"] == esperado[ferramenta.tipo.name]
     assert itens["enviar_whatsapp"]["pede_confirmacao"] is True
     assert itens["resumir_emails"]["pede_confirmacao"] is False
 

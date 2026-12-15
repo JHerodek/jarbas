@@ -520,6 +520,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 14/12/2026 | FU-T03 | Qual o motor padrão de uma instalação nova? | Gemini (Recomendado): combina com o CLAUDE.md e com o cartão de chave; sem chave o app cai no Foundry |
 | 14/12/2026 | FU-T03 | Como integrar o ChatGPT? | Usuário pediu login com a conta do ChatGPT; sem API oficial conhecida para isso, fica pendente de verificação (ver plano FU-T17) |
 | 14/12/2026 | FU-T06 | Como resolver a fala sem voz pt-BR no Windows? | Embutir a voz neural do Piper (baixada no build, pelo GitHub Actions) com a voz do Windows de reserva; licença GPL do Piper e da voz a conferir pelo autor |
+| 15/12/2026 | FU-T20 | O que o Alfred deve desligar, qual Teams, como abrir programas e o que confirmar? | Desligar o Windows e encerrar a chamada do Teams (app do PC, Ctrl+Shift+H); abrir programas por nome. Depois o usuário pediu: bloquear, encerrar a chamada e abrir programas sem confirmação; só desligar o Windows confirma. Programas: todos os instalados (atalhos do Menu Iniciar) mais a lista cadastrada em Configurações. |
 
 ## 8. Estratégia de testes
 

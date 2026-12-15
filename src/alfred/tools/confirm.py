@@ -103,10 +103,13 @@ class PortaoConfirmacao:
         return ferramenta
 
     def solicitar(self, chamada: ChamadaFerramenta) -> ResultadoChamada:
-        """Roda leitura direto; para ação externa, cria uma pendência e não executa nada."""
+        """Roda leitura e ação local direto; ação externa vira pendência e não executa nada.
+
+        Qualquer tipo que não seja `leitura` ou `local` pede confirmação (falha para o lado seguro).
+        """
         ferramenta = self._ferramenta(chamada.nome)
         argumentos = copy.deepcopy(dict(chamada.argumentos))
-        if ferramenta.tipo is TipoFerramenta.LEITURA:
+        if ferramenta.tipo in (TipoFerramenta.LEITURA, TipoFerramenta.LOCAL):
             return ResultadoChamada(executada=True, saida=ferramenta.executor(argumentos))
 
         texto = ferramenta.descrever(argumentos)
