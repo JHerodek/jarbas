@@ -18,6 +18,11 @@ from typing import Any
 ESTADO_PENDENTE = "pendente"
 ESTADO_CONCLUIDO = "concluido"
 ESTADO_FALHOU = "falhou"
+TENTATIVAS_MAXIMAS = 3
+MENSAGEM_PEDIDO_PERDIDO = (
+    "Não consegui concluir um pedido feito offline ({tipo}) depois de várias tentativas. "
+    "Peça de novo, se ainda precisar."
+)
 
 # O executor devolve o texto do resultado (vira aviso) ou None quando não há o que mostrar.
 Executor = Callable[[str, dict[str, Any]], str | None]
@@ -62,7 +67,17 @@ class FilaOffline:
             "SELECT id, tipo, carga, tentativas FROM fila_offline WHERE estado = ? ORDER BY id",
             (ESTADO_PENDENTE,),
         ).fetchall()
-        return [PedidoEnfileirado(int(i), str(t), json.loads(c), int(n)) for i, t, c, n in linhas]
+        pedidos: list[PedidoEnfileirado] = []
+        for i, t, c, n in linhas:
+            try:
+                pedidos.append(PedidoEnfileirado(int(i), str(t), json.loads(c), int(n)))
+            except ValueError:
+                # Carga corrompida: só este pedido falha; os outros seguem na fila.
+                self._conexao.execute(
+                    "UPDATE fila_offline SET estado = ?, erro = ? WHERE id = ?",
+                    (ESTADO_FALHOU, "Carga ilegível.", int(i)),
+                )
+        return pedidos
 
     def estado_de(self, pedido_id: int) -> str | None:
         linha = self._conexao.execute(
@@ -89,6 +104,9 @@ class FilaOffline:
                     "WHERE id = ?",
                     (str(exc)[:500], ESTADO_FALHOU, pedido.id),
                 )
+                if pedido.tentativas + 1 >= TENTATIVAS_MAXIMAS:
+                    # Perdido de vez: o usuário precisa saber (sem a carga, que tem texto dele).
+                    resultados.append(MENSAGEM_PEDIDO_PERDIDO.format(tipo=pedido.tipo))
                 continue
             self._conexao.execute(
                 "UPDATE fila_offline SET estado = ?, erro = NULL WHERE id = ?",

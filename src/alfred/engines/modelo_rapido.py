@@ -8,6 +8,7 @@ tempos em tempos, para o app acompanhar o que estiver disponível.
 
 from __future__ import annotations
 
+import logging
 import re
 import threading
 import time
@@ -42,6 +43,9 @@ _MAXIMO_CANDIDATOS = 10
 _PADRAO_VERSAO = re.compile(r"gemini-(\d+(?:\.\d+)?)")
 
 Medidor = Callable[[InferenceEngine, str], float | None]
+
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -82,7 +86,7 @@ def descobrir_candidatos(
             URL_MODELOS, headers={"x-goog-api-key": chave}, params={"pageSize": 200}
         )
         resposta.raise_for_status()
-        itens: list[Any] = resposta.json().get("models", [])
+        itens: list[Any] = resposta.json().get("models") or []
     except (httpx.HTTPError, ValueError, AttributeError):
         return candidatos
     finally:
@@ -213,7 +217,10 @@ class Reavaliador:
             self._pedido.clear()
             if pedido and self._recente():
                 continue
-            self.executar()
+            try:
+                self.executar()
+            except Exception:  # um ciclo ruim não pode matar a reavaliação para sempre
+                _log.exception("Falha ao reavaliar o modelo mais rápido; tenta no próximo ciclo.")
 
     def iniciar(self) -> threading.Thread:
         fio = threading.Thread(target=self._ciclo, name="alfred-modelo-rapido", daemon=True)
