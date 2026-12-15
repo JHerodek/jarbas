@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCircle, ChevronDown, ChevronUp, Clock, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { approveAction, denyAction, fetchPendingApprovals } from '../lib/api';
 import type { PendingApproval } from '../lib/api';
 import { aprovacoes as t } from '../i18n/pt-BR/aprovacoes';
@@ -58,6 +59,9 @@ export function ApprovalBell() {
     try {
       await approveAction(id);
       setApprovals(prev => prev.filter(a => a.id !== id));
+    } catch (erro) {
+      toast.error(erro instanceof Error && erro.message ? erro.message : t.falhaAcao);
+      void load();
     } finally {
       setProcessing(p => ({ ...p, [id]: false }));
     }
@@ -68,6 +72,9 @@ export function ApprovalBell() {
     try {
       await denyAction(id);
       setApprovals(prev => prev.filter(a => a.id !== id));
+    } catch (erro) {
+      toast.error(erro instanceof Error && erro.message ? erro.message : t.falhaAcao);
+      void load();
     } finally {
       setProcessing(p => ({ ...p, [id]: false }));
     }
