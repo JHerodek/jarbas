@@ -1,7 +1,7 @@
 # Motor OpenAI (ChatGPT) por chave de API
 
 - **Tarefa do plano:** FU-T17
-- **Status:** login com a conta do ChatGPT implementado (aprovada pelo usuário em 15/12/2026); modo chave de API ainda não implementado
+- **Status:** login com a conta do ChatGPT implementado (aprovada pelo usuário em 15/12/2026); modo chave de API implementado (15/12/2026)
 
 ## Objetivo
 
@@ -52,7 +52,7 @@ Os dois usam o mesmo motor "OpenAI" e o mesmo cliente da API Responses; só muda
 
 ## Reuso do OpenJarvis
 
-`openjarvis.engine.cloud.CloudEngine`, como o preset `gemini` em `src/alfred/engines/presets.py`: novo `Preset("openai", <modelo [PREENCHER]>, "OPENAI_API_KEY")`. Roteador, ferramentas e portão de confirmação não mudam.
+O modo chave de API **não** usa o `CloudEngine`/preset do OpenJarvis (decisão na implementação): reaproveita o `ChatGPTEngine` (API Responses), só trocando o provedor do token pela chave (`src/alfred/openai_chave.py`). Assim há um único caminho de conversão e as mesmas proteções (`store: false`, lista fechada de ferramentas). Roteador, ferramentas e portão de confirmação não mudam. Motor ativo: `openai`.
 
 ## Dados
 
@@ -81,10 +81,10 @@ Nenhuma nova. As ações externas continuam passando pelo portão (`tools/confir
 - **CA-6:** o fluxo gera `state`, `nonce` e PKCE novos por tentativa, rejeita `state` diferente e `client_id` trocado, e recusa token sem o escopo `chatgpt.tokens.use.direct`, ID token com assinatura, emissor, audiência, validade ou nonce errados (`tests/engines/test_chatgpt_auth.py`).
 - **CA-7:** o token é renovado antes de vencer e depois de um 401; access, refresh, escopos e validade são trocados juntos; só refresh inutilizável apaga o login, falha de rede não.
 - **CA-8:** token, refresh token e ID token não aparecem em `repr`, mensagem de erro nem resposta de rota (testes acima).
+- **CA-9:** a chave (`OPENAI_API_KEY` ou digitada) vai só como `Bearer` ao `api.openai.com`; as rotas devolvem só os 4 últimos caracteres; chave recusada (401) não é reenviada e mostra "A OpenAI recusou a chave..."; a lista de modelos traz só os de conversa (`tests/engines/test_openai_chave.py`, `ChaveOpenAI.test.tsx`).
 
 ## Não implementado ainda
 
-- Modo "chave de API da OpenAI" (preset com `OPENAI_API_KEY`).
 - Verificação com conta real: o formato das ferramentas na API Responses (campo `tools` de nível superior versus agrupadas em namespaces, como a página de limitações do preview sugere) não foi comprovado contra o servidor da OpenAI.
 
 ## Segurança

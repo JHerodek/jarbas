@@ -48,6 +48,7 @@ from alfred.engines.modelo_rapido import Reavaliador, escolher_com_descoberta
 from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
 from alfred.engines.router import ErroSemMotor, sonda_padrao
 from alfred.extensions import registrar_extensoes
+from alfred.openai_chave import GerenteOpenAI, registrar_rotas_openai
 from alfred.programas import registrar_rotas_programas
 from alfred.servicos import Servicos
 from alfred.telemetry import coletar_recursos
@@ -139,6 +140,7 @@ def construir_app(
     servicos: Servicos | None = None,
     avisos: Avisos | None = None,
     gerente_chatgpt: GerenteChatGPT | None = None,
+    gerente_openai: GerenteOpenAI | None = None,
 ) -> FastAPI:
     """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
@@ -177,6 +179,8 @@ def construir_app(
 
     if gerente_chatgpt is not None:
         registrar_rotas_chatgpt(app, gerente_chatgpt, origens=ORIGENS_PERMITIDAS)
+    if gerente_openai is not None:
+        registrar_rotas_openai(app, gerente_openai, origens=ORIGENS_PERMITIDAS)
 
     if abrir_banco is not None and login_m365 is not None:
         registrar_rotas(
@@ -232,6 +236,24 @@ def construir_app(
     return app
 
 
+def _motor_responses(
+    motor: InferenceEngine, modelo: str | None, nome: str
+) -> tuple[InferenceEngine | None, str]:
+    """Modelo a usar no motor da API Responses: o escolhido na tela ou o primeiro da lista."""
+    if modelo is not None:
+        return motor, modelo
+    try:
+        modelos = motor.list_models()
+    except Exception as erro:  # sem rede ou sessão/chave recusada: cai para os outros motores
+        print(f"Não consegui listar os modelos de {nome}: {erro}")
+        return None, ""
+    if not modelos:
+        print(f"{nome} não listou modelos. Escolha um nas Configurações.")
+        return None, ""
+    print(f"{nome}: usando o primeiro modelo da lista, {modelos[0]}.")
+    return motor, str(modelos[0])
+
+
 def _preparar_chatgpt(gerente: GerenteChatGPT) -> tuple[InferenceEngine | None, str]:
     """Motor do ChatGPT e o modelo a usar, ou (None, "") se não houver login ou lista de modelos."""
     if gerente.credenciais() is None:
@@ -240,20 +262,18 @@ def _preparar_chatgpt(gerente: GerenteChatGPT) -> tuple[InferenceEngine | None, 
             "Enquanto isso, o Alfred usa o Gemini ou o Foundry Local."
         )
         return None, ""
-    motor = gerente.criar_motor()
-    modelo = gerente.modelo()
-    if modelo is None:
-        try:
-            modelos = motor.list_models()
-        except Exception as erro:  # sem rede ou sessão expirada: cai para os outros motores
-            print(f"Não consegui listar os modelos do ChatGPT: {erro}")
-            return None, ""
-        if not modelos:
-            print("A conta do ChatGPT não listou modelos. Escolha um nas Configurações.")
-            return None, ""
-        modelo = modelos[0]
-        print(f"ChatGPT: usando o primeiro modelo da conta, {modelo}.")
-    return motor, modelo
+    return _motor_responses(gerente.criar_motor(), gerente.modelo(), "ChatGPT")
+
+
+def _preparar_openai(gerente: GerenteOpenAI) -> tuple[InferenceEngine | None, str]:
+    """Motor da OpenAI por chave de API e o modelo a usar, ou (None, "") se faltar a chave."""
+    if gerente.chave() is None:
+        print(
+            "Motor OpenAI escolhido, mas falta a chave. Informe a chave da OpenAI nas "
+            "Configurações. Enquanto isso, o Alfred usa o Gemini ou o Foundry Local."
+        )
+        return None, ""
+    return _motor_responses(gerente.criar_motor(), gerente.modelo(), "OpenAI")
 
 
 def _escolher_modelo_gemini(chave: str, padrao: str) -> str:
@@ -285,13 +305,18 @@ def main() -> None:
     motor_principal = guardados.get("motor_ativo") or ConfiguracaoAlfred().motor_ativo
     # A nuvem existe nos dois casos, então a chave do Gemini é resolvida sempre. Só um motor
     # de nuvem explícito (ex.: claude, desligado) muda o preset resolvido.
-    preset_nuvem = "gemini" if motor_principal in ("foundry", "chatgpt") else motor_principal
+    preset_nuvem = (
+        "gemini" if motor_principal in ("foundry", "chatgpt", "openai") else motor_principal
+    )
     gerente_chatgpt = GerenteChatGPT(servicos.abrir_conexao)
+    gerente_openai = GerenteOpenAI(servicos.abrir_conexao, ambiente=ambiente_do_usuario)
     nuvem_chatgpt: InferenceEngine | None = None
     modelo: str
     reavaliar_gemini: str | None = None
     if motor_principal == "chatgpt":
         nuvem_chatgpt, modelo_chatgpt = _preparar_chatgpt(gerente_chatgpt)
+    elif motor_principal == "openai":
+        nuvem_chatgpt, modelo_chatgpt = _preparar_openai(gerente_openai)
     try:
         resolvido = resolver(preset_nuvem, ambiente=os.environ, guardado=guardados)
     except ErroChaveAusente as erro:
@@ -342,6 +367,7 @@ def main() -> None:
         servicos=servicos,
         avisos=avisos,
         gerente_chatgpt=gerente_chatgpt,
+        gerente_openai=gerente_openai,
     )
 
     # O aplicativo desktop (Electron) abre a própria janela e sobe o servidor com esta variável.

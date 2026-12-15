@@ -526,6 +526,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T05 | O avatar com rosto já está no código; comparar lado a lado com a referência antes de fechar? | Considerar feito, sem nova comparação. |
 | 15/12/2026 | FU-T17 | Como integrar o ChatGPT sem saber se a OpenAI permite login de terceiros com a assinatura? | Pesquisar nas fontes oficiais da OpenAI e propor em spec antes de codar; nada de automação de navegador não oficial. |
 | 15/12/2026 | FU-T17 | Aprovar a spec do motor OpenAI e implementar o login com a conta do ChatGPT (uso do plano, em preview)? | Aprovada. Implementar o login com a conta do ChatGPT; o modo por chave de API fica para depois. |
+| 15/12/2026 | FU-T17 | Implementar o modo chave de API da OpenAI? | Sim. Implementado reaproveitando o motor da API Responses (sem o `CloudEngine`), motor ativo `openai`, chave em `OPENAI_API_KEY` ou na tela (SQLite local). |
 
 ## 8. Estratégia de testes
 
