@@ -65,6 +65,10 @@ def configurar_logs(pasta_dados: Path) -> logging.Handler:
     # Estes registram a URL de cada chamada; ficam só com avisos e erros.
     for nome in ("httpx", "httpcore", "hpack", "asyncio", "multipart"):
         logging.getLogger(nome).setLevel(logging.WARNING)
+    # Ruído do SDK do Google que não indica problema ("AFC is enabled...", partes que não são
+    # texto numa resposta com chamada de ferramenta) e escondia os avisos de verdade.
+    logging.getLogger("google_genai.models").setLevel(logging.WARNING)
+    logging.getLogger("google_genai.types").setLevel(logging.ERROR)
     _registrar_erros_nao_tratados()
     return handler
 

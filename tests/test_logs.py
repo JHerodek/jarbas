@@ -166,3 +166,18 @@ def test_interface_tem_limite_de_eventos_por_minuto(
         cliente.post("/alfred/log/interface", json={"origem": "chat", "mensagem": f"erro {i}"})
 
     assert caplog.text.count("Interface (chat)") == 30
+
+
+def test_ruido_do_sdk_do_google_fica_fora_do_log(tmp_path: Path, raiz_limpa: None) -> None:
+    configurar_logs(tmp_path)
+
+    logging.getLogger("google_genai.models").info("AFC is enabled with max remote calls: 10.")
+    logging.getLogger("google_genai.types").warning("non-text parts in the response")
+    logging.getLogger("google_genai.models").warning("aviso que importa")
+    for handler in logging.getLogger().handlers:
+        handler.flush()
+
+    texto = ler_final_do_log(tmp_path)
+    assert "AFC is enabled" not in texto
+    assert "non-text parts" not in texto
+    assert "aviso que importa" in texto

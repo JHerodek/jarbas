@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
@@ -16,12 +17,26 @@ from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from alfred.browser.errors import ErroNavegador, LoginRequiredError
 from alfred.browser.selectors.microsoft import HOSTS_LOGIN_MICROSOFT
 
+_log = logging.getLogger(__name__)
+
 TEMPO_LIMITE_PADRAO_MS = 30_000
 TEMPO_LOGIN_PADRAO_MS = 300_000
+# Sem esses limites, um Chromium ou um driver que não responde deixava o login "aguardando" para
+# sempre, sem janela e sem erro. Agora cada etapa que pode travar tem o seu prazo.
+TEMPO_ESPERA_PERFIL_SEGUNDOS = 20.0
+TEMPO_PARTIDA_DO_DRIVER_SEGUNDOS = 60.0
+TEMPO_LANCAR_CHROMIUM_MS = 60_000
 
 PreparaContexto = Callable[[BrowserContext], Awaitable[None]]
 
 MENSAGEM_PAGINA_NAO_ABRIU = "Não consegui abrir a página. Confira a internet e tente de novo."
+MENSAGEM_NAVEGADOR_OCUPADO = (
+    "O navegador do Alfred está ocupado com outra tarefa. Espere um instante e tente de novo."
+)
+MENSAGEM_NAVEGADOR_NAO_RESPONDEU = (
+    "O navegador do Alfred não respondeu a tempo. Feche janelas do Chromium que tenham ficado "
+    "abertas e tente de novo."
+)
 
 # Uma trava por pasta de perfil: o Chromium não deixa dois processos usarem o mesmo perfil, e
 # as ferramentas rodam em threads (e laços) diferentes. Trava de thread, não de asyncio.
@@ -82,7 +97,13 @@ class PerfilNavegador:
         self._pasta.mkdir(parents=True, exist_ok=True)
         trava = _trava_do_perfil(self._pasta)
         # Espera fora do laço de eventos, para não travar quem usa o mesmo laço.
-        await asyncio.to_thread(trava.acquire)
+        conseguiu = await asyncio.to_thread(trava.acquire, True, TEMPO_ESPERA_PERFIL_SEGUNDOS)
+        if not conseguiu:
+            _log.warning(
+                "O perfil do navegador seguiu ocupado por %s s; desisto desta abertura.",
+                TEMPO_ESPERA_PERFIL_SEGUNDOS,
+            )
+            raise ErroNavegador(MENSAGEM_NAVEGADOR_OCUPADO)
         try:
             async with self._abrir_sem_trava(visivel) as contexto:
                 yield contexto
@@ -91,24 +112,42 @@ class PerfilNavegador:
 
     @asynccontextmanager
     async def _abrir_sem_trava(self, visivel: bool) -> AsyncIterator[BrowserContext]:
-        async with async_playwright() as playwright:
+        _log.info("Abrindo o Chromium (janela visível: %s).", visivel)
+        gerenciador = async_playwright()
+        try:
+            playwright = await asyncio.wait_for(
+                gerenciador.__aenter__(), timeout=TEMPO_PARTIDA_DO_DRIVER_SEGUNDOS
+            )
+        except TimeoutError as erro:
+            _log.error(
+                "O driver do Playwright não iniciou em %s s.", TEMPO_PARTIDA_DO_DRIVER_SEGUNDOS
+            )
+            raise ErroNavegador(MENSAGEM_NAVEGADOR_NAO_RESPONDEU) from erro
+        try:
             try:
                 contexto = await playwright.chromium.launch_persistent_context(
                     user_data_dir=str(self._pasta),
                     headless=not visivel,
                     executable_path=self._executavel,
                     args=self._argumentos,
+                    timeout=TEMPO_LANCAR_CHROMIUM_MS,
                 )
+            except PlaywrightTimeoutError as erro:
+                _log.error("O Chromium não abriu em %s ms.", TEMPO_LANCAR_CHROMIUM_MS)
+                raise ErroNavegador(MENSAGEM_NAVEGADOR_NAO_RESPONDEU) from erro
             except PlaywrightError as erro:
                 raise ErroNavegador(
                     "Não foi possível abrir o navegador do Alfred. Verifique a instalação."
                 ) from erro
+            _log.info("Chromium aberto.")
             try:
                 if self._preparar is not None:
                     await self._preparar(contexto)
                 yield contexto
             finally:
                 await contexto.close()
+        finally:
+            await gerenciador.__aexit__(None, None, None)
 
     async def login_assistido(
         self,
@@ -128,6 +167,10 @@ class PerfilNavegador:
             pagina = await contexto.new_page()
             try:
                 await pagina.goto(url, timeout=TEMPO_LIMITE_PADRAO_MS)
+                _log.info(
+                    "Página de login aberta em %s; esperando você entrar.",
+                    urlsplit(pagina.url).hostname,
+                )
                 await pagina.wait_for_url(
                     lambda atual: not url_de_login(atual, hosts_login),
                     timeout=tempo_limite_ms,

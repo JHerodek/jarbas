@@ -121,6 +121,26 @@ def test_sem_motor_vira_503_com_mensagem_em_ptbr() -> None:
     assert resposta.json() == {"detail": MENSAGEM_SEM_MOTOR}
 
 
+def test_health_responde_200_mesmo_com_o_motor_fora() -> None:
+    """Sem internet e sem Foundry o servidor segue vivo: o Electron só abre a janela com 200."""
+    from fastapi.testclient import TestClient
+
+    class _Fora:
+        def list_models(self) -> list[str]:
+            return ["m"]
+
+        def health(self) -> bool:
+            return False
+
+    app = alfred_app.construir_app(motor=_Fora(), modelo="m")  # type: ignore[arg-type]
+
+    resposta = TestClient(app, base_url="http://127.0.0.1:8765").get("/health")
+
+    assert resposta.status_code == 200
+    assert resposta.json() == {"status": "ok"}
+    assert [r for r in app.router.routes if getattr(r, "path", None) == "/health"] != []
+
+
 @pytest.mark.parametrize(("valor", "abre"), [(None, 1), ("0", 1), ("1", 0)])
 def test_navegador_so_abre_sem_a_variavel_do_aplicativo(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, valor: str | None, abre: int
