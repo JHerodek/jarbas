@@ -25,6 +25,12 @@ MENSAGEM_SEM_FALA = "A fala não está disponível neste computador. Sigo só em
 MENSAGEM_AUDIO_LONGO = "O áudio é longo demais. Fale uma frase de cada vez."
 
 
+MENSAGEM_SEM_ESCUTA = (
+    "O reconhecimento de voz (faster-whisper) não está instalado neste computador. "
+    "Reinstale o Alfred ou rode a instalação de novo."
+)
+
+
 def _tem_faster_whisper() -> bool:
     return importlib.util.find_spec("faster_whisper") is not None
 
@@ -69,9 +75,14 @@ def registrar_rotas_voz(
             return escuta[0]
 
     @app.get("/alfred/voz/disponivel")
-    def disponivel(request: Request) -> dict[str, bool]:
+    def disponivel(request: Request) -> dict[str, bool | str]:
         conferir_origem(request, origens)
-        return {"falar": fala.health(), "ouvir": _tem_faster_whisper()}
+        ouvir = _tem_faster_whisper()
+        resposta: dict[str, bool | str] = {"falar": fala.health(), "ouvir": ouvir}
+        if not ouvir:
+            # Dá à tela o motivo de a escuta não funcionar, em vez de só desligar o botão.
+            resposta["motivo_ouvir"] = MENSAGEM_SEM_ESCUTA
+        return resposta
 
     @app.post("/alfred/voz/falar")
     async def falar(request: Request) -> Response:

@@ -4,6 +4,10 @@ export const voz = {
   falhaSintese: 'Falha na síntese de voz',
   microfoneNaoSuportado: 'Microfone não suportado neste navegador',
   acessoMicrofoneNegado: 'Acesso ao microfone negado',
+  microfoneBloqueado:
+    'O microfone está bloqueado. Libere em Configurações do Windows > Privacidade > Microfone.',
+  microfoneNaoEncontrado: 'Nenhum microfone encontrado. Conecte um e tente de novo.',
+  microfoneEmUso: 'O microfone está em uso por outro programa. Feche-o e tente de novo.',
   falhaTranscricao: 'Falha na transcrição',
   falhaCarregarAudio: 'Falha ao carregar o áudio',
   falhaCarregarAudioStatus: (status: number) => `Falha ao carregar o áudio (${status})`,

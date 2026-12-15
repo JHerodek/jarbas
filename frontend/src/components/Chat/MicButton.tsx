@@ -7,16 +7,18 @@ interface MicButtonProps {
   onClick: () => void;
   disabled?: boolean;
   reason?: 'not-enabled' | 'no-backend' | 'streaming';
+  /** Motivo detalhado vindo do servidor (ex.: escuta não instalada). */
+  detail?: string;
 }
 
-export function MicButton({ state, onClick, disabled, reason }: MicButtonProps) {
+export function MicButton({ state, onClick, disabled, reason, detail }: MicButtonProps) {
   const [showTooltip, setShowTooltip] = useState(false);
 
   const tooltipText =
     reason === 'not-enabled'
       ? chat.microfone.ativarConfig
       : reason === 'no-backend'
-        ? chat.microfone.backendNaoConfigurado
+        ? (detail ?? chat.microfone.backendNaoConfigurado)
         : reason === 'streaming'
           ? chat.microfone.aguardeResposta
           : state === 'recording'

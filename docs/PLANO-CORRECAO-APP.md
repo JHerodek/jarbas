@@ -60,7 +60,7 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
 - [x] **FU-T06** Voz: fala · P0 · depende de: decisão abaixo
   - Hoje a fala depende da voz pt-BR do Windows (SAPI). Detectar a falta, explicar na tela e abrir `ms-settings:speech` com um botão. Alternativa maior (decisão pendente): voz neural offline embutida (Piper, pt-BR).
   - Aceite: teste da rota `/alfred/voz/disponivel` com e sem voz e mensagem na interface; passo manual no Windows.
-- [ ] **FU-T07** Voz: escuta · P0 · depende de: FU-T09
+- [x] **FU-T07** Voz: escuta · P0 · depende de: FU-T09
   - Modelo do faster-whisper já embutido (PR #174). Mostrar na tela o motivo quando a escuta não funciona (modelo ausente, microfone bloqueado), e o aplicativo conceder o microfone só à origem local.
   - Aceite: teste de `/alfred/voz/disponivel` e passo manual: falar e ver o texto no chat.
 

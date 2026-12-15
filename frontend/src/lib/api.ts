@@ -506,8 +506,8 @@ export async function fetchSpeechHealth(): Promise<SpeechHealth> {
   }
   const res = await apiFetch(`/alfred/voz/disponivel`);
   if (!res.ok) return { available: false };
-  const dados = (await res.json()) as { ouvir?: boolean };
-  return { available: dados.ouvir === true };
+  const dados = (await res.json()) as { ouvir?: boolean; motivo_ouvir?: string };
+  return { available: dados.ouvir === true, reason: dados.motivo_ouvir };
 }
 
 // ---------------------------------------------------------------------------

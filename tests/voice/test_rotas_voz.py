@@ -207,3 +207,18 @@ def test_origem_estranha_e_recusada(tmp_path: Path, metodo: str, caminho: str) -
         resposta = cliente.post(caminho, headers=cabecalho, json={"texto": "x"})
 
     assert resposta.status_code == 403
+
+
+def test_disponivel_explica_por_que_nao_escuta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cliente = _cliente(tmp_path, SapiFalso(), EscutaFalsa())
+    monkeypatch.setattr(rotas, "_tem_faster_whisper", lambda: False)
+    dados = cliente.get("/alfred/voz/disponivel", headers=CABECALHO).json()
+    assert dados["ouvir"] is False
+    assert dados["motivo_ouvir"] == rotas.MENSAGEM_SEM_ESCUTA
+
+    monkeypatch.setattr(rotas, "_tem_faster_whisper", lambda: True)
+    dados = cliente.get("/alfred/voz/disponivel", headers=CABECALHO).json()
+    assert dados["ouvir"] is True
+    assert "motivo_ouvir" not in dados
