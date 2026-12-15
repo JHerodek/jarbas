@@ -25,6 +25,7 @@ from alfred.engines.chatgpt import ErroChatGPT
 from alfred.engines.chatgpt_auth import ErroLoginChatGPT
 from alfred.engines.offline_queue import Avisos, FilaOffline
 from alfred.engines.router import ErroSemMotor, codigo_http, sonda_padrao
+from alfred.segredos import texto_da_excecao
 from alfred.telemetry import Telemetria
 from alfred.text import preparar_para_motor
 from alfred.tools.catalogo import esquemas_para_motor
@@ -333,7 +334,12 @@ def registrar_rotas_chat(
             raise  # o app já devolve a mensagem própria (503)
         except Exception as erro:
             # Sem isto o erro virava um 500 sem texto e a tela só dizia "não consegui falar".
-            _log.warning("motor falhou: %s (código %s)", type(erro).__name__, codigo_http(erro))
+            _log.warning(
+                "O motor falhou (modelo %s, código %s):\n%s",
+                modelo,
+                codigo_http(erro),
+                texto_da_excecao(erro),
+            )
             raise HTTPException(status_code=502, detail=descrever_falha_do_motor(erro)) from erro
         return {
             "texto": resposta.texto,

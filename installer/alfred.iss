@@ -46,6 +46,11 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 Filename: "{app}\desktop\Alfred.exe"; Description: "Abrir o Alfred"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
+; A pasta inteira: o install.ps1 cria arquivos que o Inno não conhece (ambiente Python, cache, ponte).
+Type: filesandordirs; Name: "{app}"
+; Log da instalação e a ponte do WhatsApp que o install.ps1 copia para a pasta do OpenJarvis.
+Type: filesandordirs; Name: "{localappdata}\Alfred"
+Type: filesandordirs; Name: "{%USERPROFILE}\.openjarvis\whatsapp_baileys_bridge"
 Type: filesandordirs; Name: "{app}\.venv"
 Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\cache-uv"
@@ -60,10 +65,40 @@ begin
   Exec('taskkill.exe', '/IM Alfred.exe /T /F', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
 end;
 
-function InitializeSetup: Boolean;
+// Caminho do desinstalador da instalação anterior (a chave é a do AppId acima, por usuário).
+function InstalacaoAnterior(var Desinstalador: String): Boolean;
 begin
-  FecharAlfred;
+  Result := RegQueryStringValue(HKCU,
+    'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F1B0C2E-4A7D-4E8B-9C3F-2D5A7B9E1F40}_is1',
+    'UninstallString', Desinstalador);
+end;
+
+// Se o Alfred já está instalado, deixa escolher entre atualizar e desinstalar.
+// A instalação silenciosa (/SILENT, /VERYSILENT) não pergunta e atualiza.
+function InitializeSetup: Boolean;
+var
+  Desinstalador: String;
+  Codigo: Integer;
+begin
   Result := True;
+  FecharAlfred;
+  if (not WizardSilent) and InstalacaoAnterior(Desinstalador) then
+  begin
+    case SuppressibleMsgBox(
+        'O Alfred já está instalado neste computador.' + #13#10 + #13#10 +
+        'Sim: atualizar (instalar por cima, mantendo seus dados)' + #13#10 +
+        'Não: desinstalar o Alfred' + #13#10 +
+        'Cancelar: sair sem mudar nada',
+        mbConfirmation, MB_YESNOCANCEL, IDYES) of
+      IDNO:
+        begin
+          Exec(RemoveQuotes(Desinstalador), '', '', SW_SHOW, ewNoWait, Codigo);
+          Result := False;
+        end;
+      IDCANCEL:
+        Result := False;
+    end;
+  end;
 end;
 
 function InitializeUninstall: Boolean;

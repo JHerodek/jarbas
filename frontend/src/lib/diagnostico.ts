@@ -15,6 +15,24 @@ export async function rodarDiagnostico(): Promise<Verificacao[]> {
   return dados.verificacoes;
 }
 
+export async function lerLog(): Promise<string> {
+  const res = await apiFetch('/alfred/log');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
+/** Salva um texto como arquivo pelo navegador (no app, abre a janela de salvar). */
+export function baixarTexto(nome: string, texto: string): void {
+  const url = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nome;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 const MARCA = { true: 'OK', false: 'FALHOU', null: 'OPCIONAL' } as const;
 
 /** Texto para copiar e colar (sem segredos: o servidor já devolve só o que é seguro mostrar). */

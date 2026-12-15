@@ -56,6 +56,7 @@ from alfred.engines.modelo_rapido import Reavaliador, escolher_com_descoberta
 from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
 from alfred.engines.router import ErroSemMotor, sonda_padrao
 from alfred.extensions import registrar_extensoes
+from alfred.logs import configurar_logs, registrar_rotas_log
 from alfred.node_embutido import garantir_node_no_path
 from alfred.openai_chave import GerenteOpenAI, registrar_rotas_openai
 from alfred.programas import registrar_rotas_programas
@@ -267,6 +268,7 @@ def construir_app(
         )
         registrar_rotas_ferramentas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_diagnostico(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
+        registrar_rotas_log(app, pasta_dados=servicos.pasta, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_programas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_chat(
             app,
@@ -357,6 +359,8 @@ def main() -> None:
     """Ponto de entrada do comando `alfred`."""
     pasta = pasta_dados()
     criar_pastas(pasta)
+    handler_log = configurar_logs(pasta)
+    logging.getLogger(__name__).info("Alfred iniciando.")
     garantir_node_no_path()
     servicos = Servicos(pasta)
     servicos.sincronizar_whatsapp()
@@ -473,5 +477,8 @@ def main() -> None:
     if os.environ.get(VARIAVEL_SEM_NAVEGADOR) != "1":
         threading.Timer(1.5, webbrowser.open, args=(f"http://{HOST}:{PORTA}/",)).start()
     logging.getLogger("uvicorn.access").addFilter(FiltroAcessosRepetidos())
-    servidor = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORTA, log_level="info"))
-    servidor.run()
+    configuracao = uvicorn.Config(app, host=HOST, port=PORTA, log_level="info")
+    # O uvicorn troca os handlers dos próprios loggers ao ser configurado: religa o arquivo.
+    for nome in ("uvicorn", "uvicorn.access"):
+        logging.getLogger(nome).addHandler(handler_log)
+    uvicorn.Server(configuracao).run()

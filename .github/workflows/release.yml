@@ -115,6 +115,7 @@ jobs:
           }
           Write-Host 'Desinstalado.'
           if (Test-Path (Join-Path $app '.venv')) { throw 'A desinstalação deixou o .venv.' }
+          if (Test-Path (Join-Path $env:USERPROFILE '.openjarvis\whatsapp_baileys_bridge')) { throw 'A desinstalação deixou a ponte do WhatsApp.' }
           if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Alfred' -ErrorAction SilentlyContinue) { throw 'A desinstalação deixou o início com o Windows.' }
 
       - name: Mostrar o log da instalação

@@ -8,6 +8,7 @@ da nuvem é verificada com cache curto, para não esperar o tempo limite a cada 
 from __future__ import annotations
 
 import asyncio
+import logging
 import socket
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
@@ -16,6 +17,10 @@ from typing import Any
 from openjarvis.core.types import Message
 from openjarvis.engine._base import EngineConnectionError
 from openjarvis.engine._stubs import InferenceEngine
+
+from alfred.segredos import ocultar_segredos
+
+_log = logging.getLogger(__name__)
 
 NOME_NUVEM = "nuvem"
 NOME_LOCAL = "foundry"
@@ -132,6 +137,8 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
     def _nuvem_falhou(self, erro: BaseException | None = None) -> None:
         """Avisa quem escolhe o modelo (a escolha automática) de que a nuvem falhou."""
         self._ultimo_erro_nuvem = erro
+        if erro is not None:
+            _log.warning("A nuvem falhou: %s: %s", type(erro).__name__, ocultar_segredos(str(erro)))
         if self._ao_falhar_nuvem is not None:
             try:
                 self._ao_falhar_nuvem()

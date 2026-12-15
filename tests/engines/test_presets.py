@@ -110,3 +110,13 @@ def test_cliente_do_google_tem_limite_de_tempo(monkeypatch: pytest.MonkeyPatch) 
     cliente = criar_motor_nuvem()._google_client  # type: ignore[attr-defined]
 
     assert cliente._api_client._http_options.timeout == TIMEOUT_GOOGLE_MS
+
+
+def test_cliente_do_google_usa_a_api_v1beta_onde_os_modelos_latest_existem(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-falsa-so-para-teste")
+
+    cliente = criar_motor_nuvem()._google_client  # type: ignore[attr-defined]
+
+    assert cliente._api_client._http_options.api_version == "v1beta"
