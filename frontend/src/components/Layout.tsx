@@ -53,7 +53,7 @@ export function Layout() {
         <span className="ml-2">
           <IndicadorMotor />
         </span>
-        <span className="ml-auto text-xs text-[var(--color-text-tertiary)]" data-status>
+        <span className="ml-auto mr-20 text-xs text-[var(--color-text-tertiary)]" data-status>
           {apiReachable === false ? central.statusOffline : central.statusOnline}
         </span>
       </header>

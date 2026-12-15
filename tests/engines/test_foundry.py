@@ -85,6 +85,7 @@ class ExecutorQueSobe:
         self.argumentos.append(args)
         if args == list(COMANDO_INICIAR):
             self.no_ar = True
+            return subprocess.CompletedProcess(args, 0, stdout="Starting...", stderr="")
         saida = (
             "http://127.0.0.1:5555" if self.no_ar else "Model management service is not running!"
         )
@@ -106,8 +107,66 @@ def test_servico_que_nao_sobe_gera_erro_claro() -> None:
     executor = ExecutorFalso(saida="not running")
 
     with pytest.raises(ErroFoundry, match="não informou o endereço"):
-        descobrir_endereco(executor)
+        descobrir_endereco(executor, lambda _s: None)
     assert executor.argumentos[1] == list(COMANDO_INICIAR)
+
+
+def test_mensagem_de_erro_traz_o_que_o_foundry_respondeu() -> None:
+    executor = ExecutorFalso(saida="Service is not running. Reason: licença pendente")
+
+    with pytest.raises(ErroFoundry, match="licença pendente"):
+        descobrir_endereco(executor, lambda _s: None)
+
+
+def test_mensagem_de_erro_nao_vaza_segredo() -> None:
+    executor = ExecutorFalso(saida="falhou com key=AIzaSyFAKEFAKEFAKE1234")
+
+    with pytest.raises(ErroFoundry) as erro:
+        descobrir_endereco(executor, lambda _s: None)
+    assert "AIzaSyFAKE" not in str(erro.value)
+
+
+class ExecutorLento:
+    """O `start` volta logo, mas o status só informa o endereço na terceira consulta depois dele."""
+
+    def __init__(self) -> None:
+        self.argumentos: list[Any] = []
+        self.consultas_apos_iniciar = 0
+        self.iniciado = False
+
+    def __call__(self, args: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        self.argumentos.append(args)
+        if args == list(COMANDO_INICIAR):
+            self.iniciado = True
+            return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+        if self.iniciado:
+            self.consultas_apos_iniciar += 1
+        no_ar = self.consultas_apos_iniciar >= 3
+        saida = "http://localhost:6001/openai/status" if no_ar else "starting"
+        return subprocess.CompletedProcess(args, 0, stdout=saida, stderr="")
+
+
+def test_espera_o_servico_responder_depois_de_iniciar() -> None:
+    esperas: list[float] = []
+    executor = ExecutorLento()
+
+    assert descobrir_endereco(executor, esperas.append) == "http://localhost:6001"
+    assert len(esperas) == 2
+
+
+def test_endereco_na_saida_do_start_basta() -> None:
+    def executar(args: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        saida = "ok http://127.0.0.1:7000" if args == list(COMANDO_INICIAR) else "parado"
+        return subprocess.CompletedProcess(args, 0, stdout=saida, stderr="")
+
+    assert descobrir_endereco(executar, lambda _s: None) == "http://127.0.0.1:7000"
+
+
+def test_saida_com_nuls_de_utf16_ainda_acha_o_endereco() -> None:
+    texto = "http://127.0.0.1:5000".replace("", "\x00")
+    executor = ExecutorFalso(saida=texto)
+
+    assert descobrir_endereco(executor) == "http://127.0.0.1:5000"
 
 
 def test_comando_ausente_gera_mensagem_em_portugues() -> None:

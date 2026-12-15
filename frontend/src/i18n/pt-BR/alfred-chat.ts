@@ -7,6 +7,8 @@ export const alfredChat = {
     decidindo: 'Enviando…',
   },
   falhaEnvio: 'Não consegui falar com o Alfred agora. Tente de novo.',
+  tentarDeNovo: 'Tentar de novo',
+  fecharErro: 'Fechar',
   falhaDecisao: 'Não consegui registrar sua decisão. Tente de novo.',
   naoDeuCerto: (motivo: string) => `Não deu certo: ${motivo}.`,
   abrirClaude: 'Abrir Claude',

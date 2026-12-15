@@ -41,3 +41,21 @@ export function formatarDiagnostico(verificacoes: Verificacao[]): string {
     .map((v) => `[${MARCA[String(v.ok) as keyof typeof MARCA]}] ${v.titulo}: ${v.detalhe}`)
     .join('\n');
 }
+
+const MAX_RELATOS_POR_SESSAO = 20;
+let relatosEnviados = 0;
+
+/** A tela conta ao servidor um erro que só ela viu (o botão "não fez nada"). Entra no log para
+ * baixar. Nunca lança e nunca manda mais que o necessário. */
+export function relatarAoLog(origem: string, erro: unknown): void {
+  if (relatosEnviados >= MAX_RELATOS_POR_SESSAO) return;
+  relatosEnviados += 1;
+  const nome = erro instanceof Error ? erro.name : '';
+  const texto = erro instanceof Error ? erro.message : String(erro);
+  const mensagem = (nome ? `${nome}: ${texto}` : texto).slice(0, 500);
+  void apiFetch('/alfred/log/interface', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ origem: origem.slice(0, 40), mensagem }),
+  }).catch(() => undefined);
+}

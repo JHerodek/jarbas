@@ -22,11 +22,13 @@ _SEGREDOS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (re.compile(r"(?i)([A-Z]:[\\/]+Users[\\/]+)[^\\/\s\"']+"), r"\1<usuario>"),
     (re.compile(r"(/(?:home|Users)/)[^/\s\"']+"), r"\1<usuario>"),
+    # Número de telefone do WhatsApp (JID): 5511999998888@s.whatsapp.net, 123:4@lid, ...@g.us.
+    (re.compile(r"\b\d{6,}(?::\d+)?(@(?:s\.whatsapp\.net|lid|g\.us))"), r"<numero>\1"),
 )
 
 
 def ocultar_segredos(texto: str) -> str:
-    """Troca chaves de API, tokens e o nome do usuário do Windows por marcadores."""
+    """Troca chaves de API, tokens, números de telefone e o nome do usuário por marcadores."""
     for padrao, troca in _SEGREDOS:
         texto = padrao.sub(troca, texto)
     return texto

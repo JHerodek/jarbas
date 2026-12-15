@@ -28,6 +28,11 @@ VALIDADE_CACHE_SEGUNDOS = 30.0
 HOST_SONDA = "generativelanguage.googleapis.com"
 PORTA_SONDA = 443
 TIMEOUT_SONDA_SEGUNDOS = 2.0
+# Quando o modelo da nuvem está sobrecarregado (503), some ou estoura a cota, o pedido tenta
+# outros modelos antes de desistir (cada modelo tem a sua própria fila e a sua própria cota).
+MAX_TENTATIVAS_NUVEM = 3
+# O Foundry só é procurado de novo depois desse intervalo, para o chat não esperar a cada pedido.
+ESPERA_NOVA_BUSCA_LOCAL_SEGUNDOS = 60.0
 
 MENSAGEM_SEM_MOTOR = (
     "Não há motor disponível agora: o Gemini não respondeu (confira a chave em Configurações "
@@ -87,6 +92,12 @@ def e_falha_recuperavel(exc: BaseException) -> bool:
     return codigo == 429 or (codigo is not None and 500 <= codigo <= 599)
 
 
+def deve_tentar_outro_modelo(exc: BaseException) -> bool:
+    """Falha do modelo e não da conexão: sobrecarga (5xx), modelo ausente (404) ou cota (429)."""
+    codigo = codigo_http(exc)
+    return codigo is not None and (codigo in (404, 429) or 500 <= codigo <= 599)
+
+
 # O OpenJarvis não tem tipos para InferenceEngine; o mypy a vê como Any.
 class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
     """Motor que escolhe nuvem ou Foundry Local conforme a conectividade e as falhas."""
@@ -105,8 +116,13 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         preferir_local: bool = False,
         modelo_nuvem: str | None = None,
         ao_falhar_nuvem: Callable[[], None] | None = None,
+        modelos_reserva: Sequence[str] = (),
+        fabrica_local: Callable[[], InferenceEngine | None] | None = None,
     ) -> None:
         self._nuvem = nuvem
+        self._modelos_reserva = tuple(modelos_reserva)
+        self._fabrica_local = fabrica_local
+        self._local_tentado_em: float | None = None
         self._modelo_nuvem = modelo_nuvem
         # Nomes trocados (ex.: aposentado -> atual): telas abertas ainda pedem o nome antigo.
         self._substituicoes: dict[str, str] = {}
@@ -145,6 +161,24 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             except Exception:  # o aviso nunca atrapalha a resposta ao usuário
                 pass
 
+    def _obter_local(self) -> InferenceEngine | None:
+        """O Foundry, se está no ar; senão, procura de novo (a cada 60 s, no máximo).
+
+        O Foundry pode ser aberto depois do Alfred; sem isso ele ficaria desligado até reiniciar.
+        """
+        if self._local is None and self._fabrica_local is not None:
+            agora = self._relogio()
+            if (
+                self._local_tentado_em is None
+                or agora - self._local_tentado_em >= ESPERA_NOVA_BUSCA_LOCAL_SEGUNDOS
+            ):
+                self._local_tentado_em = agora
+                try:
+                    self._local = self._fabrica_local()
+                except Exception as exc:  # a busca nunca atrapalha o pedido
+                    _log.info("O Foundry Local segue indisponível: %s", ocultar_segredos(str(exc)))
+        return self._local
+
     def _nuvem_disponivel(self) -> bool:
         agora = self._relogio()
         if self._nuvem_online is None or agora - self._verificado_em >= self._validade:
@@ -181,6 +215,39 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         self._nuvem_online = False
         self._verificado_em = self._relogio()
 
+    def _chamar_nuvem(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: str,
+        temperature: float,
+        max_tokens: int,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Chama a nuvem; se o modelo estiver sobrecarregado, ausente ou sem cota, tenta outro."""
+        modelos = [model, *(m for m in self._modelos_reserva if m != model)]
+        for posicao, modelo in enumerate(modelos[:MAX_TENTATIVAS_NUVEM]):
+            try:
+                resposta: dict[str, Any] = self._nuvem.generate(
+                    messages, model=modelo, temperature=temperature, max_tokens=max_tokens, **kwargs
+                )
+            except Exception as exc:
+                ultima = posicao + 1 >= min(len(modelos), MAX_TENTATIVAS_NUVEM)
+                if ultima or not deve_tentar_outro_modelo(exc):
+                    raise
+                _log.warning(
+                    "O modelo %s falhou (%s); tentando %s.",
+                    modelo,
+                    type(exc).__name__,
+                    modelos[posicao + 1],
+                )
+                self._nuvem_falhou(exc)
+                continue
+            if posicao > 0:
+                _log.info("A nuvem respondeu com o modelo %s no lugar de %s.", modelo, model)
+            return resposta
+        raise ErroSemMotor(MENSAGEM_SEM_MOTOR)  # inalcançável: o laço devolve ou levanta
+
     def generate(
         self,
         messages: Sequence[Message],
@@ -197,7 +264,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             )
         if self._tentar_nuvem():
             try:
-                resposta = self._nuvem.generate(
+                resposta = self._chamar_nuvem(
                     messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
                 )
                 self.ultimo_motor = NOME_NUVEM
@@ -218,7 +285,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         max_tokens: int,
         **kwargs: Any,
     ) -> dict[str, Any]:
-        if self._local is not None:
+        if self._obter_local() is not None:
             try:
                 return self._gerar_local(
                     messages, temperature=temperature, max_tokens=max_tokens, **kwargs
@@ -227,7 +294,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 pass
         if self._tentar_nuvem():
             try:
-                resposta = self._nuvem.generate(
+                resposta = self._chamar_nuvem(
                     messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
                 )
             except Exception as exc:
@@ -295,10 +362,11 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
     ) -> AsyncIterator[str]:
         model = self._traduzir(model)
         if self._preferir_local:
-            if self._local is not None:
+            local_preferido = await asyncio.to_thread(self._obter_local)
+            if local_preferido is not None:
                 primeiro = True
                 try:
-                    async for pedaco in self._local.stream(
+                    async for pedaco in local_preferido.stream(
                         messages,
                         model=self._modelo_local,
                         temperature=temperature,
@@ -345,7 +413,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 if not e_falha_recuperavel(exc) or not primeiro:
                     raise
                 self._marcar_nuvem_fora()
-        local = self._motor_local()
+        local = await asyncio.to_thread(self._motor_local)
         try:
             async for pedaco in local.stream(
                 messages,
@@ -362,9 +430,10 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         self.ultimo_motor = NOME_LOCAL
 
     def _motor_local(self) -> InferenceEngine:
-        if self._local is None:
+        local = self._obter_local()
+        if local is None:
             raise self._erro_sem_motor()
-        return self._local
+        return local
 
     def definir_modelo_nuvem(self, modelo: str) -> None:
         """Troca o modelo da nuvem anunciado (usado pela escolha do mais rápido).

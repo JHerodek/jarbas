@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import App from './App';
 import { initApiBase, limparApiUrlAntigo } from './lib/api';
+import { relatarAoLog } from './lib/diagnostico';
 import './index.css';
 
 function applyTheme() {
@@ -25,6 +26,10 @@ function applyTheme() {
 
 applyTheme();
 limparApiUrlAntigo();
+
+// Erros que ninguém tratou vão para o log do servidor (Configurações > Baixar log).
+window.addEventListener('error', (evento) => relatarAoLog('interface', evento.error ?? evento.message));
+window.addEventListener('unhandledrejection', (evento) => relatarAoLog('interface', evento.reason));
 
 // Versões antigas registravam um service worker (PWA) que podia servir a tela
 // sem o servidor. Remove o que sobrou, para a tela nunca abrir "de cache".
