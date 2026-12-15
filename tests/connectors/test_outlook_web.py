@@ -10,6 +10,7 @@ from playwright.async_api import BrowserContext, Route
 from alfred.browser import LoginRequiredError, PerfilNavegador
 from alfred.browser.errors import PageChangedError
 from alfred.connectors import OutlookWebConnector, url_do_outlook
+from chromium_teste import argumentos as argumentos_chromium
 
 CHROMIUM_CONTEINER = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pages"
@@ -49,7 +50,7 @@ def _perfil(pasta: Path, rotas: dict[str, str | None]) -> PerfilNavegador:
         await contexto.route("https://login.microsoftonline.com/**", login)
 
     executavel = CHROMIUM_CONTEINER if Path(CHROMIUM_CONTEINER).exists() else None
-    argumentos = ("--no-sandbox",) if executavel else ()
+    argumentos = argumentos_chromium(executavel)
     return PerfilNavegador(
         pasta / "browser-profile",
         executavel=executavel,

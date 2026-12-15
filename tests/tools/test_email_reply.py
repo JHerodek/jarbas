@@ -26,6 +26,7 @@ from alfred.tools.email_reply import (
     redigir_resposta,
 )
 from alfred.tools.registry import Ferramenta
+from chromium_teste import argumentos as argumentos_chromium
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pages"
 CHROMIUM_CONTEINER = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
@@ -178,7 +179,7 @@ async def test_enviar_resposta_preenche_e_envia_no_outlook_simulado(tmp_path: Pa
     perfil = PerfilNavegador(
         tmp_path / "browser-profile",
         executavel=executavel,
-        argumentos=("--no-sandbox",) if executavel else (),
+        argumentos=argumentos_chromium(executavel),
         preparar_contexto=preparar,
     )
     conector = OutlookWebConnector(perfil, tempo_limite_ms=5_000)

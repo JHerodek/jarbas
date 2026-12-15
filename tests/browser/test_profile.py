@@ -6,6 +6,7 @@ O Chromium vem do Playwright; no contêiner ele fica em `/opt/pw-browsers`. Use
 
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from playwright.async_api import BrowserContext, Route
 
 from alfred.browser import ErroNavegador, LoginRequiredError, PerfilNavegador, url_de_login
 from alfred.browser.profile import PreparaContexto
+from chromium_teste import argumentos
 
 CHROMIUM_CONTEINER = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
 URL_CAIXA = "https://outlook.office.com/mail/"
@@ -31,7 +33,7 @@ def _executavel() -> str | None:
 
 def _argumentos() -> tuple[str, ...]:
     # Contêiner Linux roda como root: o Chromium exige --no-sandbox.
-    return ("--no-sandbox",) if _executavel() == CHROMIUM_CONTEINER else ()
+    return argumentos(_executavel() if _executavel() == CHROMIUM_CONTEINER else None)
 
 
 def _perfil(pasta: Path, preparar: PreparaContexto | None = None) -> PerfilNavegador:
@@ -131,3 +133,34 @@ async def test_login_assistido_expira_sem_travar(tmp_path: Path) -> None:
 
 def test_erro_do_navegador_e_base_comum() -> None:
     assert issubclass(LoginRequiredError, ErroNavegador)
+
+
+@pytest.mark.asyncio
+async def test_duas_aberturas_ao_mesmo_tempo_esperam_a_vez(tmp_path: Path) -> None:
+    """O Chromium não aceita dois processos no mesmo perfil: a segunda abertura espera."""
+    perfil = _perfil(tmp_path)
+    dentro = 0
+    maximo = 0
+
+    async def usar() -> None:
+        nonlocal dentro, maximo
+        async with perfil.abrir():
+            dentro += 1
+            maximo = max(maximo, dentro)
+            await asyncio.sleep(0.3)
+            dentro -= 1
+
+    await asyncio.gather(usar(), usar())
+
+    assert maximo == 1
+
+
+@pytest.mark.asyncio
+async def test_navegacao_recusada_vira_erro_do_navegador(tmp_path: Path) -> None:
+    async def preparar(contexto: BrowserContext) -> None:
+        await contexto.route("**/*", lambda rota: rota.abort("internetdisconnected"))
+
+    perfil = _perfil(tmp_path, preparar)
+    with pytest.raises(ErroNavegador, match="Confira a internet"):
+        async with perfil.pagina_logada(URL_CAIXA):
+            pass

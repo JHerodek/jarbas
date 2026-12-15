@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -18,6 +20,19 @@ TEMPO_LIMITE_PADRAO_MS = 30_000
 TEMPO_LOGIN_PADRAO_MS = 300_000
 
 PreparaContexto = Callable[[BrowserContext], Awaitable[None]]
+
+MENSAGEM_PAGINA_NAO_ABRIU = "Não consegui abrir a página. Confira a internet e tente de novo."
+
+# Uma trava por pasta de perfil: o Chromium não deixa dois processos usarem o mesmo perfil, e
+# as ferramentas rodam em threads (e laços) diferentes. Trava de thread, não de asyncio.
+_TRAVAS_DE_PERFIL: dict[str, threading.Lock] = {}
+_TRAVA_DO_REGISTRO = threading.Lock()
+
+
+def _trava_do_perfil(pasta: Path) -> threading.Lock:
+    chave = str(pasta.resolve())
+    with _TRAVA_DO_REGISTRO:
+        return _TRAVAS_DE_PERFIL.setdefault(chave, threading.Lock())
 
 
 def url_de_login(url: str, hosts_login: Sequence[str] = HOSTS_LOGIN_MICROSOFT) -> bool:
@@ -65,6 +80,17 @@ class PerfilNavegador:
     async def abrir(self, *, visivel: bool = False) -> AsyncIterator[BrowserContext]:
         """Abre o contexto persistente. `visivel=False` roda em segundo plano."""
         self._pasta.mkdir(parents=True, exist_ok=True)
+        trava = _trava_do_perfil(self._pasta)
+        # Espera fora do laço de eventos, para não travar quem usa o mesmo laço.
+        await asyncio.to_thread(trava.acquire)
+        try:
+            async with self._abrir_sem_trava(visivel) as contexto:
+                yield contexto
+        finally:
+            trava.release()
+
+    @asynccontextmanager
+    async def _abrir_sem_trava(self, visivel: bool) -> AsyncIterator[BrowserContext]:
         async with async_playwright() as playwright:
             try:
                 contexto = await playwright.chromium.launch_persistent_context(
@@ -131,5 +157,8 @@ class PerfilNavegador:
                 await pagina.goto(url, timeout=tempo_limite_ms)
             except PlaywrightTimeoutError as erro:
                 raise ErroNavegador("A página demorou demais para abrir.") from erro
+            except PlaywrightError as erro:
+                # Sem internet o Chromium recusa a navegação (ERR_INTERNET_DISCONNECTED etc.).
+                raise ErroNavegador(MENSAGEM_PAGINA_NAO_ABRIU) from erro
             await garantir_sessao(pagina, hosts_login)
             yield pagina
