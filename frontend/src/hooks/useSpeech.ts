@@ -6,10 +6,20 @@ import { useBocaStore } from '../avatar/bocaStore';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
+/** Traduz o erro do getUserMedia no motivo que o usuário consegue resolver. */
+export function motivoDoMicrofone(err: unknown): string {
+  const nome = err instanceof DOMException || err instanceof Error ? err.name : '';
+  if (nome === 'NotFoundError' || nome === 'OverconstrainedError') return voz.microfoneNaoEncontrado;
+  if (nome === 'NotReadableError' || nome === 'AbortError') return voz.microfoneEmUso;
+  if (nome === 'NotAllowedError' || nome === 'SecurityError') return voz.microfoneBloqueado;
+  return voz.acessoMicrofoneNegado;
+}
+
 export function useSpeech() {
   const [state, setState] = useState<SpeechState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [available, setAvailable] = useState(false);
+  const [unavailableReason, setUnavailableReason] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
@@ -17,7 +27,10 @@ export function useSpeech() {
   // Check if speech backend is available on mount
   useEffect(() => {
     fetchSpeechHealth()
-      .then((health) => setAvailable(health.available))
+      .then((health) => {
+        setAvailable(health.available);
+        setUnavailableReason(health.available ? null : (health.reason ?? null));
+      })
       .catch(() => setAvailable(false));
   }, []);
 
@@ -45,7 +58,7 @@ export function useSpeech() {
       setState('recording');
       useBocaStore.getState().definirOuvindo(true);
     } catch (err) {
-      setError(voz.acessoMicrofoneNegado);
+      setError(motivoDoMicrofone(err));
       setState('idle');
     }
   }, []);
@@ -90,6 +103,7 @@ export function useSpeech() {
     state,
     error,
     available,
+    unavailableReason,
     startRecording,
     stopRecording,
     isRecording: state === 'recording',

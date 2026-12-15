@@ -112,6 +112,7 @@ export function InputArea() {
     state: speechState,
     error: speechError,
     available: speechAvailable,
+    unavailableReason: speechUnavailableReason,
     startRecording,
     stopRecording,
   } = useSpeech();
@@ -698,6 +699,7 @@ export function InputArea() {
               onClick={handleMicClick}
               disabled={micDisabled}
               reason={micReason}
+              detail={speechUnavailableReason ?? undefined}
             />
             <button
               onClick={() => void sendMessage()}
