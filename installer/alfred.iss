@@ -102,7 +102,8 @@ begin
     { Dados do usuário: só apaga com confirmação. }
     Dados := ExpandConstant('{userappdata}\Alfred');
     if DirExists(Dados) then
-      if MsgBox('Apagar também os dados do Alfred (banco, perfil do navegador e sessão do WhatsApp) em' + #13#10 + Dados + '?', mbConfirmation, MB_YESNO) = IDYES then
+      { Desinstalação silenciosa (/SUPPRESSMSGBOXES) não pergunta e mantém os dados (IDNO). }
+      if SuppressibleMsgBox('Apagar também os dados do Alfred (banco, perfil do navegador e sessão do WhatsApp) em' + #13#10 + Dados + '?', mbConfirmation, MB_YESNO, IDNO) = IDYES then
         DelTree(Dados, True, True, True);
   end;
 end;
