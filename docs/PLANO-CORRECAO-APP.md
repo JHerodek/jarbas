@@ -51,10 +51,11 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
   - Retirar `SystemPanel`, `EnergyDashboard`, `CostComparison`, o botão no chat, o atalho, o estado `systemPanelOpen`, as chamadas e os textos. A telemetria real (CPU, RAM, tokens por segundo) fica.
   - Aceite: `grep -rn "CostComparison\|EnergyDashboard\|SystemPanel" frontend/src` vazio; vitest e build passam; FU-T01 confere a ausência do texto "Comparativo de custo".
   - Feito (conferido na `main` em 15/12/2026): nenhuma referência a `SystemPanel`, `EnergyDashboard` ou `CostComparison` em `frontend/src`. Falta só o teste de ponta a ponta confirmar a ausência (FU-T01).
-- [ ] **FU-T05** Avatar com rosto, conforme a referência · P0 · depende de: imagem de referência no repositório (`docs/design/referencia-avatar.png`, enviada pelo usuário)
+- [x] **FU-T05** Avatar com rosto, conforme a referência · P0 · depende de: imagem de referência no repositório (`docs/design/referencia-avatar.png`, enviada pelo usuário)
   - Malha de cabeça humana low-poly de frente: testa, sobrancelhas, olhos, nariz, lábios, maçãs do rosto, mandíbula, queixo e pescoço; vértices ciano com destaques âmbar e anéis de HUD ao redor. Em vez de girar 360°, um balanço leve de ±20°. A boca e o maxilar abrem com `mouthOpen`; os olhos piscam; os quatro estados continuam.
   - Arquivos: `frontend/src/avatar/malha.ts`, `projecao.ts`, `estados.ts`, `NeuralAvatar.tsx`, testes.
   - Aceite: vitest geométrico (dois olhos simétricos, nariz à frente do plano do rosto, região da boca abre); captura do Playwright com o avatar lado a lado com a referência para o usuário aprovar.
+  - Feito por decisão do usuário em 15/12/2026: o rosto já está no código (`frontend/src/avatar/malha.ts`, com nariz e boca que abre) e o usuário dispensou a comparação lado a lado com a referência.
 - [x] **FU-T06** Voz: fala · P0 · depende de: decisão abaixo
   - Hoje a fala depende da voz pt-BR do Windows (SAPI). Detectar a falta, explicar na tela e abrir `ms-settings:speech` com um botão. Alternativa maior (decisão pendente): voz neural offline embutida (Piper, pt-BR).
   - Aceite: teste da rota `/alfred/voz/disponivel` com e sem voz e mensagem na interface; passo manual no Windows.
