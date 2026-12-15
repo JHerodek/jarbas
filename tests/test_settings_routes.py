@@ -24,6 +24,8 @@ from alfred.storage.db import abrir, caminho_banco
 from alfred.storage.migrate import migrar
 
 CHAVE = "AIzaSyD-chave-de-teste-1234567890"
+ORIGEM = "http://127.0.0.1:8765"
+ORIGENS = frozenset({ORIGEM})
 
 
 @pytest.fixture
@@ -65,7 +67,13 @@ def _cliente(
         migrar(conexao)
         return conexao
 
-    registrar_rotas(app, abrir_banco=abrir_banco, login_m365=login, ambiente=ambiente or {})
+    registrar_rotas(
+        app,
+        abrir_banco=abrir_banco,
+        login_m365=login,
+        origens=ORIGENS,
+        ambiente=ambiente or {},
+    )
     yield TestClient(app)
 
 
@@ -215,3 +223,25 @@ def _esperar(cliente: TestClient, alvos: set[str]) -> dict[str, str]:
         if estado["estado"] in alvos or time.monotonic() > fim:
             return estado
         time.sleep(0.01)
+
+
+def test_todas_as_rotas_recusam_pedido_de_outra_pagina(cliente: TestClient) -> None:
+    de_fora = {"Origin": "https://site-mal-intencionado.example"}
+    chamadas = [
+        ("get", "/alfred/configuracoes", None),
+        ("put", "/alfred/configuracoes/chave-gemini", {"valor": CHAVE}),
+        ("put", "/alfred/configuracoes/motor", {"motor": "foundry"}),
+        ("put", "/alfred/configuracoes/pasta-onedrive", {"caminho": "C:/"}),
+        ("put", "/alfred/configuracoes/integracoes/outlook_web", {"ligada": True}),
+        ("get", "/alfred/configuracoes/microsoft-365", None),
+        ("post", "/alfred/configuracoes/microsoft-365/entrar", None),
+    ]
+    for metodo, caminho, corpo in chamadas:
+        resposta = getattr(cliente, metodo)(
+            caminho, headers=de_fora, **({"json": corpo} if corpo else {})
+        )
+        assert resposta.status_code == 403, (metodo, caminho)
+
+
+def test_a_propria_interface_continua_passando(cliente: TestClient) -> None:
+    assert cliente.get("/alfred/configuracoes", headers={"Origin": ORIGEM}).status_code == 200

@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.server.app import create_app
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from alfred.automations.app_scheduler import (
     funcoes_do_agendador,
@@ -66,6 +67,9 @@ VARIAVEL_SEM_NAVEGADOR = "ALFRED_SEM_NAVEGADOR"
 # Fixa o modelo do Gemini e desliga a escolha automática do mais rápido.
 VARIAVEL_MODELO_GEMINI = "ALFRED_MODELO_GEMINI"
 # Origens aceitas nas rotas que confirmam ações: só a própria interface local.
+# Só o próprio computador: um site que aponte seu DNS para 127.0.0.1 (DNS rebinding) chega com o
+# Host dele e é recusado, mesmo nos GET que o navegador manda sem cabeçalho Origin.
+HOSTS_PERMITIDOS = ("127.0.0.1", "localhost")
 ORIGENS_PERMITIDAS = frozenset({f"http://{HOST}:{PORTA}", f"http://localhost:{PORTA}"})
 PASTA_INTERFACE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 # A fila tenta de novo a cada minuto (spec ligar-tudo, F7-T06).
@@ -147,6 +151,7 @@ def construir_app(
     app: FastAPI = create_app(motor, modelo, engine_name=nome_motor)
     # Os serviços do app ficam disponíveis para as rotas que vêm nas próximas tarefas (F7-T02...).
     app.state.servicos = servicos
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(HOSTS_PERMITIDOS))
 
     @app.exception_handler(ErroSemMotor)
     async def sem_motor(_requisicao: Request, erro: ErroSemMotor) -> JSONResponse:
@@ -187,6 +192,7 @@ def construir_app(
             app,
             abrir_banco=abrir_banco,
             login_m365=login_m365,
+            origens=ORIGENS_PERMITIDAS,
             ambiente=os.environ if ambiente is None else ambiente,
             ao_mudar_integracao=(
                 (lambda _nome: servicos.sincronizar_whatsapp()) if servicos is not None else None

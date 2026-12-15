@@ -94,6 +94,7 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
   - Atualizar `CLAUDE.md`, `README.md`, `docs/design/LAYOUT.md` e `NOTICE` (Electron e Chromium, Foundry Local de licença proprietária da Microsoft).
 - [ ] **FU-T16** Fase de correção dos caçadores · P1 · depende de: todas
   - `/corrigir-e-revisar` até os dois caçadores não acharem mais nada.
+  - Rodada 1 (15/12/2026, sem a skill: `security-auditor` + 2 `code-reviewer`): ~30 achados, conferidos no código antes de corrigir. PR 1 (rotas): origem nas rotas de configuração, Host local (anti DNS rebinding), chave fora do `repr`, callback OAuth que não gasta a tentativa com `state` errado. Faltam: login ChatGPT robusto, bloqueios do event loop, agendador/resumos, interface; decisões do usuário (confirmação do Teams, expiração de ações, abrir terminal).
 
 ## Ordem sugerida
 
