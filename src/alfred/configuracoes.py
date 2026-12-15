@@ -28,7 +28,7 @@ from alfred.browser.profile import PerfilNavegador
 from alfred.storage.db import gravar_setting, ler_settings
 
 CHAVE_GEMINI = config.VARIAVEL_CHAVE_GEMINI
-MOTORES_VALIDOS = ("gemini", "foundry")
+MOTORES_VALIDOS = ("gemini", "foundry", "chatgpt")
 INTEGRACOES_VALIDAS = ("outlook_web", "teams_web", "whatsapp_baileys", "onedrive_folder")
 URL_MICROSOFT_365 = "https://outlook.office.com/mail/"
 PREFIXO_INTEGRACAO = "integracao."

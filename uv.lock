@@ -116,6 +116,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "comtypes", marker = "sys_platform == 'win32'" },
+    { name = "cryptography" },
     { name = "openjarvis", extra = ["inference-google", "server", "speech"] },
     { name = "openpyxl" },
     { name = "piper-tts" },
@@ -142,6 +143,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "comtypes", marker = "sys_platform == 'win32'", specifier = ">=1.4" },
+    { name = "cryptography", specifier = ">=42" },
     { name = "openjarvis", extras = ["server", "inference-google", "speech"], git = "https://github.com/open-jarvis/OpenJarvis?rev=049fae8e3cdbf4951e3516c20063d66ea40f1d6b" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "piper-tts", specifier = ">=1.3" },

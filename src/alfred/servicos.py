@@ -15,6 +15,8 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, TypeVar
 
+from openjarvis.engine._stubs import InferenceEngine
+
 from alfred.browser.profile import PerfilNavegador
 from alfred.channels import CanalWhatsApp
 from alfred.configuracoes import INTEGRACOES_VALIDAS, PREFIXO_INTEGRACAO
@@ -28,7 +30,7 @@ from alfred.engines.foundry import MODELO_PADRAO as MODELO_LOCAL
 from alfred.engines.foundry import ErroFoundry, FoundryEngine
 from alfred.engines.offline_queue import FilaOffline
 from alfred.engines.presets import criar_motor_nuvem
-from alfred.engines.router import RoteadorMotores
+from alfred.engines.router import RoteadorMotores, sonda_padrao
 from alfred.programas import Programa, descobrir_instalados, juntar_programas, ler_programas
 from alfred.storage.db import abrir, caminho_banco, ler_settings
 from alfred.storage.migrate import migrar
@@ -230,7 +232,14 @@ class Servicos:
 
         return self._obter("fila", construir)
 
-    def roteador(self, *, preferir_local: bool, modelo_nuvem: str | None = None) -> RoteadorMotores:
+    def roteador(
+        self,
+        *,
+        preferir_local: bool,
+        modelo_nuvem: str | None = None,
+        nuvem: InferenceEngine | None = None,
+        sonda: Callable[[], bool] | None = None,
+    ) -> RoteadorMotores:
         """Roteador de motores, criado uma vez (depois de `preparar_ambiente`) e reaproveitado.
 
         `preferir_local` vale só na primeira criação: o motor escolhido na tela fica no início.
@@ -239,10 +248,11 @@ class Servicos:
         return self._obter(
             "roteador",
             lambda: RoteadorMotores(
-                criar_motor_nuvem(),
+                nuvem or criar_motor_nuvem(),
                 _motor_local_ou_none(),
                 modelo_local=MODELO_LOCAL,
                 preferir_local=preferir_local,
                 modelo_nuvem=modelo_nuvem,
+                sonda=sonda or sonda_padrao,
             ),
         )

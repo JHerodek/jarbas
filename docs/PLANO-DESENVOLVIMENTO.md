@@ -525,6 +525,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T20 | O que o Alfred deve desligar, qual Teams, como abrir programas e o que confirmar? | Desligar o Windows e encerrar a chamada do Teams (app do PC, Ctrl+Shift+H); abrir programas por nome. Depois o usuário pediu: bloquear, encerrar a chamada e abrir programas sem confirmação; só desligar o Windows confirma. Programas: todos os instalados (atalhos do Menu Iniciar) mais a lista cadastrada em Configurações. |
 | 15/12/2026 | FU-T05 | O avatar com rosto já está no código; comparar lado a lado com a referência antes de fechar? | Considerar feito, sem nova comparação. |
 | 15/12/2026 | FU-T17 | Como integrar o ChatGPT sem saber se a OpenAI permite login de terceiros com a assinatura? | Pesquisar nas fontes oficiais da OpenAI e propor em spec antes de codar; nada de automação de navegador não oficial. |
+| 15/12/2026 | FU-T17 | Aprovar a spec do motor OpenAI e implementar o login com a conta do ChatGPT (uso do plano, em preview)? | Aprovada. Implementar o login com a conta do ChatGPT; o modo por chave de API fica para depois. |
 
 ## 8. Estratégia de testes
 

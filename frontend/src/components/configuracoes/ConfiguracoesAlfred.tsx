@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { LoginChatGPT } from './LoginChatGPT';
 import { ProgramasExtras } from './ProgramasExtras';
+import { chatgpt as chatgptTextos } from '../../i18n/pt-BR/chatgpt';
 import { configuracoesAlfred as t } from '../../i18n/pt-BR/configuracoes-alfred';
 import {
   entrarMicrosoft365,
@@ -114,6 +116,7 @@ export function ConfiguracoesAlfredPage() {
           >
             <option value="gemini">{t.motor.gemini}</option>
             <option value="foundry">{t.motor.foundry}</option>
+            <option value="chatgpt">{chatgptTextos.opcaoMotor}</option>
           </select>
         </label>
         <p className="text-xs text-[var(--color-text-tertiary)]">{t.motor.principal}</p>
@@ -173,6 +176,8 @@ export function ConfiguracoesAlfredPage() {
           {t.onedrive.salvar}
         </button>
       </section>
+
+      <LoginChatGPT />
 
       <ProgramasExtras />
 

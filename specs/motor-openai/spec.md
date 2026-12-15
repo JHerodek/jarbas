@@ -1,7 +1,7 @@
 # Motor OpenAI (ChatGPT) por chave de API
 
 - **Tarefa do plano:** FU-T17
-- **Status:** rascunho
+- **Status:** login com a conta do ChatGPT implementado (aprovada pelo usuário em 15/12/2026); modo chave de API ainda não implementado
 
 ## Objetivo
 
@@ -73,14 +73,19 @@ Nenhuma nova. As ações externas continuam passando pelo portão (`tools/confir
 
 ## Critérios de aceite
 
-- **CA-1:** `presets.resolver("openai")` sem chave levanta `ErroChaveAusente` com a mensagem em pt-BR; com a chave no ambiente, devolve o motor sem expor a chave (`tests/engines/test_presets.py`).
-- **CA-2:** a chave digitada na tela é guardada só no SQLite e a rota devolve apenas os 4 últimos caracteres (`tests/test_configuracoes.py`).
-- **CA-3:** os três motores (Claude, Gemini, OpenAI) usam o mesmo registro de ferramentas; teste que compara a lista exposta a cada motor.
-- **CA-4:** nenhum teste chama a API real nem abre navegador; o servidor OAuth, o endpoint de token e a Responses API são falsos.
-- **CA-6:** o fluxo OAuth gera `state`, `nonce` e PKCE novos por tentativa, rejeita `state` diferente e callback com `client_id` trocado, e recusa token sem o escopo `chatgpt.tokens.use.direct`.
-- **CA-7:** o pedido à Responses API sai com `store: false`, `stream: true` e sem os campos recusados; o token é renovado antes de expirar e as credenciais novas substituem as antigas juntas.
-- **CA-8:** token, refresh token e ID token nunca aparecem em log, mensagem de erro, resposta de rota ou ao motor (teste que varre a saída).
-- **CA-5:** a tela mostra o aviso de cobrança separada e o estado desligado por padrão (`npm --prefix frontend test`).
+- **CA-1:** o motor `chatgpt` converte mensagens e ferramentas para a API Responses com `store: false`, `stream: true` e sem os campos recusados; lê texto, uso e chamadas de ferramenta do fluxo (`tests/engines/test_chatgpt.py`).
+- **CA-2:** a tela só recebe estado, e-mail e modelo; credenciais ficam só no SQLite local e nenhuma rota as devolve (`tests/engines/test_chatgpt_login.py::test_rotas_nunca_devolvem_token`).
+- **CA-3:** o motor ChatGPT usa os mesmos esquemas do registro de ferramentas que o Gemini; o chat não muda (`esquemas_para_motor`).
+- **CA-4:** nenhum teste chama a API real nem abre navegador; OAuth, token e Responses são falsos (`httpx.MockTransport`), e o callback é um pedido real ao loopback.
+- **CA-5:** a tela mostra o aviso de preview e de uso descontado do plano, e fica desligada por padrão (`npm --prefix frontend test`).
+- **CA-6:** o fluxo gera `state`, `nonce` e PKCE novos por tentativa, rejeita `state` diferente e `client_id` trocado, e recusa token sem o escopo `chatgpt.tokens.use.direct`, ID token com assinatura, emissor, audiência, validade ou nonce errados (`tests/engines/test_chatgpt_auth.py`).
+- **CA-7:** o token é renovado antes de vencer e depois de um 401; access, refresh, escopos e validade são trocados juntos; só refresh inutilizável apaga o login, falha de rede não.
+- **CA-8:** token, refresh token e ID token não aparecem em `repr`, mensagem de erro nem resposta de rota (testes acima).
+
+## Não implementado ainda
+
+- Modo "chave de API da OpenAI" (preset com `OPENAI_API_KEY`).
+- Verificação com conta real: o formato das ferramentas na API Responses (campo `tools` de nível superior versus agrupadas em namespaces, como a página de limitações do preview sugere) não foi comprovado contra o servidor da OpenAI.
 
 ## Segurança
 

@@ -43,3 +43,8 @@ def gravar_setting(conexao: sqlite3.Connection, chave: str, valor: str) -> None:
         "ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor",
         (chave, valor),
     )
+
+
+def apagar_setting(conexao: sqlite3.Connection, chave: str) -> None:
+    """Apaga uma configuração da tabela `settings` (sem erro se ela não existir)."""
+    conexao.execute("DELETE FROM settings WHERE chave = ?", (chave,))
