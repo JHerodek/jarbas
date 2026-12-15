@@ -8,6 +8,10 @@ from typing import TYPE_CHECKING, Any
 
 from alfred.tools.registry import Ferramenta
 
+MENSAGEM_RESUMO_ADIADO = (
+    "{nome}: não consegui resumir agora. Tento de novo da próxima vez, sem perder as mensagens."
+)
+
 if TYPE_CHECKING:
     from alfred.servicos import Servicos
 

@@ -267,3 +267,40 @@ def test_resumir_sem_novidades_avisa(tmp_path: Path) -> None:
     saida = criar_catalogo(servicos)["resumir_whatsapp"].executor({})
 
     assert "Nenhuma conversa do WhatsApp tem mensagens novas." in saida
+
+
+class MotorQueFalhaNaSegunda:
+    def __init__(self) -> None:
+        self.chamadas = 0
+        self.falhar = True
+
+    def gerar_sem_nuvem_de_reserva(
+        self, messages: Any, *, model: str, **kwargs: Any
+    ) -> dict[str, Any]:
+        self.chamadas += 1
+        if self.falhar and self.chamadas == 2:
+            raise RuntimeError("motor caiu")
+        return {"content": "RESUMO FALSO"}
+
+
+def test_conversa_que_falha_nao_faz_perder_o_resumo_da_outra(tmp_path: Path) -> None:
+    _banco(tmp_path, ligada=True)
+    canal = CanalFalso()
+    motor = MotorQueFalhaNaSegunda()
+    servicos = _servicos(tmp_path, canal, roteador=lambda: motor)
+    servicos.sincronizar_whatsapp()
+    canal.handlers[0](_mensagem("Primeira conversa."))
+    canal.handlers[0](
+        _mensagem("Segunda conversa.", conversa="5511888880000@s.whatsapp.net", message_id="m2")
+    )
+
+    saida = criar_catalogo(servicos)["resumir_whatsapp"].executor({})
+
+    assert "RESUMO FALSO" in saida
+    assert "não consegui resumir agora" in saida
+
+    # A que falhou não foi marcada como resumida: a próxima rodada resume só ela.
+    motor.falhar = False
+    segunda = criar_catalogo(servicos)["resumir_whatsapp"].executor({})
+    assert "RESUMO FALSO" in segunda and "não consegui" not in segunda
+    assert motor.chamadas == 3
