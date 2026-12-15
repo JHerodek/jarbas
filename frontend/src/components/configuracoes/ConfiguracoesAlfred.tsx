@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChaveOpenAI } from './ChaveOpenAI';
 import { LoginChatGPT } from './LoginChatGPT';
 import { ProgramasExtras } from './ProgramasExtras';
 import { chatgpt as chatgptTextos } from '../../i18n/pt-BR/chatgpt';
+import { openai as openaiTextos } from '../../i18n/pt-BR/openai';
 import { configuracoesAlfred as t } from '../../i18n/pt-BR/configuracoes-alfred';
 import {
   entrarMicrosoft365,
@@ -52,7 +54,9 @@ export function ConfiguracoesAlfredPage() {
     try {
       const atual = await lerConfiguracoesAlfred();
       setDados(atual);
-      setPasta((digitada) => pastaAposCarregar(atual.pasta_onedrive ?? '', digitada, sincronizarPasta));
+      setPasta((digitada) =>
+        pastaAposCarregar(atual.pasta_onedrive ?? '', digitada, sincronizarPasta),
+      );
       setErroCarregar(false);
     } catch {
       setErroCarregar(true);
@@ -61,14 +65,18 @@ export function ConfiguracoesAlfredPage() {
 
   useEffect(() => {
     void carregar(true);
-    void lerEstadoM365().then(setM365).catch(() => setM365(null));
+    void lerEstadoM365()
+      .then(setM365)
+      .catch(() => setM365(null));
   }, []);
 
   // Enquanto a janela do Microsoft 365 está aberta, confere o estado a cada 2 s.
   useEffect(() => {
     if (m365?.estado !== 'aguardando') return undefined;
     const intervalo = setInterval(() => {
-      void lerEstadoM365().then(setM365).catch(() => undefined);
+      void lerEstadoM365()
+        .then(setM365)
+        .catch(() => undefined);
     }, 2000);
     return () => clearInterval(intervalo);
   }, [m365?.estado]);
@@ -103,20 +111,29 @@ export function ConfiguracoesAlfredPage() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-8 p-6">
       <h1 className="text-xl font-semibold">{t.titulo}</h1>
-      {aviso && <p role="status" className="text-sm">{aviso}</p>}
+      {aviso && (
+        <p role="status" className="text-sm">
+          {aviso}
+        </p>
+      )}
 
       <section aria-labelledby="sec-motor" className="flex flex-col gap-2">
-        <h2 id="sec-motor" className="font-medium">{t.secoes.motor}</h2>
+        <h2 id="sec-motor" className="font-medium">
+          {t.secoes.motor}
+        </h2>
         <label className="flex flex-col gap-1 text-sm">
           {t.secoes.motor}
           <select
             value={dados.motor_ativo}
-            onChange={(e) => void aoSalvar(salvarMotor(e.target.value), t.falhaSalvar, t.motor.reinicio)}
+            onChange={(e) =>
+              void aoSalvar(salvarMotor(e.target.value), t.falhaSalvar, t.motor.reinicio)
+            }
             className="rounded-md border border-[var(--color-border)] bg-transparent p-2"
           >
             <option value="gemini">{t.motor.gemini}</option>
             <option value="foundry">{t.motor.foundry}</option>
             <option value="chatgpt">{chatgptTextos.opcaoMotor}</option>
+            <option value="openai">{openaiTextos.opcaoMotor}</option>
           </select>
         </label>
         <p className="text-xs text-[var(--color-text-tertiary)]">{t.motor.principal}</p>
@@ -124,13 +141,17 @@ export function ConfiguracoesAlfredPage() {
       </section>
 
       <section aria-labelledby="sec-chave" className="flex flex-col gap-2">
-        <h2 id="sec-chave" className="font-medium">{t.secoes.chave}</h2>
+        <h2 id="sec-chave" className="font-medium">
+          {t.secoes.chave}
+        </h2>
         <p className="text-sm">
           {dados.chave_gemini.mascarada
             ? `${t.chave.guardada} ${dados.chave_gemini.mascarada}`
             : t.chave.semChave}
         </p>
-        {ambiente && <p className="text-xs text-[var(--color-text-tertiary)]">{t.chave.doAmbiente}</p>}
+        {ambiente && (
+          <p className="text-xs text-[var(--color-text-tertiary)]">{t.chave.doAmbiente}</p>
+        )}
         <label className="flex flex-col gap-1 text-sm">
           {t.chave.campo}
           <input
@@ -157,7 +178,9 @@ export function ConfiguracoesAlfredPage() {
       </section>
 
       <section aria-labelledby="sec-onedrive" className="flex flex-col gap-2">
-        <h2 id="sec-onedrive" className="font-medium">{t.secoes.onedrive}</h2>
+        <h2 id="sec-onedrive" className="font-medium">
+          {t.secoes.onedrive}
+        </h2>
         {!dados.pasta_onedrive && <p className="text-sm">{t.onedrive.semPasta}</p>}
         <label className="flex flex-col gap-1 text-sm">
           {t.onedrive.campo}
@@ -178,11 +201,14 @@ export function ConfiguracoesAlfredPage() {
       </section>
 
       <LoginChatGPT />
+      <ChaveOpenAI />
 
       <ProgramasExtras />
 
       <section aria-labelledby="sec-integracoes" className="flex flex-col gap-2">
-        <h2 id="sec-integracoes" className="font-medium">{t.secoes.integracoes}</h2>
+        <h2 id="sec-integracoes" className="font-medium">
+          {t.secoes.integracoes}
+        </h2>
         {INTEGRACOES_EXIBIDAS.map((nome) => {
           const ligada = dados.integracoes[nome] === true;
           return (
@@ -197,14 +223,18 @@ export function ConfiguracoesAlfredPage() {
                   void aoSalvar(salvarIntegracao(nome, e.target.checked), t.falhaSalvar, t.salvo)
                 }
               />
-              <span className="sr-only">{ligada ? t.integracoes.ligada : t.integracoes.desligada}</span>
+              <span className="sr-only">
+                {ligada ? t.integracoes.ligada : t.integracoes.desligada}
+              </span>
             </label>
           );
         })}
       </section>
 
       <section aria-labelledby="sec-m365" className="flex flex-col gap-2">
-        <h2 id="sec-m365" className="font-medium">{t.secoes.microsoft365}</h2>
+        <h2 id="sec-m365" className="font-medium">
+          {t.secoes.microsoft365}
+        </h2>
         <p className="text-sm">{textoEstadoM365(m365)}</p>
         <button
           type="button"
@@ -225,7 +255,9 @@ export function ConfiguracoesAlfredPage() {
       </section>
 
       <section aria-labelledby="sec-whatsapp" className="flex flex-col gap-2">
-        <h2 id="sec-whatsapp" className="font-medium">{t.secoes.whatsapp}</h2>
+        <h2 id="sec-whatsapp" className="font-medium">
+          {t.secoes.whatsapp}
+        </h2>
         <p className="text-sm">{t.whatsapp.texto}</p>
       </section>
     </main>

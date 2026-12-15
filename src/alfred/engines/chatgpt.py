@@ -193,9 +193,29 @@ def consumir_resposta(linhas: Iterator[str], *, modelo: str) -> dict[str, Any]:
     return resultado
 
 
-def _erro_http(status: int) -> ErroChatGPT:
+PREFIXOS_CONVERSA = ("gpt-", "o1", "o3", "o4", "chatgpt-")
+PALAVRAS_FORA = (
+    "audio",
+    "realtime",
+    "transcribe",
+    "tts",
+    "image",
+    "embedding",
+    "moderation",
+    "search",
+)
+
+
+def _modelo_de_conversa(identificador: str) -> bool:
+    """Na lista da chave de API vêm também voz, imagem e embeddings; só interessa conversa."""
+    return identificador.startswith(PREFIXOS_CONVERSA) and not any(
+        p in identificador for p in PALAVRAS_FORA
+    )
+
+
+def _erro_http(status: int, autenticacao: str = MENSAGEM_AUTENTICACAO) -> ErroChatGPT:
     if status in (401, 403):
-        return ErroChatGPT(MENSAGEM_AUTENTICACAO, status)
+        return ErroChatGPT(autenticacao, status)
     if status == 429:
         return ErroChatGPT(MENSAGEM_COTA, status)
     return ErroChatGPT(f"{MENSAGEM_GENERICA} (HTTP {status})", status)
@@ -213,8 +233,10 @@ class ChatGPTEngine(InferenceEngine):  # type: ignore[misc]
         provedor_token: Callable[[bool], str],
         *,
         cliente: httpx.Client | None = None,
+        mensagem_autenticacao: str = MENSAGEM_AUTENTICACAO,
     ) -> None:
         self._provedor_token = provedor_token
+        self._autenticacao = mensagem_autenticacao
         self._cliente = cliente or httpx.Client(timeout=TIMEOUT_SEGUNDOS)
 
     def _enviar(self, corpo: dict[str, Any], *, renovar: bool) -> dict[str, Any]:
@@ -232,7 +254,7 @@ class ChatGPTEngine(InferenceEngine):  # type: ignore[misc]
                     raise _Renovar
                 if resposta.status_code != 200:
                     resposta.read()  # drena sem usar o corpo: ele pode ecoar dados do pedido
-                    raise _erro_http(resposta.status_code)
+                    raise _erro_http(resposta.status_code, self._autenticacao)
                 return consumir_resposta(resposta.iter_lines(), modelo=str(corpo["model"]))
         except httpx.HTTPError as erro:
             raise EngineConnectionError(MENSAGEM_REDE) from erro
@@ -277,11 +299,22 @@ class ChatGPTEngine(InferenceEngine):  # type: ignore[misc]
         except httpx.HTTPError as erro:
             raise EngineConnectionError(MENSAGEM_REDE) from erro
         if resposta.status_code != 200:
-            raise _erro_http(resposta.status_code)
+            raise _erro_http(resposta.status_code, self._autenticacao)
         try:
-            modelos = resposta.json().get("models", [])
+            corpo = resposta.json()
+            modelos = corpo.get("models", [])
+            catalogo = corpo.get("data", [])
         except (ValueError, AttributeError):
             return []
+        if (
+            catalogo
+        ):  # chave de API: lista padrão `{"data": [{"id": ...}]}`, com modelos de todo tipo
+            ids = sorted(
+                str(m["id"])
+                for m in catalogo
+                if isinstance(m, dict) and isinstance(m.get("id"), str)
+            )
+            return [i for i in ids if _modelo_de_conversa(i)]
         return [
             str(m["slug"])
             for m in modelos
