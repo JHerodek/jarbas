@@ -537,6 +537,7 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T21 | O login do Microsoft 365 fica em Configurações; o usuário esperava uma aba. Onde fica? | Aba própria no menu (Recomendado); Configurações só aponta para ela. O WhatsApp também ganhou a aba que o texto já citava. |
 | 15/12/2026 | FU-T21 | O Alfred não tem anexo de imagem (nem tela, nem servidor). Criar? | Sim, escrever a spec antes (Recomendado). |
 | 15/12/2026 | FU-T21 | A chave do Gemini só tinha o formato conferido ao salvar, e a troca de motor só valia ao reabrir. O que muda? | Pedido do usuário: a chave é testada no Google ao salvar (recusada não é gravada; sem rede, grava com aviso); Gemini e Foundry trocam na hora; falha do motor vira mensagem em português em vez de 500 sem texto. |
+| 15/12/2026 | FU-T22 | Ao abrir o app aparecem duas janelas, uma preta. Por quê? | A janela era criada cedo demais por um segundo disparo do app (atalho ou início com o Windows) enquanto o servidor ainda subia, e depois o fluxo normal criava outra. Agora não se cria janela antes de o servidor responder. |
 
 ## 8. Estratégia de testes
 

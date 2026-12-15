@@ -21,8 +21,10 @@ let janela = null;
 let bandeja = null;
 let servidor = null; // processo filho, só se foi este app que o subiu
 let saindo = false;
+let servidorPronto = false;
 
-const minimizado = logica.iniciaMinimizado(process.argv);
+// Começa oculto só no início automático; um segundo disparo do app antes de ficar pronto desfaz isso.
+let iniciarOculto = logica.iniciaMinimizado(process.argv);
 
 function checarSaude() {
   return new Promise((resolve) => {
@@ -107,7 +109,7 @@ function criarJanela() {
   });
   janela.removeMenu();
   janela.loadURL(URL_LOCAL);
-  if (!minimizado) janela.once('ready-to-show', () => janela.show());
+  if (!iniciarOculto) janela.once('ready-to-show', () => janela.show());
 
   // O X esconde na bandeja; só "Sair" encerra.
   janela.on('close', (evento) => {
@@ -128,8 +130,18 @@ function criarJanela() {
   });
 }
 
+function janelaViva() {
+  return janela !== null && !janela.isDestroyed();
+}
+
 function abrirJanela() {
-  if (!janela) criarJanela();
+  const acao = logica.acaoAoAbrir({ servidorPronto, janelaViva: janelaViva() });
+  if (acao === 'adiar') {
+    // O servidor ainda sobe: a janela abre (visível) assim que ele responder.
+    iniciarOculto = false;
+    return;
+  }
+  if (acao === 'criar') criarJanela();
   if (janela.isMinimized()) janela.restore();
   janela.show();
   janela.focus();
@@ -212,6 +224,7 @@ if (!app.requestSingleInstanceLock()) {
         return;
       }
     }
-    criarJanela();
+    servidorPronto = true;
+    if (!janelaViva()) criarJanela();
   });
 }

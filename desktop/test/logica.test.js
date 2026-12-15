@@ -80,3 +80,13 @@ test('esperarServidor desiste depois das tentativas e para quando responde', asy
   assert.equal(await l.esperarServidor(async () => { chamadas += 1; return false; }, { tentativas: 4, esperar: sem }), false);
   assert.equal(chamadas, 4);
 });
+
+test('acaoAoAbrir não cria janela antes de o servidor responder (evita a janela preta duplicada)', () => {
+  assert.equal(l.acaoAoAbrir({ servidorPronto: false, janelaViva: false }), 'adiar');
+  assert.equal(l.acaoAoAbrir({ servidorPronto: false, janelaViva: true }), 'adiar');
+});
+
+test('acaoAoAbrir cria a janela só quando não há uma viva e mostra a que existe', () => {
+  assert.equal(l.acaoAoAbrir({ servidorPronto: true, janelaViva: false }), 'criar');
+  assert.equal(l.acaoAoAbrir({ servidorPronto: true, janelaViva: true }), 'mostrar');
+});

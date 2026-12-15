@@ -87,7 +87,18 @@ async function esperarServidor(checar, { tentativas = 120, intervaloMs = 500, es
   return false;
 }
 
+/**
+ * O que fazer quando pedem para abrir a janela (segundo disparo do app, bandeja).
+ * Antes de o servidor responder não se cria janela: ela carregaria uma página que ainda não
+ * existe e ficaria preta, e a janela criada depois seria uma segunda.
+ */
+function acaoAoAbrir({ servidorPronto, janelaViva }) {
+  if (!servidorPronto) return 'adiar';
+  return janelaViva ? 'mostrar' : 'criar';
+}
+
 module.exports = {
+  acaoAoAbrir,
   HOST,
   PORTA_PADRAO,
   urlLocal,
