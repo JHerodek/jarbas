@@ -31,7 +31,7 @@ export function PainelAvatar({ aberto, onAlternar, children }: Props) {
 
   if (!aberto) {
     return (
-      <div className="hidden xl:flex shrink-0 items-start p-2">
+      <div className="hidden lg:flex shrink-0 items-start p-2">
         <button
           type="button"
           onClick={onAlternar}
@@ -47,7 +47,7 @@ export function PainelAvatar({ aberto, onAlternar, children }: Props) {
   return (
     <section
       aria-label={central.avatar.titulo}
-      className="hidden xl:flex w-80 2xl:w-[26rem] shrink-0 flex-col gap-3 overflow-y-auto p-3"
+      className="hidden lg:flex w-72 xl:w-80 2xl:w-[26rem] shrink-0 flex-col gap-3 overflow-y-auto p-3"
     >
       <div className="flex items-center justify-between">
         <h2 className="titulo-painel">{central.avatar.titulo}</h2>
