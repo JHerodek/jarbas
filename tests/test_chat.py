@@ -364,3 +364,29 @@ def test_confirmar_mostra_o_que_a_ferramenta_devolveu_e_nao_um_feito_falso() -> 
     )
 
     assert resposta.json()["mensagem"] == "Não consegui agendar o desligamento."
+
+
+def test_erro_inesperado_de_ferramenta_e_logado_so_com_o_tipo(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def quebra(_argumentos: Mapping[str, Any]) -> str:
+        raise RuntimeError("C:\\Users\\pessoa\\segredo.txt")
+
+    ferramenta = Ferramenta(
+        nome="quebra",
+        tipo=TipoFerramenta.LEITURA,
+        descricao="Ferramenta que sempre falha.",
+        executor=quebra,
+        descrever=lambda _argumentos: "Falhar",
+    )
+    motor = MotorRoteiro(
+        "nuvem", [{"content": "", "tool_calls": [_chamada("quebra")]}, {"content": "ok"}]
+    )
+
+    with caplog.at_level("WARNING", logger="alfred.chat"):
+        conversar(TURNO, motor=motor, modelo="m", portao=_portao({"quebra": ferramenta}))
+
+    assert "quebra falhou: RuntimeError" in caplog.text
+    assert "segredo" not in caplog.text
+    resultado = [m for m in motor.recebidas[1] if m.role.value == "tool"][0]
+    assert resultado.content == alfred_chat.MENSAGEM_ERRO_FERRAMENTA

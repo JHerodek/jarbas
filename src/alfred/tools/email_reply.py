@@ -65,6 +65,7 @@ def redigir_resposta(
 _ID_VALIDO = re.compile(r"[\w=%-]{1,300}")
 ID_INVALIDO = "O identificador do e-mail é inválido."
 EMAIL_NAO_ABERTO = "Não consegui abrir o e-mail para conferir o destinatário."
+TEXTO_INVALIDO = "A resposta está vazia ou não é um texto."
 
 
 class ErroResposta(Exception):
@@ -93,25 +94,33 @@ def criar_ferramenta_responder(
             raise ErroResposta(ID_INVALIDO)
         return id_mensagem
 
+    def validar_texto(argumentos: Mapping[str, Any]) -> str:
+        texto = argumentos.get("texto")
+        if not isinstance(texto, str) or not texto.strip():
+            raise ErroResposta(TEXTO_INVALIDO)
+        return texto
+
     def descrever(argumentos: Mapping[str, Any]) -> str:
         try:
             id_mensagem = validar_id(argumentos)
+            texto = validar_texto(argumentos)
         except ErroResposta as erro:
             return f"Não será enviado: {erro}"
         try:
             email = abrir_email(id_mensagem)
         except Exception:
             return f"Não será enviado: {EMAIL_NAO_ABERTO}"
-        return descrever_envio(email, argumentos.get("texto", ""))
+        return descrever_envio(email, texto)
 
     def executor(argumentos: Mapping[str, Any]) -> str:
         id_mensagem = validar_id(argumentos)
+        texto = validar_texto(argumentos)
         # Sem prévia válida o usuário não viu o destinatário: reabre o e-mail e recusa se falhar.
         try:
             abrir_email(id_mensagem)
         except Exception as erro:
             raise ErroResposta(EMAIL_NAO_ABERTO) from erro
-        enviador.enviar(id_mensagem, str(argumentos["texto"]))
+        enviador.enviar(id_mensagem, texto)
         return "Resposta enviada."
 
     return Ferramenta(
