@@ -163,7 +163,32 @@ def test_nuvem_e_foundry_fora_geram_erro_em_portugues() -> None:
     with pytest.raises(ErroSemMotor, match="Não há motor disponível") as erro:
         roteador.generate(MENSAGENS, model=MODELO_NUVEM)
 
-    assert str(erro.value) == MENSAGEM_SEM_MOTOR
+    assert str(erro.value).startswith(MENSAGEM_SEM_MOTOR)
+    assert "Motivo do Gemini: sem conexão com o Google" in str(erro.value)
+
+
+def test_sem_foundry_a_sonda_fora_nao_impede_de_tentar_o_gemini() -> None:
+    nuvem = MotorFalso("nuvem")
+    roteador = RoteadorMotores(
+        nuvem, None, modelo_local=MODELO_LOCAL, sonda=Sonda(False), relogio=Relogio()
+    )
+
+    resposta = roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert resposta["motor"] == NOME_NUVEM
+
+
+def test_limite_de_uso_aparece_como_motivo_na_mensagem() -> None:
+    class Cota(Exception):
+        code = 429
+
+    nuvem = MotorFalso("nuvem", erro=Cota("cota"))
+    roteador = RoteadorMotores(
+        nuvem, None, modelo_local=MODELO_LOCAL, sonda=Sonda(True), relogio=Relogio()
+    )
+
+    with pytest.raises(ErroSemMotor, match="limite de uso do plano gratuito"):
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
 
 
 def test_sonda_fora_pula_a_nuvem_sem_esperar() -> None:

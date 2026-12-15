@@ -53,6 +53,17 @@ def codigo_http(exc: BaseException) -> int | None:
     return valor if isinstance(valor, int) else None
 
 
+def descrever_falha_de_rede(exc: BaseException) -> str:
+    """Motivo curto, em pt-BR e sem dados sensíveis, de uma falha recuperável da nuvem."""
+    if codigo_http(exc) == 429:
+        return "o limite de uso do plano gratuito foi atingido"
+    if isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower():
+        return "o Google demorou demais para responder"
+    if isinstance(exc, (EngineConnectionError, ConnectionError, OSError)):
+        return "sem conexão com o Google (confira internet, VPN ou proxy)"
+    return f"erro {type(exc).__name__}"
+
+
 def e_falha_recuperavel(exc: BaseException) -> bool:
     """Rede fora, tempo esgotado ou cota (429): o pedido vai para o Foundry Local."""
     if isinstance(exc, (EngineConnectionError, TimeoutError, ConnectionError, OSError)):
@@ -95,12 +106,21 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         self._nuvem_online: bool | None = None
         self._verificado_em = 0.0
         self.ultimo_motor: str | None = None
+        self._ultimo_erro_nuvem: BaseException | None = None
+
+    def _erro_sem_motor(self) -> ErroSemMotor:
+        """Erro para a tela, com o motivo da última falha da nuvem quando houve uma."""
+        if self._ultimo_erro_nuvem is None:
+            return ErroSemMotor(MENSAGEM_SEM_MOTOR)
+        motivo = descrever_falha_de_rede(self._ultimo_erro_nuvem)
+        return ErroSemMotor(f"{MENSAGEM_SEM_MOTOR} Motivo do Gemini: {motivo}.")
 
     def _traduzir(self, modelo: str) -> str:
         return self._substituicoes.get(modelo, modelo)
 
-    def _nuvem_falhou(self) -> None:
+    def _nuvem_falhou(self, erro: BaseException | None = None) -> None:
         """Avisa quem escolhe o modelo (a escolha automática) de que a nuvem falhou."""
+        self._ultimo_erro_nuvem = erro
         if self._ao_falhar_nuvem is not None:
             try:
                 self._ao_falhar_nuvem()
@@ -113,6 +133,11 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             self._nuvem_online = self._sonda()
             self._verificado_em = agora
         return self._nuvem_online
+
+    def _tentar_nuvem(self) -> bool:
+        """A sonda é só um atalho para ir ao Foundry sem esperar. Ela erra (DNS lento, VPN,
+        proxy). Sem Foundry para onde ir, a chamada de verdade é que decide."""
+        return self._nuvem_disponivel() or self._local is None
 
     def estado(self) -> dict[str, Any]:
         """Estado para a interface: qual motor respondeu por último e se a nuvem está no ar."""
@@ -146,7 +171,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             return self._generate_local_primeiro(
                 messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
             )
-        if self._nuvem_disponivel():
+        if self._tentar_nuvem():
             try:
                 resposta = self._nuvem.generate(
                     messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
@@ -154,7 +179,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 self.ultimo_motor = NOME_NUVEM
                 return {**resposta, "motor": NOME_NUVEM}
             except Exception as exc:
-                self._nuvem_falhou()
+                self._nuvem_falhou(exc)
                 if not e_falha_recuperavel(exc):
                     raise
                 self._marcar_nuvem_fora()
@@ -176,20 +201,20 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 )
             except ErroSemMotor:
                 pass
-        if self._nuvem_disponivel():
+        if self._tentar_nuvem():
             try:
                 resposta = self._nuvem.generate(
                     messages, model=model, temperature=temperature, max_tokens=max_tokens, **kwargs
                 )
             except Exception as exc:
-                self._nuvem_falhou()
+                self._nuvem_falhou(exc)
                 if not e_falha_recuperavel(exc):
                     raise
                 self._marcar_nuvem_fora()
             else:
                 self.ultimo_motor = NOME_NUVEM
                 return {**resposta, "motor": NOME_NUVEM}
-        raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
+        raise self._erro_sem_motor()
 
     def gerar_sem_nuvem_de_reserva(
         self,
@@ -231,7 +256,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         except Exception as exc:
             if not e_falha_recuperavel(exc):
                 raise
-            raise ErroSemMotor(MENSAGEM_SEM_MOTOR) from exc
+            raise self._erro_sem_motor() from exc
         self.ultimo_motor = NOME_LOCAL
         return {**resposta, "motor": NOME_LOCAL}
 
@@ -263,7 +288,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 except Exception as exc:
                     if not e_falha_recuperavel(exc) or not primeiro:
                         raise
-            if await asyncio.to_thread(self._nuvem_disponivel):
+            if await asyncio.to_thread(self._tentar_nuvem):
                 try:
                     async for pedaco in self._nuvem.stream(
                         messages,
@@ -276,12 +301,12 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                     self.ultimo_motor = NOME_NUVEM
                     return
                 except Exception as exc:
-                    self._nuvem_falhou()
+                    self._nuvem_falhou(exc)
                     if not e_falha_recuperavel(exc):
                         raise
                     self._marcar_nuvem_fora()
-            raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
-        if await asyncio.to_thread(self._nuvem_disponivel):
+            raise self._erro_sem_motor()
+        if await asyncio.to_thread(self._tentar_nuvem):
             try:
                 primeiro = True
                 async for pedaco in self._nuvem.stream(
@@ -292,7 +317,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 self.ultimo_motor = NOME_NUVEM
                 return
             except Exception as exc:
-                self._nuvem_falhou()
+                self._nuvem_falhou(exc)
                 if not e_falha_recuperavel(exc) or not primeiro:
                     raise
                 self._marcar_nuvem_fora()
@@ -309,12 +334,12 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
         except Exception as exc:
             if not e_falha_recuperavel(exc):
                 raise
-            raise ErroSemMotor(MENSAGEM_SEM_MOTOR) from exc
+            raise self._erro_sem_motor() from exc
         self.ultimo_motor = NOME_LOCAL
 
     def _motor_local(self) -> InferenceEngine:
         if self._local is None:
-            raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
+            raise self._erro_sem_motor()
         return self._local
 
     def definir_modelo_nuvem(self, modelo: str) -> None:
