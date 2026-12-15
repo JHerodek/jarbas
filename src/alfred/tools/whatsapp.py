@@ -13,7 +13,7 @@ from typing import Any
 
 from alfred.automations.whatsapp_summary import conversas_com_novidades, resumir_conversa
 from alfred.connectors.whatsapp_store import conversa_pelo_rotulo, rotulo_da_conversa
-from alfred.tools.comum import INTEGRACAO_WHATSAPP, protegida_por_integracao
+from alfred.tools.comum import INTEGRACAO_WHATSAPP, MENSAGEM_RESUMO_ADIADO, protegida_por_integracao
 from alfred.tools.registry import Ferramenta, TipoFerramenta
 from alfred.tools.resumos import MODELO_RESUMO, MotorSobDemanda, dados_para_motor
 
@@ -69,16 +69,21 @@ def _resumir(servicos: Any, motor: MotorSobDemanda) -> Ferramenta:
             conversas = conversas_com_novidades(conexao)
             if not conversas:
                 return MENSAGEM_SEM_NOVIDADES
-            partes = [
-                resumir_conversa(
-                    conexao,
-                    conversa,
-                    f"Contato {rotulo_da_conversa(conexao, conversa)}",
-                    motor=motor,
-                    modelo=MODELO_RESUMO,
-                )
-                for conversa in conversas
-            ]
+            partes: list[str] = []
+            falhas: list[Exception] = []
+            for conversa in conversas:
+                nome = f"Contato {rotulo_da_conversa(conexao, conversa)}"
+                try:
+                    partes.append(
+                        resumir_conversa(conexao, conversa, nome, motor=motor, modelo=MODELO_RESUMO)
+                    )
+                except Exception as erro:
+                    # O ponto de leitura só anda depois do motor: esta conversa fica para a próxima.
+                    # Os resumos das outras, já feitos (e já marcados), não podem se perder.
+                    falhas.append(erro)
+                    partes.append(MENSAGEM_RESUMO_ADIADO.format(nome=nome))
+            if len(falhas) == len(conversas):
+                raise falhas[0]
         finally:
             conexao.close()
         return dados_para_motor("\n\n".join(partes))
