@@ -181,3 +181,20 @@ def test_recarregar_uma_rota_da_tela_serve_a_interface_e_o_resto_segue_dando_404
     assert cliente.get("/sumiu.js").status_code == 404
     assert cliente.get("/alfred/rota-que-nao-existe").status_code == 404
     assert cliente.get("/v1/rota-que-nao-existe").status_code == 404
+
+
+def test_rotas_da_api_com_barra_invertida_do_windows_tambem_dao_404(tmp_path: Path) -> None:
+    import asyncio
+
+    from starlette.exceptions import HTTPException as StarletteHTTPException
+
+    from alfred.app import InterfaceComRotas
+
+    (tmp_path / "index.html").write_text("<html>tela</html>")
+    interface = InterfaceComRotas(directory=tmp_path, html=True)
+    escopo = {"type": "http", "method": "GET", "headers": []}
+
+    with pytest.raises(StarletteHTTPException) as erro:
+        asyncio.run(interface.get_response("alfred\\rota-que-nao-existe", escopo))
+
+    assert erro.value.status_code == 404

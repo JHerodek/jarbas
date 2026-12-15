@@ -169,7 +169,9 @@ class InterfaceComRotas(StaticFiles):
         try:
             return await super().get_response(path, scope)
         except StarletteHTTPException as erro:
-            e_rota_da_tela = "." not in path.rsplit("/", 1)[-1] and not path.startswith(
+            # No Windows o Starlette entrega o caminho com barras invertidas.
+            caminho = path.replace("\\", "/")
+            e_rota_da_tela = "." not in caminho.rsplit("/", 1)[-1] and not caminho.startswith(
                 ("alfred/", "v1/")
             )
             if erro.status_code == 404 and e_rota_da_tela:
