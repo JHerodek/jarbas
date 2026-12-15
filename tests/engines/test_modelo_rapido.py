@@ -353,14 +353,19 @@ def test_ciclo_sobrevive_a_erro_ao_escolher() -> None:
         escolher=escolher,
         intervalo=0.01,
     )
-    reavaliador.iniciar()
+    fio = reavaliador.iniciar()
     for _ in range(200):
         if roteador.modelos:
             break
         threading.Event().wait(0.01)
-    reavaliador._parar.set()
+    # Espera o fio terminar: com intervalo de 0,01 s o ciclo pode rodar de novo antes de parar,
+    # então o modelo pode ser aplicado mais de uma vez (o que importa é o primeiro erro não matar).
+    reavaliador.parar()
+    fio.join(timeout=5)
 
-    assert len(chamadas) >= 2 and roteador.modelos == ["gemini-3.8-flash"]
+    assert not fio.is_alive()
+    assert len(chamadas) >= 2
+    assert roteador.modelos and set(roteador.modelos) == {"gemini-3.8-flash"}
 
 
 @respx.mock
