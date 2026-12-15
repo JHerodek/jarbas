@@ -9,6 +9,8 @@ perfil Playwright. Nos testes, `fabricas` troca um recurso por um falso, pelo no
 
 from __future__ import annotations
 
+import logging
+import shutil
 import sqlite3
 import threading
 from collections.abc import Callable, Mapping
@@ -50,6 +52,12 @@ def _motor_local_ou_none() -> FoundryEngine | None:
         return None
 
 
+_log = logging.getLogger(__name__)
+
+MENSAGEM_WHATSAPP_SEM_NODE = (
+    "O Node.js que acompanha o Alfred não foi encontrado, então a ponte do WhatsApp não sobe. "
+    "Reinstale o Alfred."
+)
 MENSAGEM_WHATSAPP_NAO_SUBIU = (
     "Não foi possível conectar ao WhatsApp. Confira a instalação da bridge e pareie de novo."
 )
@@ -208,8 +216,21 @@ class Servicos:
         try:
             canal.connect()
         except Exception:
+            _log.exception("A ponte do WhatsApp não subiu.")
             with self._trava:
                 self._erro_whatsapp = MENSAGEM_WHATSAPP_NAO_SUBIU
+            return
+        # O canal do OpenJarvis não levanta exceção: marca o status como erro e segue.
+        if canal.status().value == "error":
+            _log.error(
+                "A ponte do WhatsApp terminou em erro (node no PATH: %s).", shutil.which("node")
+            )
+            with self._trava:
+                self._erro_whatsapp = (
+                    MENSAGEM_WHATSAPP_SEM_NODE
+                    if shutil.which("node") is None
+                    else MENSAGEM_WHATSAPP_NAO_SUBIU
+                )
 
     def canal_whatsapp_em_uso(self) -> CanalWhatsApp | None:
         """O canal, se ele já está no ar; não sobe nem desce nada (para a tela de pareamento)."""

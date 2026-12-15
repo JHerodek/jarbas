@@ -12,6 +12,7 @@ Alfred.
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import sqlite3
 import threading
@@ -28,6 +29,8 @@ from alfred.browser.errors import ErroNavegador, LoginRequiredError
 from alfred.browser.profile import PerfilNavegador
 from alfred.chat import conferir_origem
 from alfred.storage.db import gravar_setting, ler_settings
+
+_log = logging.getLogger(__name__)
 
 CHAVE_GEMINI = config.VARIAVEL_CHAVE_GEMINI
 MOTORES_VALIDOS = ("gemini", "foundry", "chatgpt", "openai")
@@ -218,6 +221,7 @@ class LoginM365:
             self._definir("erro", str(erro))
         except Exception:
             # Sem repassar o texto da exceção; senão o estado ficaria "aguardando" para sempre.
+            _log.exception("O login do Microsoft 365 falhou.")
             self._definir("erro", MENSAGEM_ERRO_LOGIN_M365)
         else:
             self._definir("conectado", MENSAGEM_CONECTADO_M365)

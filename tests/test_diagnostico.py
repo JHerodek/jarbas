@@ -16,6 +16,7 @@ from alfred.diagnostico import (
     verificar_chromium,
     verificar_foundry,
     verificar_internet,
+    verificar_ponte_whatsapp,
     verificar_whatsapp,
 )
 
@@ -139,6 +140,9 @@ def test_rota_devolve_todas_as_verificacoes_sem_expor_a_chave(tmp_path: Path) ->
         testar=lambda _c: True,
         chromium=lambda: str(chrome),
         motor_local=lambda: None,
+        node=lambda: "node",
+        ponte_pronta=lambda: True,
+        abrir_chromium=None,
     )
     cliente = TestClient(app, base_url=ORIGEM)
 
@@ -146,7 +150,7 @@ def test_rota_devolve_todas_as_verificacoes_sem_expor_a_chave(tmp_path: Path) ->
 
     assert resposta.status_code == 200
     ids = [v["id"] for v in resposta.json()["verificacoes"]]
-    assert ids == ["internet", "chave", "foundry", "chromium", "whatsapp"]
+    assert ids == ["internet", "chave", "foundry", "chromium", "whatsapp", "ponte_whatsapp"]
     assert CHAVE not in resposta.text
 
 
@@ -186,6 +190,39 @@ def test_rodar_diagnostico_usa_a_chave_do_ambiente_antes_da_guardada() -> None:
         testar=testar,
         chromium=lambda: "x",
         motor_local=lambda: None,
+        node=lambda: None,
+        ponte_pronta=lambda: False,
+        abrir_chromium=None,
     )
 
     assert vistas == ["ambiente-0000000000000"]
+
+
+def test_ponte_sem_node_e_falha_se_o_whatsapp_esta_ligado_e_opcional_se_nao() -> None:
+    ligado = verificar_ponte_whatsapp(True, None, False)
+    desligado = verificar_ponte_whatsapp(False, None, False)
+
+    assert ligado.ok is False and "Node.js não encontrado" in ligado.detalhe
+    assert desligado.ok is None
+
+
+def test_ponte_com_node_mas_sem_ponte_compilada_pede_reinstalar() -> None:
+    v = verificar_ponte_whatsapp(True, "node", False)
+
+    assert v.ok is False and "ponte compilada" in v.detalhe
+    assert verificar_ponte_whatsapp(True, "node", True).ok is True
+
+
+def test_chromium_que_existe_mas_nao_abre_e_falha(tmp_path: Path) -> None:
+    existente = tmp_path / "chrome.exe"
+    existente.write_text("x")
+
+    def nao_abre() -> None:
+        raise RuntimeError("falhou")
+
+    falha = verificar_chromium(lambda: str(existente), nao_abre)
+    ok = verificar_chromium(lambda: str(existente), lambda: None)
+
+    assert falha.ok is False and "não abriu (RuntimeError)" in falha.detalhe
+    assert "falhou" not in falha.detalhe
+    assert ok.ok is True and "abriu sem erro" in ok.detalhe

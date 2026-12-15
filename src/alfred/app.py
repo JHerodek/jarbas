@@ -56,6 +56,7 @@ from alfred.engines.modelo_rapido import Reavaliador, escolher_com_descoberta
 from alfred.engines.offline_queue import Avisos, Executor, FilaOffline, ResumoProcessamento
 from alfred.engines.router import ErroSemMotor, sonda_padrao
 from alfred.extensions import registrar_extensoes
+from alfred.node_embutido import garantir_node_no_path
 from alfred.openai_chave import GerenteOpenAI, registrar_rotas_openai
 from alfred.programas import registrar_rotas_programas
 from alfred.servicos import Servicos
@@ -356,6 +357,7 @@ def main() -> None:
     """Ponto de entrada do comando `alfred`."""
     pasta = pasta_dados()
     criar_pastas(pasta)
+    garantir_node_no_path()
     servicos = Servicos(pasta)
     servicos.sincronizar_whatsapp()
     # Agendador do app: cria o briefing padrão (desligado) e roda as automações vencidas.

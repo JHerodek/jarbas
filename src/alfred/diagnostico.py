@@ -7,6 +7,7 @@ chamadas ao Google (a chave vai só no cabeçalho) e nenhum segredo entra no res
 from __future__ import annotations
 
 import os
+import shutil
 import socket
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
@@ -106,7 +107,9 @@ def verificar_foundry(motor_local: object | None) -> Verificacao:
     return Verificacao("foundry", titulo, True, "Encontrado e no ar.")
 
 
-def verificar_chromium(caminho_do_executavel: Callable[[], str]) -> Verificacao:
+def verificar_chromium(
+    caminho_do_executavel: Callable[[], str], abrir: Callable[[], None] | None = None
+) -> Verificacao:
     titulo = "Navegador do Outlook e do Teams (Chromium)"
     try:
         caminho = caminho_do_executavel()
@@ -115,6 +118,18 @@ def verificar_chromium(caminho_do_executavel: Callable[[], str]) -> Verificacao:
             "chromium", titulo, False, f"Não consegui iniciar o Playwright ({type(erro).__name__})."
         )
     if Path(caminho).exists():
+        if abrir is not None:
+            try:
+                abrir()
+            except Exception as erro:  # o navegador pode não iniciar por muitos motivos
+                return Verificacao(
+                    "chromium",
+                    titulo,
+                    False,
+                    f"Chromium encontrado, mas não abriu ({type(erro).__name__}). "
+                    "O login do Microsoft 365 precisa que ele abra.",
+                )
+            return Verificacao("chromium", titulo, True, "Chromium encontrado e abriu sem erro.")
         return Verificacao("chromium", titulo, True, "Chromium encontrado.")
     return Verificacao(
         "chromium", titulo, False, f"Chromium não encontrado em {_sem_usuario(caminho)}."
@@ -130,6 +145,38 @@ def verificar_whatsapp(ligado: bool, erro: str | None) -> Verificacao:
             "whatsapp", titulo, None, "Desligado. Ligue na aba WhatsApp para gerar o código."
         )
     return Verificacao("whatsapp", titulo, True, "Ligado, sem erro registrado.")
+
+
+def verificar_ponte_whatsapp(ligado: bool, node: str | None, ponte_pronta: bool) -> Verificacao:
+    """Node.js e a ponte compilada, que o WhatsApp precisa para conectar."""
+    titulo = "Ponte do WhatsApp (Node.js)"
+    if node is None:
+        detalhe = "Node.js não encontrado: o WhatsApp não conecta. Reinstale o Alfred."
+    elif not ponte_pronta:
+        detalhe = (
+            "Node.js ok, mas a ponte compilada não está na pasta de dados. Reinstale o Alfred."
+        )
+    else:
+        return Verificacao("ponte_whatsapp", titulo, True, "Node.js e ponte encontrados.")
+    return Verificacao("ponte_whatsapp", titulo, False if ligado else None, detalhe)
+
+
+def _ponte_pronta() -> bool:
+    from openjarvis.channels.whatsapp_baileys import _DEFAULT_RUNTIME_DIR
+
+    pasta = Path(_DEFAULT_RUNTIME_DIR)
+    return (pasta / "dist" / "bridge.js").exists() and (pasta / "node_modules").exists()
+
+
+def _abrir_chromium_de_teste() -> None:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        navegador = p.chromium.launch(headless=True, timeout=20_000)
+        try:
+            navegador.new_page().close()
+        finally:
+            navegador.close()
 
 
 def _executavel_do_chromium() -> str:
@@ -154,6 +201,9 @@ def rodar_diagnostico(
     testar: Callable[[str], bool] = testar_chave_gemini,
     chromium: Callable[[], str] = _executavel_do_chromium,
     motor_local: Callable[[], object | None] = _motor_local,
+    node: Callable[[], str | None] = lambda: shutil.which("node"),
+    ponte_pronta: Callable[[], bool] = _ponte_pronta,
+    abrir_chromium: Callable[[], None] | None = _abrir_chromium_de_teste,
 ) -> list[Verificacao]:
     ambiente = os.environ if ambiente is None else ambiente
     dono = cliente is None
@@ -166,9 +216,12 @@ def rodar_diagnostico(
             verificar_internet(http, tcp=tcp, ambiente=ambiente),
             verificar_chave(chave or None, testar),
             verificar_foundry(motor_local()),
-            verificar_chromium(chromium),
+            verificar_chromium(chromium, abrir_chromium),
             verificar_whatsapp(
                 servicos.integracao_ligada("whatsapp_baileys"), servicos.erro_whatsapp()
+            ),
+            verificar_ponte_whatsapp(
+                servicos.integracao_ligada("whatsapp_baileys"), node(), ponte_pronta()
             ),
         ]
     finally:
