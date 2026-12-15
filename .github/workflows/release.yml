@@ -81,6 +81,7 @@ jobs:
           if ($atalho.TargetPath -ne $exeApp) { throw "O atalho aponta para $($atalho.TargetPath), esperado $exeApp." }
           $inicio = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Alfred' -ErrorAction Stop).Alfred
           if ($inicio -ne "`"$exeApp`" --minimizado") { throw "Início com o Windows incorreto: $inicio" }
+          Write-Host 'Instalação, pacote e voz conferidos. Abrindo o aplicativo...'
           Start-Process -FilePath $exeApp
           $ok = $false
           foreach ($i in 1..90) {
@@ -88,11 +89,18 @@ jobs:
             Start-Sleep -Seconds 2
           }
           if (-not $ok) { throw 'O aplicativo instalado não subiu o servidor (/health sem resposta).' }
+          Write-Host 'O aplicativo respondeu em /health. Fechando e desinstalando...'
           Get-Process -Name 'Alfred' -ErrorAction Stop | Out-Null
           taskkill /IM Alfred.exe /T /F | Out-Null
           Start-Sleep -Seconds 3
           $desinstalador = Join-Path $app 'unins000.exe'
-          Start-Process -Wait -FilePath $desinstalador -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          $remocao = Start-Process -FilePath $desinstalador -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+          if (-not $remocao.WaitForExit(300000)) {
+            Write-Host 'Processos ainda abertos depois de 5 minutos:'
+            Get-Process | Where-Object { $_.Name -match 'unins|Alfred|powershell|pwsh|uv|node|python' } | Format-Table Id, Name, StartTime | Out-String | Write-Host
+            throw 'O desinstalador silencioso não terminou em 5 minutos.'
+          }
+          Write-Host 'Desinstalado.'
           if (Test-Path (Join-Path $app '.venv')) { throw 'A desinstalação deixou o .venv.' }
           if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Alfred' -ErrorAction SilentlyContinue) { throw 'A desinstalação deixou o início com o Windows.' }
 
@@ -102,6 +110,14 @@ jobs:
         run: |
           $log = Join-Path $env:LOCALAPPDATA 'Alfred\instalacao.log'
           if (Test-Path $log) { Get-Content $log -Tail 200 } else { 'Sem instalacao.log.' }
+          # Cache de pacotes que veio no instalador: compara com a contagem impressa na montagem do pacote.
+          $cache = Join-Path $env:LOCALAPPDATA 'Programs\Alfred\cache-uv'
+          if (Test-Path $cache) {
+            $arquivos = @(Get-ChildItem -Path $cache -Recurse -File -ErrorAction SilentlyContinue)
+            Write-Host "cache-uv instalado: $($arquivos.Count) arquivos, $([math]::Round(($arquivos | Measure-Object Length -Sum).Sum / 1MB)) MB"
+            Get-ChildItem -Path $cache -Directory | ForEach-Object { Write-Host "  cache-uv\$($_.Name): $(@(Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue).Count) arquivos" }
+            Write-Host "cache-uv instalado: $(@($arquivos | Where-Object { $_.FullName -match 'piper' }).Count) arquivos do piper-tts"
+          } else { Write-Host 'cache-uv não existe na pasta instalada.' }
 
   release:
     name: Publicar release (pré-release)

@@ -145,9 +145,13 @@ print(revisao)
     $env:UV_PYTHON_INSTALL_DIR = $pythonEmbutido
     $env:UV_LINK_MODE = 'copy'
     $env:PLAYWRIGHT_BROWSERS_PATH = $navegadores
+    # O cache só vale para o uv que o gravou (cada versão tem layout próprio: wheels-v6, wheels-v8...). A instalação usa
+    # o uv.exe do pacote, então é ele, e não o uv do runner, que enche o cache e faz a conferência offline.
+    $uvDoPacote = Join-Path $pastaTools 'uv.exe'
+    Write-Host "uv do pacote: $(& $uvDoPacote --version)"
     Push-Location $raiz
     try {
-        & uv python install 3.13
+        & $uvDoPacote python install 3.13
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Python 3.13 do uv.' }
         # Sem os links (junções) do uv: o Windows do usuário pode bloqueá-los (erro 448). O install.ps1 usa a pasta real.
         Get-ChildItem -Path $pythonEmbutido -Directory | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | ForEach-Object { $_.Delete() }
@@ -161,17 +165,22 @@ print(revisao)
         $ambienteDoCache = Join-Path $pastaTemporaria 'alfred-venv-cache'
         Remove-Item -Recurse -Force $ambienteDoCache -ErrorAction SilentlyContinue
         $env:UV_PROJECT_ENVIRONMENT = $ambienteDoCache
-        & uv sync --no-dev --python $pythonDoPacote
+        & $uvDoPacote sync --no-dev --python $pythonDoPacote
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar as dependências do Python.' }
+        $arquivosDoCache = @(Get-ChildItem -Path $cacheUv -Recurse -File -ErrorAction SilentlyContinue)
+        Write-Host "cache-uv: $($arquivosDoCache.Count) arquivos, $([math]::Round(($arquivosDoCache | Measure-Object Length -Sum).Sum / 1MB)) MB"
+        Get-ChildItem -Path $cacheUv -Directory | ForEach-Object { Write-Host "  cache-uv\$($_.Name): $(@(Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue).Count) arquivos" }
+        $arquivosPiper = @($arquivosDoCache | Where-Object { $_.FullName -match 'piper' })
+        Write-Host "cache-uv: $($arquivosPiper.Count) arquivos do piper-tts"
         # Confere já no build o que o instalador fará no PC do usuário: sync sem internet, só pelo cache.
         $ambienteDeConferencia = $ambienteDoCache + '-conferencia'
         Remove-Item -Recurse -Force $ambienteDeConferencia -ErrorAction SilentlyContinue
         $env:UV_PROJECT_ENVIRONMENT = $ambienteDeConferencia
-        & uv sync --no-dev --offline --python $pythonDoPacote
+        & $uvDoPacote sync --no-dev --offline --python $pythonDoPacote
         if ($LASTEXITCODE -ne 0) { throw 'O cache de pacotes do instalador está incompleto: o uv sync --offline falhou.' }
         Remove-Item -Recurse -Force $ambienteDeConferencia -ErrorAction SilentlyContinue
         $env:UV_PROJECT_ENVIRONMENT = $ambienteDoCache
-        & uv run --no-dev playwright install chromium
+        & $uvDoPacote run --no-dev playwright install chromium
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o Chromium do Playwright.' }
         # Bridge do WhatsApp já compilada (node_modules e dist), para o usuário não precisar do npm.
         & (Join-Path $raiz 'scripts\compilar-bridge.ps1') -Destino (Join-Path $Destino 'bridge')

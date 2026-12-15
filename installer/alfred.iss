@@ -71,6 +71,7 @@ begin
 end;
 
 // Roda o passo final (install.ps1) numa janela visível e avisa se ele falhar, com o caminho do log.
+// SuppressibleMsgBox (e não MsgBox): com /SUPPRESSMSGBOXES o aviso não aparece e a instalação silenciosa termina.
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   CodigoSaida: Integer;
@@ -83,9 +84,9 @@ begin
     if WizardSilent then Parametros := Parametros + ' -Silencioso';
     CaminhoLog := ExpandConstant('{localappdata}\Alfred\instalacao.log');
     if not Exec('powershell.exe', Parametros, '', SW_SHOW, ewWaitUntilTerminated, CodigoSaida) then
-      MsgBox('Não consegui iniciar a instalação das dependências do Alfred.', mbError, MB_OK)
+      SuppressibleMsgBox('Não consegui iniciar a instalação das dependências do Alfred.', mbError, MB_OK, IDOK)
     else if CodigoSaida <> 0 then
-      MsgBox('A instalação das dependências do Alfred não terminou (código ' + IntToStr(CodigoSaida) + ').' + #13#10 + 'Veja o log em:' + #13#10 + CaminhoLog, mbError, MB_OK);
+      SuppressibleMsgBox('A instalação das dependências do Alfred não terminou (código ' + IntToStr(CodigoSaida) + ').' + #13#10 + 'Veja o log em:' + #13#10 + CaminhoLog, mbError, MB_OK, IDOK);
   end;
 end;
 
@@ -101,7 +102,8 @@ begin
     { Dados do usuário: só apaga com confirmação. }
     Dados := ExpandConstant('{userappdata}\Alfred');
     if DirExists(Dados) then
-      if MsgBox('Apagar também os dados do Alfred (banco, perfil do navegador e sessão do WhatsApp) em' + #13#10 + Dados + '?', mbConfirmation, MB_YESNO) = IDYES then
+      { Desinstalação silenciosa (/SUPPRESSMSGBOXES) não pergunta e mantém os dados (IDNO). }
+      if SuppressibleMsgBox('Apagar também os dados do Alfred (banco, perfil do navegador e sessão do WhatsApp) em' + #13#10 + Dados + '?', mbConfirmation, MB_YESNO, IDNO) = IDYES then
         DelTree(Dados, True, True, True);
   end;
 end;
