@@ -28,6 +28,7 @@ from alfred import config
 from alfred.browser.errors import ErroNavegador, LoginRequiredError
 from alfred.browser.profile import PerfilNavegador
 from alfred.chat import conferir_origem
+from alfred.segredos import texto_da_excecao
 from alfred.storage.db import gravar_setting, ler_settings
 
 _log = logging.getLogger(__name__)
@@ -216,12 +217,17 @@ class LoginM365:
         try:
             asyncio.run(self._perfil.login_assistido(self._url))
         except LoginRequiredError as erro:
+            _log.warning("Login do Microsoft 365 não concluído:\n%s", texto_da_excecao(erro))
             self._definir("erro", str(erro))
         except ErroNavegador as erro:
+            # `texto_da_excecao` inclui a causa original (ex.: o Chromium que não abriu).
+            _log.warning(
+                "O navegador do login do Microsoft 365 falhou:\n%s", texto_da_excecao(erro)
+            )
             self._definir("erro", str(erro))
-        except Exception:
+        except Exception as erro:
             # Sem repassar o texto da exceção; senão o estado ficaria "aguardando" para sempre.
-            _log.exception("O login do Microsoft 365 falhou.")
+            _log.error("O login do Microsoft 365 falhou:\n%s", texto_da_excecao(erro))
             self._definir("erro", MENSAGEM_ERRO_LOGIN_M365)
         else:
             self._definir("conectado", MENSAGEM_CONECTADO_M365)

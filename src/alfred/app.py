@@ -12,13 +12,13 @@ import os
 import sqlite3
 import threading
 import webbrowser
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
@@ -210,6 +210,26 @@ def construir_app(
     # Os serviços do app ficam disponíveis para as rotas que vêm nas próximas tarefas (F7-T02...).
     app.state.servicos = servicos
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(HOSTS_PERMITIDOS))
+
+    @app.middleware("http")
+    async def permitir_imagens_e_fontes_embutidas(
+        requisicao: Request, proxima: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        # A política do OpenJarvis só aceita 'self', e o navegador então recusa a textura de fundo
+        # e a fonte que a interface traz embutidas (data:). Soma só imagem e fonte, nada de script.
+        resposta = await proxima(requisicao)
+        politica = resposta.headers.get("content-security-policy")
+        if politica and "img-src" not in politica:
+            resposta.headers["content-security-policy"] = (
+                f"{politica}; img-src 'self' data: blob:; font-src 'self' data:"
+            )
+        return resposta
+
+    @app.get("/v1/managed-agents")
+    def agentes_gerenciados() -> dict[str, list[object]]:
+        # O painel lateral conta "ferramentas ativas" por aqui. O Alfred não usa os agentes
+        # gerenciados do OpenJarvis (as automações têm tela própria): a lista é sempre vazia.
+        return {"agents": []}
 
     @app.exception_handler(ErroSemMotor)
     async def sem_motor(_requisicao: Request, erro: ErroSemMotor) -> JSONResponse:

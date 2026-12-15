@@ -377,3 +377,25 @@ def test_chave_salva_sem_aplicacao_ao_vivo_pede_reinicio(pasta: Path) -> None:
     resposta = TestClient(app).put("/alfred/configuracoes/chave-gemini", json={"valor": CHAVE})
 
     assert resposta.json()["mensagem"] == MENSAGEM_REINICIAR
+
+
+def test_falha_do_login_do_365_vai_para_o_log_com_a_causa_e_sem_segredo(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from alfred.browser.errors import ErroNavegador
+
+    class PerfilQueNaoAbre:
+        async def login_assistido(self, _url: str) -> None:
+            try:
+                raise OSError(f"chromium nao abriu key={CHAVE}")
+            except OSError as causa:
+                raise ErroNavegador("Não foi possível abrir o navegador do Alfred.") from causa
+
+    login = LoginM365(PerfilQueNaoAbre())  # type: ignore[arg-type]
+
+    with caplog.at_level("WARNING"):
+        login._executar()
+
+    assert login.estado()["estado"] == "erro"
+    assert "chromium nao abriu" in caplog.text
+    assert CHAVE not in caplog.text

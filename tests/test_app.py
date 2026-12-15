@@ -198,3 +198,45 @@ def test_rotas_da_api_com_barra_invertida_do_windows_tambem_dao_404(tmp_path: Pa
         asyncio.run(interface.get_response("alfred\\rota-que-nao-existe", escopo))
 
     assert erro.value.status_code == 404
+
+
+def test_politica_de_seguranca_deixa_imagem_e_fonte_embutidas_mas_nao_script() -> None:
+    from fastapi.testclient import TestClient
+
+    class _Motor:
+        engine_id = "falso"
+
+        def list_models(self) -> list[str]:
+            return ["m"]
+
+        def health(self) -> bool:
+            return True
+
+    app = alfred_app.construir_app(motor=_Motor(), modelo="m")  # type: ignore[arg-type]
+
+    politica = TestClient(app).get("/health").headers["content-security-policy"]
+
+    assert "img-src 'self' data: blob:" in politica
+    assert "font-src 'self' data:" in politica
+    assert "script-src" not in politica
+    assert "default-src 'self'" in politica
+
+
+def test_lista_de_agentes_gerenciados_responde_vazia_em_vez_de_404() -> None:
+    from fastapi.testclient import TestClient
+
+    class _Motor:
+        engine_id = "falso"
+
+        def list_models(self) -> list[str]:
+            return ["m"]
+
+        def health(self) -> bool:
+            return True
+
+    app = alfred_app.construir_app(motor=_Motor(), modelo="m")  # type: ignore[arg-type]
+
+    resposta = TestClient(app).get("/v1/managed-agents")
+
+    assert resposta.status_code == 200
+    assert resposta.json() == {"agents": []}
