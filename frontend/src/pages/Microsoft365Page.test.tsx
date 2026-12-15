@@ -12,3 +12,11 @@ describe('aba Microsoft 365', () => {
     expect(html).toContain(t.microsoft365.entrar);
   });
 });
+
+describe('aba Microsoft 365: integrações', () => {
+  it('traz os interruptores do Outlook e do Teams', () => {
+    const html = renderToStaticMarkup(<Microsoft365Page />);
+    expect(html).toContain(t.integracoes.outlook_web);
+    expect(html).toContain(t.integracoes.teams_web);
+  });
+});

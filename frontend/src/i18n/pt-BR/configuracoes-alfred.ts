@@ -21,6 +21,26 @@ export const configuracoesAlfred = {
     integracoes: 'Integrações',
     microsoft365: 'Microsoft 365',
     whatsapp: 'WhatsApp',
+    voz: 'Voz',
+    diagnostico: 'Diagnóstico',
+  },
+  diagnostico: {
+    ajuda:
+      'Testa neste computador a conexão com o Google, a chave, o Foundry Local, o navegador e o WhatsApp. Leva até 30 segundos.',
+    testar: 'Testar agora',
+    testando: 'Testando…',
+    copiar: 'Copiar resultado',
+    copiado: 'Copiado',
+    ok: 'OK',
+    falhou: 'FALHOU',
+    opcional: 'OPCIONAL',
+    falhaGeral: 'Não consegui rodar o diagnóstico. Reinicie o Alfred e tente de novo.',
+  },
+  voz: {
+    ditar: 'Ditar pelo microfone',
+    falar: 'Falar as respostas',
+    ajuda:
+      'O microfone precisa de permissão em Configurações do Windows > Privacidade > Microfone.',
   },
   motor: {
     gemini: 'Gemini (nuvem, plano gratuito)',
@@ -58,6 +78,7 @@ export const configuracoesAlfred = {
   microsoft365: {
     texto: 'O login no Microsoft 365 fica na aba Microsoft 365.',
     titulo: 'Microsoft 365',
+    ligar: 'Ligue o que o Alfred pode ler. Sem isso, e-mails, agenda e Teams ficam desligados.',
     intro:
       'Entre uma vez com a conta da Microsoft para o Alfred ler o Outlook e o Teams. A senha é digitada só na janela da Microsoft.',
     entrar: 'Entrar no Microsoft 365',

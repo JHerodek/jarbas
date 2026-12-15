@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { InterruptorIntegracao } from '../components/configuracoes/InterruptorIntegracao';
 import { textoEstadoM365 } from '../components/configuracoes/ConfiguracoesAlfred';
 import { configuracoesAlfred as t } from '../i18n/pt-BR/configuracoes-alfred';
 import {
@@ -50,6 +51,9 @@ export function Microsoft365Page() {
           {erro}
         </p>
       )}
+      <p className="text-sm">{t.microsoft365.ligar}</p>
+      <InterruptorIntegracao nome="outlook_web" />
+      <InterruptorIntegracao nome="teams_web" />
       <button
         type="button"
         disabled={estado?.estado === 'aguardando'}

@@ -28,3 +28,18 @@ describe('tela de pareamento do WhatsApp', () => {
     expect(html).toContain(whatsapp.conectado);
   });
 });
+
+describe('tela de pareamento do WhatsApp: ligar e erro', () => {
+  it('oferece o interruptor para ligar o WhatsApp e explica o estado desligado', () => {
+    const html = renderToStaticMarkup(<PainelPareamentoWhatsApp estado={{ ...base, estado: 'desligado' }} />);
+    expect(html).toContain('role="switch"');
+    expect(html).toContain(whatsapp.desligado);
+  });
+
+  it('mostra o motivo da falha que o servidor devolve', () => {
+    const html = renderToStaticMarkup(
+      <PainelPareamentoWhatsApp estado={{ ...base, estado: 'desligado', erro: 'Não foi possível conectar ao WhatsApp.' }} />,
+    );
+    expect(html).toContain('Não foi possível conectar ao WhatsApp.');
+  });
+});

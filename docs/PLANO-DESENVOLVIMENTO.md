@@ -537,6 +537,8 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T21 | O login do Microsoft 365 fica em Configurações; o usuário esperava uma aba. Onde fica? | Aba própria no menu (Recomendado); Configurações só aponta para ela. O WhatsApp também ganhou a aba que o texto já citava. |
 | 15/12/2026 | FU-T21 | O Alfred não tem anexo de imagem (nem tela, nem servidor). Criar? | Sim, escrever a spec antes (Recomendado). |
 | 15/12/2026 | FU-T21 | A chave do Gemini só tinha o formato conferido ao salvar, e a troca de motor só valia ao reabrir. O que muda? | Pedido do usuário: a chave é testada no Google ao salvar (recusada não é gravada; sem rede, grava com aviso); Gemini e Foundry trocam na hora; falha do motor vira mensagem em português em vez de 500 sem texto. |
+| 15/12/2026 | FU-T22 | No PC do usuário o chat dizia "Sem motor disponível" mesmo com chave. Por quê? | A sonda TCP de 2 s ao Google decidia sozinha se o Gemini era tentado; sem Foundry instalado, o Gemini passa a ser tentado de qualquer forma e a mensagem diz o motivo. Diagnóstico em Configurações testa conexão, chave, Foundry, Chromium e WhatsApp na máquina do usuário. |
+| 15/12/2026 | FU-T22 | Microfone, WhatsApp e Outlook "não funcionam". | O microfone começava desligado e a opção só existia na tela antiga; WhatsApp, Outlook e Teams nascem desligados e o interruptor ficava só em Configurações. Microfone ligado por padrão com opção em Configurações; interruptores dentro das abas WhatsApp e Microsoft 365. |
 
 ## 8. Estratégia de testes
 
