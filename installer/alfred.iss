@@ -34,6 +34,8 @@ Source: "..\stage\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs i
 ; Os atalhos abrem o aplicativo (o install.ps1 também os cria, apontando para o mesmo Alfred.exe).
 Name: "{autoprograms}\Alfred"; Filename: "{app}\desktop\Alfred.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\Alfred"; Filename: "{app}\desktop\Alfred.exe"; WorkingDir: "{app}"
+; Atalho de desinstalação no Menu Iniciar: abre o mesmo desinstalador de Configurações > Aplicativos.
+Name: "{autoprograms}\Desinstalar o Alfred"; Filename: "{uninstallexe}"
 
 [Registry]
 ; Iniciar com o Windows já na instalação (sobe direto na bandeja, sem janela). É a mesma entrada que o

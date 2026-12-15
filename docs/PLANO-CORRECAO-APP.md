@@ -77,8 +77,9 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
   - Branch `claude/foundry-embutido`: Python real sem a junção do `uv`, pacotes e Chromium embutidos, modelo de voz embutido. Falta o build com o teste de instalação passar e o PR ser aberto.
 - [ ] **FU-T12** Foundry Local embutido · P0 · depende de: FU-T11
   - Instalar do pacote com `Add-AppxPackage` e conferir `foundry service status`. O modelo `qwen3-4b` continua baixado na instalação (escolha do usuário).
-- [ ] **FU-T13** Desinstalação completa · P1 · depende de: —
+- [x] **FU-T13** Desinstalação completa · P1 · depende de: —
   - `scripts/desinstalar.ps1` e atalho "Desinstalar o Alfred": encerra o app, roda o desinstalador, apaga a pasta do programa, `%APPDATA%\Alfred` (com confirmação), a bridge do WhatsApp, o modelo de voz e os atalhos.
+  - Feito no `installer/alfred.iss`: o desinstalador do Inno (encerra o app, remove programa, atalhos e início com o Windows, pergunta sobre os dados) ganhou o atalho "Desinstalar o Alfred" no Menu Iniciar. Não houve `scripts/desinstalar.ps1`: o desinstalador único evita dois caminhos. A desinstalação silenciosa já é testada no job do instalador.
 - [ ] **FU-T14** Validação no Windows · P0 · depende de: FU-T10, FU-T12
   - Job do CI no Windows: instala o `.exe` em silêncio, abre o aplicativo em modo de teste, confere `/health`, `/alfred/voz/disponivel`, o servidor sem rede e a desinstalação. Mais um roteiro manual curto no PR (janela, bandeja, reinício do Windows, voz).
 
