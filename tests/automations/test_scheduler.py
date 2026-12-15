@@ -174,3 +174,51 @@ def test_horario_com_quebra_de_linha_e_recusado() -> None:
     with pytest.raises(sc.ErroAutomacao, match="Horário"):
         sc.validar_horario("07:30\n")
     assert sc.validar_horario("07:30") == "07:30"
+
+
+def test_edicao_durante_a_execucao_vale_para_a_proxima(conexao: sqlite3.Connection) -> None:
+    automacao_id = _criar(conexao, horario="09:00", funcao="briefing")
+    sc.definir_ativa(conexao, automacao_id, True, SEGUNDA_08H)
+    dez_horas = datetime(2026, 12, 14, 10, 0, tzinfo=FUSO)
+
+    def edita_enquanto_roda() -> str:
+        sc.editar_automacao(
+            conexao, automacao_id, nome="Briefing", horario="18:30", dias="todos", agora=dez_horas
+        )
+        return "ok"
+
+    sc.executar_vencidas(conexao, {"briefing": edita_enquanto_roda}, dez_horas)
+
+    depois = sc.ler_automacao(conexao, automacao_id)
+    assert depois.proxima_execucao == datetime(2026, 12, 14, 18, 30, tzinfo=FUSO).isoformat()
+
+
+def test_desligar_durante_a_execucao_nao_reagenda(conexao: sqlite3.Connection) -> None:
+    automacao_id = _criar(conexao, horario="09:00", funcao="briefing")
+    sc.definir_ativa(conexao, automacao_id, True, SEGUNDA_08H)
+    dez_horas = datetime(2026, 12, 14, 10, 0, tzinfo=FUSO)
+
+    def desliga_enquanto_roda() -> str:
+        sc.definir_ativa(conexao, automacao_id, False, dez_horas)
+        return "ok"
+
+    sc.executar_vencidas(conexao, {"briefing": desliga_enquanto_roda}, dez_horas)
+
+    depois = sc.ler_automacao(conexao, automacao_id)
+    assert depois.ativa is False
+    assert depois.proxima_execucao is None
+
+
+def test_apagar_durante_a_execucao_nao_quebra(conexao: sqlite3.Connection) -> None:
+    automacao_id = _criar(conexao, horario="09:00", funcao="briefing")
+    sc.definir_ativa(conexao, automacao_id, True, SEGUNDA_08H)
+
+    def apaga_enquanto_roda() -> str:
+        sc.apagar_automacao(conexao, automacao_id)
+        return "ok"
+
+    sc.executar_vencidas(
+        conexao, {"briefing": apaga_enquanto_roda}, datetime(2026, 12, 14, 10, 0, tzinfo=FUSO)
+    )
+
+    assert sc.listar_automacoes(conexao) == []
