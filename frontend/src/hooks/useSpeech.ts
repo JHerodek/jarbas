@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
 import { voz } from '../i18n/pt-BR/voz';
 import { gravacaoParaWav } from '../lib/wav';
+import { Gravador } from '../lib/gravador';
 import { useBocaStore } from '../avatar/bocaStore';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
@@ -9,7 +10,8 @@ export type SpeechState = 'idle' | 'recording' | 'transcribing';
 /** Traduz o erro do getUserMedia no motivo que o usuário consegue resolver. */
 export function motivoDoMicrofone(err: unknown): string {
   const nome = err instanceof DOMException || err instanceof Error ? err.name : '';
-  if (nome === 'NotFoundError' || nome === 'OverconstrainedError') return voz.microfoneNaoEncontrado;
+  if (nome === 'NotFoundError' || nome === 'OverconstrainedError')
+    return voz.microfoneNaoEncontrado;
   if (nome === 'NotReadableError' || nome === 'AbortError') return voz.microfoneEmUso;
   if (nome === 'NotAllowedError' || nome === 'SecurityError') return voz.microfoneBloqueado;
   return voz.acessoMicrofoneNegado;
@@ -20,9 +22,27 @@ export function useSpeech() {
   const [error, setError] = useState<string | null>(null);
   const [available, setAvailable] = useState(false);
   const [unavailableReason, setUnavailableReason] = useState<string | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const streamRef = useRef<MediaStream | null>(null);
+  const gravadorRef = useRef<Gravador | null>(null);
+
+  const gravador = useCallback((): Gravador => {
+    if (gravadorRef.current === null) {
+      gravadorRef.current = new Gravador(() => {
+        useBocaStore.getState().definirOuvindo(false);
+        setError(voz.acessoMicrofoneNegado);
+        setState('idle');
+      });
+    }
+    return gravadorRef.current;
+  }, []);
+
+  // Ao sair da tela, para a gravação e solta o microfone.
+  useEffect(() => {
+    return () => {
+      gravadorRef.current?.descartar();
+      gravadorRef.current = null;
+      useBocaStore.getState().definirOuvindo(false);
+    };
+  }, []);
 
   // Check if speech backend is available on mount
   useEffect(() => {
@@ -43,60 +63,32 @@ export function useSpeech() {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-
-      const recorder = new MediaRecorder(stream);
-      chunksRef.current = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-
-      recorder.start();
-      mediaRecorderRef.current = recorder;
-      setState('recording');
-      useBocaStore.getState().definirOuvindo(true);
+      if (await gravador().iniciar()) {
+        setState('recording');
+        useBocaStore.getState().definirOuvindo(true);
+      }
     } catch (err) {
       setError(motivoDoMicrofone(err));
       setState('idle');
     }
-  }, []);
+  }, [gravador]);
 
   const stopRecording = useCallback(async (): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const recorder = mediaRecorderRef.current;
-      if (!recorder || recorder.state !== 'recording') {
-        reject(new Error('Not recording'));
-        return;
-      }
-
-      recorder.onstop = async () => {
-        setState('transcribing');
-        useBocaStore.getState().definirOuvindo(false);
-
-        // Stop all audio tracks
-        streamRef.current?.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        chunksRef.current = [];
-
-        try {
-          const wav = await gravacaoParaWav(blob);
-          const result = await transcribeAudio(wav, 'gravacao.wav');
-          setState('idle');
-          resolve(result.text);
-        } catch (err) {
-          setState('idle');
-          const msg = err instanceof Error ? err.message : voz.falhaTranscricao;
-          setError(msg);
-          reject(err);
-        }
-      };
-
-      recorder.stop();
-    });
+    const atual = gravadorRef.current;
+    if (!atual) throw new Error('Not recording');
+    const blob = await atual.parar();
+    setState('transcribing');
+    useBocaStore.getState().definirOuvindo(false);
+    try {
+      const wav = await gravacaoParaWav(blob);
+      const result = await transcribeAudio(wav, 'gravacao.wav');
+      setState('idle');
+      return result.text;
+    } catch (err) {
+      setState('idle');
+      setError(err instanceof Error ? err.message : voz.falhaTranscricao);
+      throw err;
+    }
   }, []);
 
   return {
