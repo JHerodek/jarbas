@@ -531,6 +531,9 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T17 | Remover do ambiente os hosts da OpenAI liberados para a pesquisa? | Sim; removidos `help.openai.com`, `platform.openai.com` e `developers.openai.com`. |
 | 15/12/2026 | FU-T16 | A skill `/corrigir-e-revisar` não existe; como fazer a rodada dos caçadores? | Revisão com `/code-review` e os agentes `code-reviewer` e `security-auditor`, com PR de correção por achado. |
 | 15/12/2026 | FU-T14 | Próximo passo? | Investigar o crash de SAPI/COM no Windows: a sondagem da voz do Windows passa a rodar em processo à parte. |
+| 15/12/2026 | FU-T16 | `encerrar_chamada_teams` deve exigir confirmação na tela (revisores recomendam)? | Não: manter sem confirmação (decisão consciente do usuário, mais rápido por voz). Risco aceito: voz mal transcrita ou texto malicioso lido pelo motor pode derrubar uma chamada. |
+| 15/12/2026 | FU-T16 | Ações que esperam confirmação nunca expiravam. Criar prazo? | Expirar em 10 minutos (Recomendado). |
+| 15/12/2026 | FU-T16 | `abrir_programa` abre terminais (PowerShell, cmd) sem confirmação. O que fazer? | Pedir confirmação só para terminais e o editor do registro; os demais programas continuam abrindo direto. |
 
 ## 8. Estratégia de testes
 

@@ -34,6 +34,8 @@ class Ferramenta:
     descricao: str
     executor: Executor
     descrever: Descritor
+    # Só para `local`: se devolver True para estes argumentos, esta chamada pede confirmação.
+    exige_confirmacao: Callable[[Mapping[str, Any]], bool] | None = None
 
 
 # Lista fechada. As ferramentas reais chegam nas tarefas F3 a F5.

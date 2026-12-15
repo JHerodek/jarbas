@@ -228,3 +228,67 @@ def test_nome_nao_textual_gera_erro_do_portao() -> None:
 
     with pytest.raises(ErroPortao, match="deve ser texto"):
         portao.solicitar(ChamadaFerramenta(["ler_caixa"], {}))  # type: ignore[arg-type]
+
+
+class _Relogio:
+    def __init__(self) -> None:
+        self.agora = 1000.0
+
+    def __call__(self) -> float:
+        return self.agora
+
+
+def test_acao_esquecida_expira_e_nao_roda() -> None:
+    relogio = _Relogio()
+    portao = PortaoConfirmacao(FERRAMENTAS, validade_segundos=600, relogio=relogio)
+    resultado = portao.solicitar(ChamadaFerramenta("enviar_mensagem", {"para": "a", "texto": "x"}))
+    assert resultado.acao is not None
+    relogio.agora += 601
+
+    assert portao.pendentes() == []
+    assert portao.estado_de(resultado.acao.id) is EstadoAcao.EXPIRADA
+    with pytest.raises(ErroPortao, match="expirou"):
+        portao.confirmar(resultado.acao.id)
+    assert CHAMADAS == []
+
+
+def test_acao_dentro_do_prazo_ainda_roda() -> None:
+    relogio = _Relogio()
+    portao = PortaoConfirmacao(FERRAMENTAS, validade_segundos=600, relogio=relogio)
+    resultado = portao.solicitar(ChamadaFerramenta("enviar_mensagem", {"para": "a", "texto": "x"}))
+    assert resultado.acao is not None
+    relogio.agora += 599
+
+    assert portao.confirmar(resultado.acao.id) == "enviar_mensagem feito"
+
+
+def test_registros_antigos_sao_esquecidos() -> None:
+    relogio = _Relogio()
+    portao = PortaoConfirmacao(FERRAMENTAS, validade_segundos=600, relogio=relogio)
+    resultado = portao.solicitar(ChamadaFerramenta("enviar_mensagem", {"para": "a", "texto": "x"}))
+    assert resultado.acao is not None
+    portao.recusar(resultado.acao.id)
+    relogio.agora += 1300
+    portao.pendentes()
+
+    with pytest.raises(ErroPortao, match="não encontrada"):
+        portao.estado_de(resultado.acao.id)
+
+
+def test_local_com_predicado_pede_confirmacao_so_quando_o_predicado_manda() -> None:
+    local = Ferramenta(
+        "abrir",
+        TipoFerramenta.LOCAL,
+        "Abre",
+        _executor("abrir"),
+        lambda a: f"Abrir {a['nome']}",
+        exige_confirmacao=lambda a: a["nome"] == "perigoso",
+    )
+    portao = PortaoConfirmacao({"abrir": local})
+
+    livre = portao.solicitar(ChamadaFerramenta("abrir", {"nome": "calc"}))
+    assert livre.executada is True
+
+    preso = portao.solicitar(ChamadaFerramenta("abrir", {"nome": "perigoso"}))
+    assert preso.executada is False and preso.acao is not None
+    assert CHAMADAS == [("abrir", {"nome": "calc"})]

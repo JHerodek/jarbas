@@ -24,7 +24,7 @@ from alfred.tools.confirm import PortaoConfirmacao
 from alfred.tools.email_reply import criar_ferramenta_responder
 from alfred.tools.open_claude import NOME_FERRAMENTA as NOME_ABRIR
 from alfred.tools.open_claude import criar_ferramenta_abrir_claude
-from alfred.tools.registry import Ferramenta
+from alfred.tools.registry import Ferramenta, TipoFerramenta
 
 ORIGEM_PROPRIA = "http://127.0.0.1:8765"
 TURNO = [TurnoChat("user", "Oi")]
@@ -344,3 +344,23 @@ def test_rotas_de_chat_e_acoes_recusam_origem_estranha() -> None:
         == 403
     )
     assert cliente.get("/alfred/acoes", headers={"Origin": ORIGEM_PROPRIA}).status_code == 200
+
+
+def test_confirmar_mostra_o_que_a_ferramenta_devolveu_e_nao_um_feito_falso() -> None:
+    falha = Ferramenta(
+        "desligar_teste",
+        TipoFerramenta.EXTERNA,
+        "Desliga",
+        lambda _a: "Não consegui agendar o desligamento.",
+        lambda _a: "Desligar o computador.",
+    )
+    portao = _portao({"desligar_teste": falha})
+    acao = portao.solicitar(alfred_chat.ChamadaFerramenta("desligar_teste", {})).acao
+    assert acao is not None
+    cliente = _app(portao, MotorRoteiro("nuvem", []))
+
+    resposta = cliente.post(
+        f"/alfred/acoes/{acao.id}/confirmar", headers={"Origin": ORIGEM_PROPRIA}
+    )
+
+    assert resposta.json()["mensagem"] == "Não consegui agendar o desligamento."
