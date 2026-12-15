@@ -274,11 +274,13 @@ def test_a_fabrica_de_escuta_e_a_saude_da_fala_rodam_fora_do_laco(tmp_path: Path
         fabrica_escuta=fabrica,
         origens=frozenset({ORIGEM}),
     )
-    cliente = TestClient(app)
-    cliente.post("/alfred/voz/falar", json={"texto": "oi"}, headers=CABECALHO)
-    cliente.post(
-        "/alfred/voz/ouvir", content=WAV, headers={**CABECALHO, "Content-Type": "audio/wav"}
-    )
+    # `with`: um só laço de eventos para os dois pedidos. Sem ele, cada pedido cria (e destrói) um
+    # laço novo e o identificador de uma thread morta pode ser reaproveitado por outra.
+    with TestClient(app) as cliente:
+        cliente.post("/alfred/voz/falar", json={"texto": "oi"}, headers=CABECALHO)
+        cliente.post(
+            "/alfred/voz/ouvir", content=WAV, headers={**CABECALHO, "Content-Type": "audio/wav"}
+        )
 
     assert threads["fala"] != laco["id"]
     assert threads["escuta"] != laco["id"]
