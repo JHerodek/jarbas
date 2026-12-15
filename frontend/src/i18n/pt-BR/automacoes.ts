@@ -29,4 +29,5 @@ export const automacoes = {
   confirmarApagar: 'Apagar esta automação?',
   cartaoTitulo: 'Resultado da automação',
   cartaoNome: 'De: ',
+  funcoes: { briefing_diario: 'Briefing diário' } as Record<string, string>,
 } as const;

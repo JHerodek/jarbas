@@ -165,7 +165,7 @@ export function PainelAutomacoes() {
           <select className="block border rounded px-2 py-1" value={funcao}
             onChange={(e) => setFuncao(e.target.value)}>
             {funcoes.map((f) => (
-              <option key={f} value={f}>{f}</option>
+              <option key={f} value={f}>{tx.funcoes[f] ?? f}</option>
             ))}
           </select>
         </label>

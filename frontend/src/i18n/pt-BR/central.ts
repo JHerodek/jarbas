@@ -62,6 +62,5 @@ export const central = {
   paginas: {
     memoria: 'Memória do Alfred',
     ferramentas: 'Ferramentas',
-    ferramentasEmConstrucao: 'As ferramentas do Alfred chegam nas próximas etapas (F3).',
   },
 } as const;

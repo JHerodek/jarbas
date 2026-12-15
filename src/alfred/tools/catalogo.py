@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any
 from alfred.tools.comum import (
     INTEGRACAO_ARQUIVOS,
     INTEGRACAO_EMAIL,
+    INTEGRACAO_TEAMS,
+    INTEGRACAO_WHATSAPP,
     esquema_funcao,
     protegida_por_integracao,
 )
@@ -51,6 +53,22 @@ if TYPE_CHECKING:
 ENVIO_EMAIL_HABILITADO = False
 MENSAGEM_SEM_PASTA = "Escolha a pasta do OneDrive em Configurações antes de criar relatórios."
 
+
+# Integração que cada ferramenta exige (None = nenhuma). A tela de Ferramentas usa este mapa.
+INTEGRACAO_DA_FERRAMENTA: dict[str, str | None] = {
+    NOME_EMAIL: INTEGRACAO_EMAIL,
+    NOME_RELATORIO: INTEGRACAO_ARQUIVOS,
+    NOME_ABRIR: None,
+    NOME_RESUMIR_WHATSAPP: INTEGRACAO_WHATSAPP,
+    NOME_ENVIAR_WHATSAPP: INTEGRACAO_WHATSAPP,
+    NOME_EMAILS: INTEGRACAO_EMAIL,
+    NOME_AGENDA: INTEGRACAO_EMAIL,
+    NOME_TEAMS: INTEGRACAO_TEAMS,
+    NOME_REUNIAO: INTEGRACAO_TEAMS,
+    NOME_LISTAR_DOCUMENTOS: INTEGRACAO_ARQUIVOS,
+    NOME_RESUMIR_DOCUMENTO: INTEGRACAO_ARQUIVOS,
+    NOME_PERGUNTAR_DOCUMENTO: INTEGRACAO_ARQUIVOS,
+}
 
 ESQUEMAS: dict[str, dict[str, Any]] = {
     NOME_EMAIL: esquema_funcao(
