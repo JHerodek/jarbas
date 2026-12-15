@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from openjarvis.engine._stubs import InferenceEngine
 from openjarvis.server.app import create_app
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from alfred.automations.app_scheduler import (
@@ -36,6 +37,7 @@ from alfred.chat import NOMES_DE_REDE, conferir_origem, registrar_rotas_chat
 from alfred.chatgpt_login import GerenteChatGPT, registrar_rotas_chatgpt
 from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
 from alfred.configuracoes import LoginM365, registrar_rotas
+from alfred.diagnostico import registrar_rotas_diagnostico
 from alfred.engines import (
     ErroChaveAusente,
     ErroPreset,
@@ -156,6 +158,25 @@ class FiltroAcessosRepetidos(logging.Filter):
         return not (metodo == "GET" and ok and rota in ROTAS_DE_CONSULTA_FREQUENTE)
 
 
+class InterfaceComRotas(StaticFiles):
+    """Serve a interface e devolve `index.html` nas rotas da tela (ex.: `/whatsapp`).
+
+    Sem isso, recarregar a página (Ctrl+R) em qualquer aba que não seja o Chat dava 404. Rotas
+    da API e arquivos que não existem (com extensão) continuam dando 404.
+    """
+
+    async def get_response(self, path: str, scope: Any) -> Any:
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as erro:
+            e_rota_da_tela = "." not in path.rsplit("/", 1)[-1] and not path.startswith(
+                ("alfred/", "v1/")
+            )
+            if erro.status_code == 404 and e_rota_da_tela:
+                return await super().get_response("index.html", scope)
+            raise
+
+
 def construir_app(
     *,
     motor: InferenceEngine,
@@ -235,6 +256,7 @@ def construir_app(
             origens=ORIGENS_PERMITIDAS,
         )
         registrar_rotas_ferramentas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
+        registrar_rotas_diagnostico(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_programas(app, servicos=servicos, origens=ORIGENS_PERMITIDAS)
         registrar_rotas_chat(
             app,
@@ -262,7 +284,7 @@ def construir_app(
         )
 
     if pasta_interface is not None and (pasta_interface / "index.html").is_file():
-        app.mount("/", StaticFiles(directory=pasta_interface, html=True), name="interface")
+        app.mount("/", InterfaceComRotas(directory=pasta_interface, html=True), name="interface")
     elif pasta_interface is not None:
         logging.getLogger(__name__).warning(
             "Interface não encontrada em %s: o servidor sobe, mas a tela não abre.", pasta_interface
