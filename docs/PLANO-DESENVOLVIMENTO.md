@@ -527,6 +527,10 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T17 | Como integrar o ChatGPT sem saber se a OpenAI permite login de terceiros com a assinatura? | Pesquisar nas fontes oficiais da OpenAI e propor em spec antes de codar; nada de automação de navegador não oficial. |
 | 15/12/2026 | FU-T17 | Aprovar a spec do motor OpenAI e implementar o login com a conta do ChatGPT (uso do plano, em preview)? | Aprovada. Implementar o login com a conta do ChatGPT; o modo por chave de API fica para depois. |
 | 15/12/2026 | FU-T17 | Implementar o modo chave de API da OpenAI? | Sim. Implementado reaproveitando o motor da API Responses (sem o `CloudEngine`), motor ativo `openai`, chave em `OPENAI_API_KEY` ou na tela (SQLite local). |
+| 15/12/2026 | FU-T14 | Licença do `piper-tts` (GPL-3.0) embutido no instalador: como seguir? | Manter e documentar (Recomendado); NOTICE e README já citam a licença. |
+| 15/12/2026 | FU-T17 | Remover do ambiente os hosts da OpenAI liberados para a pesquisa? | Sim; removidos `help.openai.com`, `platform.openai.com` e `developers.openai.com`. |
+| 15/12/2026 | FU-T16 | A skill `/corrigir-e-revisar` não existe; como fazer a rodada dos caçadores? | Revisão com `/code-review` e os agentes `code-reviewer` e `security-auditor`, com PR de correção por achado. |
+| 15/12/2026 | FU-T14 | Próximo passo? | Investigar o crash de SAPI/COM no Windows: a sondagem da voz do Windows passa a rodar em processo à parte. |
 
 ## 8. Estratégia de testes
 

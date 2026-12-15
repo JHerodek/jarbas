@@ -107,14 +107,65 @@ def test_lista_so_vozes_pt_br(comtypes_falso: None) -> None:
     motor = sw.SapiWindows()
 
     assert list(motor.vozes()) == ["Maria", "Ana"]
-    assert motor.disponivel() is True
 
 
-def test_sem_comtypes_nao_esta_disponivel(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_sem_comtypes_as_vozes_falham_e_a_sonda_diz_que_nao(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setitem(sys.modules, "comtypes", None)
+    with pytest.raises(ImportError):
+        sw.SapiWindows().vozes()
+
+
+def _sonda_falsa(monkeypatch: pytest.MonkeyPatch, resultado: object) -> list[list[str]]:
+    chamadas: list[list[str]] = []
+
+    def executar(comando: list[str], **_: object) -> object:
+        chamadas.append(comando)
+        if isinstance(resultado, BaseException):
+            raise resultado
+        return resultado
+
+    monkeypatch.setattr(sw.subprocess, "run", executar)
+    monkeypatch.setattr(sys, "platform", "win32")
+    return chamadas
+
+
+@pytest.mark.parametrize(
+    ("resultado", "esperado"),
+    [
+        (types.SimpleNamespace(returncode=0), True),
+        (types.SimpleNamespace(returncode=1), False),
+        # Violação de acesso no COM (0xC0000005): o processo da sonda morre, o servidor não.
+        (types.SimpleNamespace(returncode=-1073741819), False),
+        (sw.subprocess.TimeoutExpired("python", 30), False),
+        (FileNotFoundError("python"), False),
+    ],
+)
+def test_a_sonda_roda_a_parte_e_queda_vira_sem_voz(
+    monkeypatch: pytest.MonkeyPatch, resultado: object, esperado: bool
+) -> None:
+    chamadas = _sonda_falsa(monkeypatch, resultado)
+
+    assert sw.SapiWindows().disponivel() is esperado
+    assert chamadas[0][:3] == [sys.executable, "-I", "-c"]
+
+
+def test_a_sonda_roda_uma_vez_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    chamadas = _sonda_falsa(monkeypatch, types.SimpleNamespace(returncode=0))
+    motor = sw.SapiWindows()
+
+    assert motor.disponivel() and motor.disponivel()
+    assert len(chamadas) == 1
+
+
+def test_fora_do_windows_a_sonda_nem_abre_processo(monkeypatch: pytest.MonkeyPatch) -> None:
+    chamadas = _sonda_falsa(monkeypatch, types.SimpleNamespace(returncode=0))
+    monkeypatch.setattr(sys, "platform", "linux")
 
     assert sw.SapiWindows().disponivel() is False
+    assert chamadas == []
 
 
 def test_falar_grava_wav_na_voz_escolhida(comtypes_falso: None, tmp_path: Path) -> None:
