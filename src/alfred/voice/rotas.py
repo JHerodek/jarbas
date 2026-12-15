@@ -19,6 +19,7 @@ from openjarvis.speech._stubs import SpeechBackend
 from starlette.concurrency import run_in_threadpool
 
 from alfred.chat import conferir_origem
+from alfred.voice.nome import DetectorDeNome, DetectorPorTexto
 from alfred.voice.stt import MAX_BYTES_AUDIO, ErroEscuta, transcrever
 from alfred.voice.tts import MAX_CARACTERES, ErroFala, MotorSapi, TTSSapi
 
@@ -59,9 +60,11 @@ def registrar_rotas_voz(
     pasta_temp: Path,
     fabrica_escuta: Callable[[], SpeechBackend],
     origens: frozenset[str],
+    detector_de_nome: DetectorDeNome | None = None,
 ) -> None:
     """Monta as rotas de voz. `fabrica_escuta` cria o transcritor uma vez, na primeira escuta."""
     fala = TTSSapi(motor, pasta_temp)
+    detector = detector_de_nome or DetectorPorTexto()
     escuta: list[SpeechBackend] = []
     trava = threading.Lock()
 
@@ -125,3 +128,22 @@ def registrar_rotas_voz(
         except ErroEscuta as erro:
             raise HTTPException(status_code=422, detail=str(erro)) from erro
         return {"texto": texto}
+
+    @app.post("/alfred/voz/nome")
+    async def chamar_pelo_nome(request: Request) -> dict[str, bool | str]:
+        """Escuta contínua: diz se o trecho começa com "Alfred"; sem o nome, descarta o texto."""
+        conferir_origem(request, origens)
+        audio = await _ler_audio_limitado(request)
+        try:
+            backend = await run_in_threadpool(backend_de_escuta)
+        except Exception as erro:
+            _log.warning("Escuta indisponível: %s", type(erro).__name__)
+            raise HTTPException(status_code=503, detail=MENSAGEM_SEM_ESCUTA) from erro
+        try:
+            texto = await run_in_threadpool(transcrever, backend, audio)
+        except ErroEscuta:
+            return {"chamou": False, "comando": ""}  # trecho sem fala útil: segue escutando
+        comando = detector.procurar(texto)
+        if comando is None:
+            return {"chamou": False, "comando": ""}
+        return {"chamou": True, "comando": comando}

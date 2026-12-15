@@ -462,6 +462,19 @@ export async function transcribeAudio(
   return { text: dados.texto ?? '', language: 'pt', confidence: null, duration_seconds: 0 };
 }
 
+/** Escuta contínua: diz se o trecho começa com "Alfred". Sem o nome o servidor descarta o texto. */
+export async function chamarPeloNome(
+  audio: Blob,
+): Promise<{ chamou: boolean; comando: string }> {
+  const res = await apiFetch(`/alfred/voz/nome`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'audio/wav' },
+    body: audio,
+  });
+  if (!res.ok) throw new Error(mensagensApi.falhaTranscreverStatus(res.status));
+  return (await res.json()) as { chamou: boolean; comando: string };
+}
+
 export interface TtsHealth {
   available: boolean;
   backend?: string;

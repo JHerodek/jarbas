@@ -11,4 +11,16 @@ export const voz = {
   falhaTranscricao: 'Falha na transcrição',
   falhaCarregarAudio: 'Falha ao carregar o áudio',
   falhaCarregarAudioStatus: (status: number) => `Falha ao carregar o áudio (${status})`,
+  escuta: {
+    titulo: 'Chamar o Alfred por voz',
+    ajuda:
+      'O microfone fica aberto enquanto o Alfred estiver rodando. O áudio é processado neste computador e não é gravado.',
+    confirmar:
+      'Ligar deixa o microfone aberto o tempo todo para ouvir “Alfred”. O áudio fica neste computador. Ligar?',
+    ouvindo: 'Ouvindo: diga “Alfred”',
+    chamado: 'Pode falar…',
+    processando: 'Entendendo…',
+    semMicrofone: 'Não consegui abrir o microfone. Confira a permissão do Windows.',
+    indisponivel: 'A escuta de voz não está disponível neste computador.',
+  },
 } as const;

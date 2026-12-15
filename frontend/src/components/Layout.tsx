@@ -11,6 +11,8 @@ import { useAppStore } from '../lib/store';
 import { checkHealth } from '../lib/api';
 import { central } from '../i18n/pt-BR/central';
 import { BannerSemServidor } from './BannerSemServidor';
+import { IndicadorEscuta } from './IndicadorEscuta';
+import { useEscutaPorNome } from '../hooks/useEscutaPorNome';
 
 /** Central de comando: cabeçalho, menu, área central, avatar e telemetria. */
 export function Layout() {
@@ -18,6 +20,7 @@ export function Layout() {
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const [apiReachable, setApiReachable] = useState<boolean | null>(null);
   const [avatarAberto, setAvatarAberto] = useState(true);
+  useEscutaPorNome();
 
   const verificar = useCallback(() => checkHealth().then(setApiReachable), []);
 
@@ -57,6 +60,10 @@ export function Layout() {
           {apiReachable === false ? central.statusOffline : central.statusOnline}
         </span>
       </header>
+
+      <div className="px-4 empty:hidden">
+        <IndicadorEscuta />
+      </div>
 
       <BannerSemServidor visivel={apiReachable === false} onTentar={verificar} />
 
