@@ -9,6 +9,7 @@ streaming. No máximo `MAX_RODADAS` rodadas de ferramentas por pedido.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -63,6 +64,8 @@ PROMPT_SISTEMA = (
 MENSAGEM_CICLO = "Parei aqui para não entrar em ciclo."
 MENSAGEM_AGUARDANDO = "Aguardando confirmação do usuário."
 MENSAGEM_FERRAMENTA_INEXISTENTE = "Ferramenta inexistente: {nome}. Nada foi executado."
+_log = logging.getLogger(__name__)
+
 MENSAGEM_ERRO_FERRAMENTA = "Não consegui rodar a ferramenta. Tente de novo."
 MENSAGEM_ARGUMENTOS = "Os argumentos da ferramenta estão inválidos. Nada foi executado."
 MENSAGEM_ERRO_INESPERADO = "erro inesperado, tente de novo"
@@ -151,6 +154,8 @@ def _rodar_chamada(
                 return MENSAGEM_FILA
         if isinstance(erro, ERROS_DE_USUARIO):
             return str(erro)
+        # Só o tipo: a mensagem pode trazer caminho, endereço ou trecho do conteúdo lido.
+        _log.warning("ferramenta %s falhou: %s", nome, type(erro).__name__)
         return MENSAGEM_ERRO_FERRAMENTA
     if resultado.acao is not None:
         criadas.append(resultado.acao)

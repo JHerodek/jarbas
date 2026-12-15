@@ -218,6 +218,23 @@ def test_id_invalido_e_recusado(id_: object) -> None:
     assert enviador.enviados == []
 
 
+@pytest.mark.parametrize("texto", [None, "", "   \n", 5, ["a"]])
+def test_texto_ausente_ou_invalido_nunca_e_enviado(texto: object) -> None:
+    enviador = EnviadorFalso()
+    portao, _ = _portao(enviador)
+    argumentos = {k: v for k, v in _argumentos().items() if k != "texto"}
+    if texto is not None:
+        argumentos["texto"] = texto
+
+    acao = portao.solicitar(ChamadaFerramenta("responder_email", argumentos)).acao
+
+    assert acao is not None
+    assert acao.texto.startswith("Não será enviado")
+    with pytest.raises(ErroResposta):
+        portao.confirmar(acao.id)
+    assert enviador.enviados == []
+
+
 def test_email_que_nao_abre_vira_aviso_sem_envio() -> None:
     enviador = EnviadorFalso()
     portao, _ = _portao(enviador)
