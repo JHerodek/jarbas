@@ -12,6 +12,7 @@ registrado em log nem aparece em mensagem de erro.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 from typing import Any
@@ -237,6 +238,7 @@ class ChatGPTEngine(InferenceEngine):  # type: ignore[misc]
     ) -> None:
         self._provedor_token = provedor_token
         self._autenticacao = mensagem_autenticacao
+        self._proprio = cliente is None  # só fecha o cliente que ele mesmo criou
         self._cliente = cliente or httpx.Client(timeout=TIMEOUT_SEGUNDOS)
 
     def _enviar(self, corpo: dict[str, Any], *, renovar: bool) -> dict[str, Any]:
@@ -284,7 +286,8 @@ class ChatGPTEngine(InferenceEngine):  # type: ignore[misc]
         max_tokens: int = 1024,
         **kwargs: Any,
     ) -> AsyncIterator[str]:
-        resposta = self.generate(messages, model=model, **kwargs)
+        # `generate` é síncrono (HTTP de até 2 min): vai para outra thread e não trava o servidor.
+        resposta = await asyncio.to_thread(self.generate, messages, model=model, **kwargs)
         yield str(resposta.get("content", ""))
 
     def list_models(self) -> list[str]:
@@ -329,7 +332,8 @@ class ChatGPTEngine(InferenceEngine):  # type: ignore[misc]
         return True
 
     def close(self) -> None:
-        self._cliente.close()
+        if self._proprio:
+            self._cliente.close()
 
 
 class _Renovar(Exception):

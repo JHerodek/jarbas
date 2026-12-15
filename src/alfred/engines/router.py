@@ -7,6 +7,7 @@ da nuvem é verificada com cache curto, para não esperar o tempo limite a cada 
 
 from __future__ import annotations
 
+import asyncio
 import socket
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
@@ -256,7 +257,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                 except Exception as exc:
                     if not e_falha_recuperavel(exc) or not primeiro:
                         raise
-            if self._nuvem_disponivel():
+            if await asyncio.to_thread(self._nuvem_disponivel):
                 try:
                     async for pedaco in self._nuvem.stream(
                         messages,
@@ -274,7 +275,7 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
                         raise
                     self._marcar_nuvem_fora()
             raise ErroSemMotor(MENSAGEM_SEM_MOTOR)
-        if self._nuvem_disponivel():
+        if await asyncio.to_thread(self._nuvem_disponivel):
             try:
                 primeiro = True
                 async for pedaco in self._nuvem.stream(

@@ -204,3 +204,35 @@ def test_list_models_traz_so_os_visiveis_na_ordem_do_servidor() -> None:
     engine, _ = _motor(lambda _p: httpx.Response(200, json=corpo))
     assert engine.list_models() == ["b", "a"]
     assert engine.health() is True
+
+
+def test_close_nao_fecha_o_cliente_de_quem_chamou() -> None:
+    cliente = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200)))
+    ChatGPTEngine(lambda _renovar: "t", cliente=cliente).close()
+    assert not cliente.is_closed
+
+    proprio = ChatGPTEngine(lambda _renovar: "t")
+    proprio.close()
+    assert proprio._cliente.is_closed
+
+
+def test_stream_roda_o_pedido_fora_do_laco_de_eventos() -> None:
+    import asyncio
+    import threading
+
+    threads: list[int] = []
+
+    def atender(_: httpx.Request) -> httpx.Response:
+        threads.append(threading.get_ident())
+        return httpx.Response(200, content=TEXTO)
+
+    cliente = httpx.Client(transport=httpx.MockTransport(atender))
+    engine = ChatGPTEngine(lambda _renovar: "t", cliente=cliente)
+
+    async def coletar() -> tuple[str, int]:
+        partes = [p async for p in engine.stream(_mensagens(), model="m")]
+        return "".join(partes), threading.get_ident()
+
+    texto, thread_do_laco = asyncio.run(coletar())
+    assert texto == "Olá, mundo."
+    assert threads and threads[0] != thread_do_laco
