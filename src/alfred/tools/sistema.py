@@ -12,6 +12,7 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from alfred.ambiente import ambiente_sem_segredos
 from alfred.programas import Programa, chave_do_nome
 from alfred.tools.registry import Ferramenta, TipoFerramenta
 
@@ -66,6 +67,7 @@ def executar_comando(argumentos: Sequence[str]) -> int:
         text=True,
         timeout=TIMEOUT_COMANDO_SEGUNDOS,
         check=False,
+        env=ambiente_sem_segredos(),
     )
     return resultado.returncode
 
