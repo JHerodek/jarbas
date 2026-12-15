@@ -35,7 +35,12 @@ from alfred.automations.rotas import registrar_rotas_automacoes
 from alfred.channels import CanalWhatsApp, estado_do_pareamento
 from alfred.chat import NOMES_DE_REDE, conferir_origem, registrar_rotas_chat
 from alfred.chatgpt_login import GerenteChatGPT, registrar_rotas_chatgpt
-from alfred.config import ConfiguracaoAlfred, criar_pastas, pasta_dados
+from alfred.config import (
+    VARIAVEL_CHAVE_GEMINI,
+    ConfiguracaoAlfred,
+    criar_pastas,
+    pasta_dados,
+)
 from alfred.configuracoes import LoginM365, registrar_rotas
 from alfred.diagnostico import registrar_rotas_diagnostico
 from alfred.engines import (
@@ -195,6 +200,7 @@ def construir_app(
     gerente_chatgpt: GerenteChatGPT | None = None,
     gerente_openai: GerenteOpenAI | None = None,
     ao_mudar_motor: Callable[[str], bool] | None = None,
+    ao_mudar_chave: Callable[[str], bool] | None = None,
 ) -> FastAPI:
     """Monta a aplicação: extensões, servidor do OpenJarvis, estado do motor e interface."""
     registrar_extensoes()
@@ -248,6 +254,7 @@ def construir_app(
                 (lambda _nome: servicos.sincronizar_whatsapp()) if servicos is not None else None
             ),
             ao_mudar_motor=ao_mudar_motor,
+            ao_mudar_chave=ao_mudar_chave,
         )
 
     if servicos is not None:
@@ -421,6 +428,14 @@ def main() -> None:
         roteador.definir_preferir_local(novo == "foundry")
         return True
 
+    def aplicar_chave(chave: str) -> bool:
+        # O motor de nuvem do OpenJarvis lê a chave só ao ser criado: recria-o com a chave nova.
+        if not troca_ao_vivo:
+            return False
+        os.environ[VARIAVEL_CHAVE_GEMINI] = chave
+        roteador.definir_nuvem(criar_motor_nuvem())
+        return True
+
     avisos = Avisos()
     iniciar_fila(servicos.fila(), criar_executor_da_fila(servicos.portao()), avisos)
     app = construir_app(
@@ -437,6 +452,7 @@ def main() -> None:
         gerente_chatgpt=gerente_chatgpt,
         gerente_openai=gerente_openai,
         ao_mudar_motor=aplicar_motor,
+        ao_mudar_chave=aplicar_chave,
     )
 
     # O aplicativo desktop (Electron) abre a própria janela e sobe o servidor com esta variável.

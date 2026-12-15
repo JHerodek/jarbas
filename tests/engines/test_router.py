@@ -191,6 +191,48 @@ def test_limite_de_uso_aparece_como_motivo_na_mensagem() -> None:
         roteador.generate(MENSAGENS, model=MODELO_NUVEM)
 
 
+def test_cliente_do_google_ausente_nao_vira_sem_conexao() -> None:
+    erro = EngineConnectionError("Google client not available — set GEMINI_API_KEY")
+    nuvem = MotorFalso("nuvem", erro=erro)
+    roteador = RoteadorMotores(
+        nuvem, None, modelo_local=MODELO_LOCAL, sonda=Sonda(True), relogio=Relogio()
+    )
+
+    with pytest.raises(ErroSemMotor) as capturado:
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    assert "sem conexão" not in str(capturado.value)
+    assert "ainda não foi iniciado com a chave" in str(capturado.value)
+
+
+def test_trocar_a_nuvem_vale_na_proxima_resposta_e_limpa_o_ultimo_erro() -> None:
+    quebrada = MotorFalso("velha", erro=EngineConnectionError("Google client not available"))
+    roteador = RoteadorMotores(
+        quebrada, None, modelo_local=MODELO_LOCAL, sonda=Sonda(True), relogio=Relogio()
+    )
+    with pytest.raises(ErroSemMotor):
+        roteador.generate(MENSAGENS, model=MODELO_NUVEM)
+
+    roteador.definir_nuvem(MotorFalso("nova"))
+
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["content"] == "ok (nova)"
+
+
+def test_cloud_engine_real_so_ganha_cliente_do_google_ao_ser_recriado(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from alfred.engines.presets import criar_motor_nuvem
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    antes = criar_motor_nuvem()
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-falsa-so-para-teste")
+    depois = criar_motor_nuvem()
+
+    assert antes._google_client is None  # type: ignore[attr-defined]
+    assert depois._google_client is not None  # type: ignore[attr-defined]
+
+
 def test_sonda_fora_pula_a_nuvem_sem_esperar() -> None:
     nuvem, local = MotorFalso("nuvem"), MotorFalso("local")
     sonda = Sonda(False)

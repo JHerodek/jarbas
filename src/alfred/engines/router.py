@@ -59,6 +59,11 @@ def descrever_falha_de_rede(exc: BaseException) -> str:
         return "o limite de uso do plano gratuito foi atingido"
     if isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower():
         return "o Google demorou demais para responder"
+    if isinstance(exc, EngineConnectionError) and "not available" in str(exc):
+        # O OpenJarvis só cria o cliente do Google se a chave existir ao iniciar.
+        return (
+            "o Gemini ainda não foi iniciado com a chave (salve-a em Configurações e tente de novo)"
+        )
     if isinstance(exc, (EngineConnectionError, ConnectionError, OSError)):
         return "sem conexão com o Google (confira internet, VPN ou proxy)"
     return f"erro {type(exc).__name__}"
@@ -147,6 +152,12 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             "nuvem_online": self._nuvem_online is True,
             "preferido": NOME_LOCAL if self._preferir_local else NOME_NUVEM,
         }
+
+    def definir_nuvem(self, nuvem: InferenceEngine) -> None:
+        """Troca o motor de nuvem sem reiniciar (ex.: depois de salvar a chave do Gemini)."""
+        self._nuvem = nuvem
+        self._ultimo_erro_nuvem = None
+        self._nuvem_online = None
 
     def definir_preferir_local(self, preferir_local: bool) -> None:
         """Troca o motor principal sem reiniciar. Até a próxima resposta, vale o escolhido."""

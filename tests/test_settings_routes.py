@@ -16,7 +16,9 @@ from fastapi.testclient import TestClient
 from alfred import configuracoes
 from alfred.browser.errors import ErroNavegador, LoginRequiredError
 from alfred.configuracoes import (
+    MENSAGEM_CHAVE_APLICADA,
     MENSAGEM_CHAVE_NAO_TESTADA,
+    MENSAGEM_REINICIAR,
     ErroConfiguracao,
     LoginM365,
     gravar_chave_gemini,
@@ -327,3 +329,51 @@ def test_motor_trocado_ao_vivo_avisa_a_tela_e_chama_o_aplicador(pasta: Path) -> 
     assert ao_vivo.json()["mensagem"] == "Motor salvo e já em uso."
     assert "próxima vez" in so_depois.json()["mensagem"]
     assert aplicados == ["foundry", "chatgpt"]
+
+
+def test_chave_salva_e_aplicada_ao_vivo_quando_o_motor_aceita(pasta: Path) -> None:
+    app = FastAPI()
+    recebidas: list[str] = []
+
+    def abrir_banco() -> sqlite3.Connection:
+        conexao = abrir(caminho_banco(pasta))
+        migrar(conexao)
+        return conexao
+
+    def registrar(aplicador: Any) -> TestClient:
+        registrar_rotas(
+            app,
+            abrir_banco=abrir_banco,
+            login_m365=LoginM365(PerfilFalso()),  # type: ignore[arg-type]
+            origens=ORIGENS,
+            testar_chave=lambda _chave: True,
+            ao_mudar_chave=aplicador,
+        )
+        return TestClient(app)
+
+    cliente = registrar(lambda chave: recebidas.append(chave) or True)
+    resposta = cliente.put("/alfred/configuracoes/chave-gemini", json={"valor": CHAVE})
+
+    assert resposta.json()["mensagem"] == MENSAGEM_CHAVE_APLICADA
+    assert recebidas == [CHAVE]
+
+
+def test_chave_salva_sem_aplicacao_ao_vivo_pede_reinicio(pasta: Path) -> None:
+    app = FastAPI()
+
+    def abrir_banco() -> sqlite3.Connection:
+        conexao = abrir(caminho_banco(pasta))
+        migrar(conexao)
+        return conexao
+
+    registrar_rotas(
+        app,
+        abrir_banco=abrir_banco,
+        login_m365=LoginM365(PerfilFalso()),  # type: ignore[arg-type]
+        origens=ORIGENS,
+        testar_chave=lambda _chave: True,
+        ao_mudar_chave=lambda _chave: False,
+    )
+    resposta = TestClient(app).put("/alfred/configuracoes/chave-gemini", json={"valor": CHAVE})
+
+    assert resposta.json()["mensagem"] == MENSAGEM_REINICIAR
