@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from 'react-router';
-import { Bot, BrainCircuit, ExternalLink, MessageSquare, Plus, Settings, Wrench, BarChart3, type LucideIcon } from 'lucide-react';
+import { Bot, BrainCircuit, ExternalLink, Mail, MessageCircle, MessageSquare, Plus, Settings, Wrench, BarChart3, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { abrirClaudeAlfred } from '../lib/chat-alfred';
 import { alfredChat } from '../i18n/pt-BR/alfred-chat';
@@ -19,10 +19,12 @@ export const ITENS_MENU: readonly ItemMenu[] = [
   { path: '/agents', icon: Bot, label: central.menu.agentes, descricao: central.menu.agentesDescricao },
   { path: '/memoria', icon: BrainCircuit, label: central.menu.memoria, descricao: central.menu.memoriaDescricao },
   { path: '/ferramentas', icon: Wrench, label: central.menu.ferramentas, descricao: central.menu.ferramentasDescricao },
+  { path: '/whatsapp', icon: MessageCircle, label: central.menu.whatsapp, descricao: central.menu.whatsappDescricao },
+  { path: '/microsoft-365', icon: Mail, label: central.menu.microsoft365, descricao: central.menu.microsoft365Descricao },
   { path: '/dashboard', icon: BarChart3, label: central.menu.telemetria, descricao: central.menu.telemetriaDescricao },
 ];
 
-/** Menu da central: cinco áreas principais, Configurações no rodapé. */
+/** Menu da central: sete áreas principais, Configurações no rodapé. */
 export function MenuLateral() {
   const location = useLocation();
   const navigate = useNavigate();

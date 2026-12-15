@@ -10,6 +10,7 @@ import { DataSourcesPage } from './pages/DataSourcesPage';
 import { LogsPage } from './pages/LogsPage';
 import { MemoriaPage } from './pages/MemoriaPage';
 import { WhatsAppPage } from './pages/WhatsAppPage';
+import { Microsoft365Page } from './pages/Microsoft365Page';
 import { FerramentasPage } from './pages/FerramentasPage';
 import { ConfiguracoesAlfredPage } from './components/configuracoes/ConfiguracoesAlfred';
 import { CommandPalette } from './components/CommandPalette';
@@ -118,6 +119,7 @@ export default function App() {
           <Route path="memoria" element={<MemoriaPage />} />
           <Route path="ferramentas" element={<FerramentasPage />} />
           <Route path="whatsapp" element={<WhatsAppPage />} />
+          <Route path="microsoft-365" element={<Microsoft365Page />} />
           <Route path="configuracoes-alfred" element={<ConfiguracoesAlfredPage />} />
         </Route>
       </Routes>
