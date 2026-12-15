@@ -35,10 +35,11 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
 
 ### Fase A: a interface funciona e está certa
 
-- [ ] **FU-T01** Portão de ponta a ponta da interface real · P0 · depende de: —
+- [x] **FU-T01** Portão de ponta a ponta da interface real · P0 · depende de: —
   - Teste que sobe o `alfred` numa porta livre, abre a interface compilada no Chromium (Playwright, já dependência do projeto) e confere: sem o banner de conexão, status "LOCAL • ONLINE", Configurações com o campo "Chave do Gemini", **sem** o painel de custo, avatar com pixels desenhados, cartão de voz com estado explicado. Roda no job Linux do CI, depois do build da interface.
   - Arquivos: `tests/e2e/test_interface_real.py`, `.github/workflows/ci.yml`.
   - Aceite: `uv run pytest tests/e2e -q --no-cov` passa; o teste falha se qualquer item acima voltar a regredir.
+  - Feito: `tests/e2e/test_interface_real.py` sobe o servidor real (motor falso, dados temporários) e abre a interface compilada no Chromium: sem banner de conexão e sem "Comparativo de custo"; sem chave, o chat mostra o cartão e o botão leva às Configurações com o campo da chave; o avatar pinta o canvas. Roda no passo `tests/smoke tests/e2e` do job Linux do CI (depois do build do frontend); pula sozinho sem a interface compilada ou sem Chromium (`ALFRED_CHROMIUM` aponta outro Chromium). Fora da checagem: o cartão de voz, que depende do Windows.
 - [x] **FU-T02** Conexão sempre com o servidor que serviu a tela · P0 · depende de: —
   - `getBase` passa a usar só o mesmo servidor (ignora `apiUrl` salvo e `VITE_API_URL`); remover "Alterar URL"; limpar o `apiUrl` antigo do `localStorage` ao abrir; remover o PWA e o service worker do build (a tela não pode abrir sem servidor). Quando o servidor não responde, mostrar "O Alfred não está rodando" com "Tentar de novo".
   - Arquivos: `frontend/src/lib/api.ts`, `frontend/vite.config.ts`, componente do banner, textos em pt-BR.

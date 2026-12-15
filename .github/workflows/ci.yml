@@ -30,7 +30,8 @@ jobs:
       - run: npm --prefix frontend ci
       - run: npm --prefix frontend test
       - run: npm --prefix frontend run build
-      - run: uv run pytest tests/smoke --no-cov
+      - name: Interface real no Chromium (precisa do build do frontend acima)
+        run: uv run pytest tests/smoke tests/e2e --no-cov
 
   windows:
     name: Windows (instalação e testes)
