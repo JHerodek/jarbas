@@ -19,6 +19,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, TypeVar
 
+import httpx
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
@@ -38,7 +39,18 @@ _TAMANHO_MINIMO_CHAVE = 20
 _TAMANHO_MAXIMO_CHAVE = 200
 
 MENSAGEM_REINICIAR = "Reinicie o Alfred para usar a nova chave."
+MENSAGEM_CHAVE_NAO_TESTADA = (
+    "Chave salva, mas não consegui testá-la agora (sem conexão?). "
+    "Reinicie o Alfred para usar a nova chave."
+)
+MENSAGEM_CHAVE_RECUSADA = (
+    "O Google recusou essa chave. Confira se copiou a chave inteira e se ela está ativa "
+    "no Google AI Studio."
+)
+URL_TESTE_CHAVE = "https://generativelanguage.googleapis.com/v1beta/models"
+TIMEOUT_TESTE_CHAVE = 10.0
 MENSAGEM_MOTOR_SALVO = "Motor salvo. Vale na próxima vez que o Alfred abrir."
+MENSAGEM_MOTOR_APLICADO = "Motor salvo e já em uso."
 MENSAGEM_PASTA_SALVA = "Pasta salva."
 MENSAGEM_INTEGRACAO_ATUALIZADA = "Integração atualizada."
 MENSAGEM_JANELA_ABERTA = "A janela de login já está aberta."
@@ -105,10 +117,40 @@ def ler_configuracoes(
     }
 
 
-def gravar_chave_gemini(conexao: sqlite3.Connection, valor: str) -> str:
-    """Grava a chave guardada e devolve a mensagem de reinício."""
-    gravar_setting(conexao, CHAVE_GEMINI, validar_chave(valor))
-    return MENSAGEM_REINICIAR
+def testar_chave_gemini(chave: str, *, cliente: httpx.Client | None = None) -> bool:
+    """Pergunta ao Google se a chave vale (lista de modelos, sem gastar cota de resposta).
+
+    True: o Google aceitou. False: não deu para testar (sem rede ou erro do Google): a chave
+    ainda pode ser gravada. Chave recusada levanta `ErroConfiguracao`. A chave vai só no
+    cabeçalho e não é registrada em lugar nenhum.
+    """
+    dono = cliente is None
+    http = cliente or httpx.Client(timeout=TIMEOUT_TESTE_CHAVE)
+    try:
+        resposta = http.get(
+            URL_TESTE_CHAVE, headers={"x-goog-api-key": chave}, params={"pageSize": 1}
+        )
+    except httpx.HTTPError:
+        return False
+    finally:
+        if dono:
+            http.close()
+    if resposta.status_code in (400, 401, 403):
+        raise ErroConfiguracao(MENSAGEM_CHAVE_RECUSADA)
+    # 429 quer dizer que a chave existe e só está sem cota agora.
+    return resposta.status_code < 400 or resposta.status_code == 429
+
+
+def gravar_chave_gemini(
+    conexao: sqlite3.Connection,
+    valor: str,
+    testar: Callable[[str], bool] = testar_chave_gemini,
+) -> str:
+    """Testa e grava a chave guardada; devolve a mensagem para a tela."""
+    chave = validar_chave(valor)
+    testada = testar(chave)
+    gravar_setting(conexao, CHAVE_GEMINI, chave)
+    return MENSAGEM_REINICIAR if testada else MENSAGEM_CHAVE_NAO_TESTADA
 
 
 def gravar_motor(conexao: sqlite3.Connection, motor: str) -> None:
@@ -193,10 +235,14 @@ def registrar_rotas(
     origens: frozenset[str],
     ambiente: Mapping[str, str] | None = None,
     ao_mudar_integracao: Callable[[str], None] | None = None,
+    testar_chave: Callable[[str], bool] = testar_chave_gemini,
+    ao_mudar_motor: Callable[[str], bool] | None = None,
 ) -> None:
     """Monta as rotas `/alfred/configuracoes*`. `abrir_banco` devolve uma conexão já migrada.
 
     `ao_mudar_integracao` roda depois de uma integração ser salva (ex.: para subir o WhatsApp).
+    `ao_mudar_motor` roda depois de o motor ser salvo e devolve True se já aplicou a troca
+    (senão a troca só vale na próxima abertura do Alfred).
     """
 
     def _com_banco(acao: Callable[[sqlite3.Connection], _T]) -> _T:
@@ -218,7 +264,7 @@ def registrar_rotas(
     def chave(entrada: EntradaChave, request: Request) -> dict[str, str]:
         conferir_origem(request, origens)
         try:
-            mensagem = _com_banco(lambda c: gravar_chave_gemini(c, entrada.valor))
+            mensagem = _com_banco(lambda c: gravar_chave_gemini(c, entrada.valor, testar_chave))
         except ErroConfiguracao as erro:
             raise _erro(erro) from erro
         return {"mensagem": mensagem}
@@ -230,7 +276,8 @@ def registrar_rotas(
             _com_banco(lambda c: gravar_motor(c, entrada.motor))
         except ErroConfiguracao as erro:
             raise _erro(erro) from erro
-        return {"mensagem": MENSAGEM_MOTOR_SALVO}
+        aplicado = ao_mudar_motor is not None and ao_mudar_motor(entrada.motor)
+        return {"mensagem": MENSAGEM_MOTOR_APLICADO if aplicado else MENSAGEM_MOTOR_SALVO}
 
     @app.put("/alfred/configuracoes/pasta-onedrive")
     def pasta(entrada: EntradaPasta, request: Request) -> dict[str, str]:

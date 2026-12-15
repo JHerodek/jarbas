@@ -390,3 +390,53 @@ def test_erro_inesperado_de_ferramenta_e_logado_so_com_o_tipo(
     assert "segredo" not in caplog.text
     resultado = [m for m in motor.recebidas[1] if m.role.value == "tool"][0]
     assert resultado.content == alfred_chat.MENSAGEM_ERRO_FERRAMENTA
+
+
+class MotorQueFalha(InferenceEngine):  # type: ignore[misc]
+    """Motor falso que levanta um erro com código HTTP, como o SDK do Gemini."""
+
+    engine_id = "falha"
+
+    def __init__(self, codigo: int | None) -> None:
+        self._codigo = codigo
+
+    def generate(self, messages: Sequence[Message], *, model: str, **kwargs: Any) -> dict[str, Any]:
+        erro = RuntimeError("detalhe interno com a chave AIzaSEGREDO")
+        if self._codigo is not None:
+            erro.code = self._codigo  # type: ignore[attr-defined]
+        raise erro
+
+    async def stream(self, messages: Sequence[Message], *, model: str, **kwargs: Any) -> Any:
+        yield ""
+
+    def list_models(self) -> list[str]:
+        return ["m"]
+
+    def health(self) -> bool:
+        return True
+
+
+@pytest.mark.parametrize(
+    ("codigo", "trecho"),
+    [
+        (401, "recusou a chave"),
+        (404, "não achou o modelo"),
+        (400, "recusou o pedido (erro 400)"),
+        (503, "com problema (erro 503)"),
+        (None, "falhou (RuntimeError)"),
+    ],
+)
+def test_falha_do_motor_vira_mensagem_em_portugues_e_sem_segredo(
+    codigo: int | None, trecho: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    cliente = _app(_portao({}), MotorQueFalha(codigo))
+
+    with caplog.at_level("WARNING", logger="alfred.chat"):
+        resposta = cliente.post(
+            "/alfred/chat", json={"mensagens": [{"papel": "user", "texto": "oi"}]}
+        )
+
+    assert resposta.status_code == 502
+    assert trecho in resposta.json()["detail"]
+    assert "AIza" not in resposta.text
+    assert "AIza" not in caplog.text

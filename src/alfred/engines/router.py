@@ -43,7 +43,7 @@ def sonda_padrao(host: str = HOST_SONDA) -> bool:
         return False
 
 
-def _codigo_http(exc: BaseException) -> int | None:
+def codigo_http(exc: BaseException) -> int | None:
     for atributo in ("status_code", "code"):
         valor = getattr(exc, atributo, None)
         if isinstance(valor, int):
@@ -57,7 +57,7 @@ def e_falha_recuperavel(exc: BaseException) -> bool:
     """Rede fora, tempo esgotado ou cota (429): o pedido vai para o Foundry Local."""
     if isinstance(exc, (EngineConnectionError, TimeoutError, ConnectionError, OSError)):
         return True
-    return _codigo_http(exc) == 429
+    return codigo_http(exc) == 429
 
 
 # O OpenJarvis não tem tipos para InferenceEngine; o mypy a vê como Any.
@@ -120,7 +120,13 @@ class RoteadorMotores(InferenceEngine):  # type: ignore[misc]
             "motor": self.ultimo_motor,
             "modelo_local": self._modelo_local,
             "nuvem_online": self._nuvem_online is True,
+            "preferido": NOME_LOCAL if self._preferir_local else NOME_NUVEM,
         }
+
+    def definir_preferir_local(self, preferir_local: bool) -> None:
+        """Troca o motor principal sem reiniciar. Até a próxima resposta, vale o escolhido."""
+        self._preferir_local = preferir_local
+        self.ultimo_motor = None
 
     def _marcar_nuvem_fora(self) -> None:
         self._nuvem_online = False

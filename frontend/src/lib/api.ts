@@ -316,6 +316,8 @@ export interface EstadoMotor {
   motor: string | null;
   modelo_local: string | null;
   nuvem_online: boolean;
+  /** Motor principal escolhido na tela: 'foundry' (local) ou 'nuvem'. */
+  preferido?: string;
 }
 
 export type EstadoPareamentoWhatsApp = {
