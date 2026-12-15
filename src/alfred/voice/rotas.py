@@ -8,6 +8,7 @@ A origem é conferida antes de ler o corpo, e o corpo do áudio tem teto de tama
 from __future__ import annotations
 
 import importlib.util
+import logging
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -25,6 +26,7 @@ MENSAGEM_SEM_FALA = "A fala não está disponível neste computador. Sigo só em
 MENSAGEM_AUDIO_LONGO = "O áudio é longo demais. Fale uma frase de cada vez."
 
 
+_log = logging.getLogger(__name__)
 MENSAGEM_SEM_ESCUTA = (
     "O reconhecimento de voz (faster-whisper) não está instalado neste computador. "
     "Reinstale o Alfred ou rode a instalação de novo."
@@ -99,7 +101,8 @@ def registrar_rotas_voz(
                 status_code=422,
                 detail=f"O texto para falar tem no máximo {MAX_CARACTERES} caracteres.",
             )
-        if not fala.health():
+        # `health` pode rodar a sonda da voz do Windows (processo à parte, até 30 s): fora do laço.
+        if not await run_in_threadpool(fala.health):
             raise HTTPException(status_code=503, detail=MENSAGEM_SEM_FALA)
         try:
             resultado = await run_in_threadpool(fala.synthesize, texto)
@@ -112,7 +115,13 @@ def registrar_rotas_voz(
         conferir_origem(request, origens)
         audio = await _ler_audio_limitado(request)
         try:
-            texto = await run_in_threadpool(transcrever, backend_de_escuta(), audio)
+            # A primeira escuta carrega (ou baixa) o modelo: demora e não pode parar o servidor.
+            backend = await run_in_threadpool(backend_de_escuta)
+        except Exception as erro:  # sem faster-whisper, modelo ausente ou falha ao carregar
+            _log.warning("Escuta indisponível: %s", type(erro).__name__)
+            raise HTTPException(status_code=503, detail=MENSAGEM_SEM_ESCUTA) from erro
+        try:
+            texto = await run_in_threadpool(transcrever, backend, audio)
         except ErroEscuta as erro:
             raise HTTPException(status_code=422, detail=str(erro)) from erro
         return {"texto": texto}
