@@ -45,8 +45,10 @@ def mensagens_novas(
     """Mensagens depois de `ultima_id`. Sem ponto guardado, ou se ele saiu da janela, são todas."""
     if ultima_id is None:
         return list(mensagens)
-    for indice, mensagem in enumerate(mensagens):
-        if mensagem.id == ultima_id:
+    # Da mais nova para a mais antiga: se o mesmo id (ou texto repetido) aparece duas vezes,
+    # vale a ocorrência mais recente, para não resumir de novo o que já foi lido.
+    for indice in range(len(mensagens) - 1, -1, -1):
+        if mensagens[indice].id == ultima_id:
             return list(mensagens[indice + 1 :])
     return list(mensagens)
 

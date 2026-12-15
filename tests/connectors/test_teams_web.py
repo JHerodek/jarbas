@@ -10,7 +10,7 @@ from playwright.async_api import BrowserContext, Route
 
 from alfred.browser import LoginRequiredError, PerfilNavegador
 from alfred.browser.errors import PageChangedError
-from alfred.connectors.teams_web import TeamsWebConnector, url_do_teams
+from alfred.connectors.teams_web import TeamsWebConnector, id_sintetico, url_do_teams
 from chromium_teste import argumentos as argumentos_chromium
 
 CHROMIUM_CONTEINER = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
@@ -154,3 +154,22 @@ async def test_limite_de_mensagens_guarda_as_mais_recentes(tmp_path: Path) -> No
     mensagens = await conector.ler_mensagens("CH001")
 
     assert [m.id for m in mensagens] == ["MSG1", "MSG2"]
+
+
+@pytest.mark.asyncio
+async def test_mensagem_sem_id_na_pagina_recebe_id_estavel(tmp_path: Path) -> None:
+    thread = (
+        _ler("teams_chat_thread.html")
+        .replace(' data-mensagem-id="MSG1"', "")
+        .replace(' data-mensagem-id="MSG2"', "")
+    )
+    rotas = {**_rotas(), "/v2/conversa/CH001": thread}
+    conector = TeamsWebConnector(_perfil(tmp_path, rotas))
+
+    primeira = await conector.ler_mensagens("CH001")
+    segunda = await conector.ler_mensagens("CH001")
+
+    assert all(m.id.startswith("h:") for m in primeira)
+    assert len({m.id for m in primeira}) == 2
+    assert [m.id for m in primeira] == [m.id for m in segunda]
+    assert id_sintetico("a", "09:00", "x") != id_sintetico("a", "09:00", "y")
