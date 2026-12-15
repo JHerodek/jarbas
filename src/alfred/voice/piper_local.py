@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
+from alfred.ambiente import ambiente_sem_segredos
 from alfred.voice.tts import MotorSapi
 
 TEMPO_LIMITE_SEGUNDOS = 60
@@ -60,18 +62,24 @@ class PiperLocal:
             "--model",
             str(modelo),
             "--output-file",
-            str(destino),
+            str(destino.resolve()),
             "--length-scale",
             f"{_escala(velocidade):.2f}",
         ]
         # Lista de argumentos fixa, sem shell: o texto só viaja pela entrada padrão.
-        resultado = subprocess.run(  # noqa: S603
-            comando,
-            input=texto.encode("utf-8"),
-            capture_output=True,
-            timeout=TEMPO_LIMITE_SEGUNDOS,
-            check=False,
-        )
+        # `python -m` põe a pasta atual no caminho de módulos: roda numa pasta vazia, para que um
+        # `piper.py` largado no diretório de trabalho do Alfred nunca seja carregado. O filho
+        # também não herda as chaves de API do ambiente.
+        with tempfile.TemporaryDirectory(prefix="alfred-piper-") as pasta_vazia:
+            resultado = subprocess.run(  # noqa: S603
+                comando,
+                input=texto.encode("utf-8"),
+                capture_output=True,
+                timeout=TEMPO_LIMITE_SEGUNDOS,
+                check=False,
+                cwd=pasta_vazia,
+                env=ambiente_sem_segredos(),
+            )
         if resultado.returncode != 0 or not destino.is_file():
             detalhe = resultado.stderr.decode("utf-8", "replace")[-300:]
             raise RuntimeError(f"O Piper não gerou a fala: {detalhe}")

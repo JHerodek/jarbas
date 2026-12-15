@@ -15,6 +15,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from alfred.ambiente import ambiente_sem_segredos
+
 LCID_PT_BR = "416"  # 0x0416: português do Brasil
 SSFM_CRIAR_PARA_ESCRITA = 3  # SpeechStreamFileMode.SSFMCreateForWrite
 SVSF_NAO_E_XML = 16  # SpeechVoiceSpeakFlags.SVSFIsNotXML: o texto não é lido como marcação SAPI
@@ -67,6 +69,7 @@ def _sondar_em_processo_a_parte() -> bool:
             capture_output=True,
             timeout=TEMPO_SONDA_SEGUNDOS,
             check=False,
+            env=ambiente_sem_segredos(),
         )
     except (OSError, subprocess.SubprocessError):
         return False

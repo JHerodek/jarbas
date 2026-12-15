@@ -15,6 +15,8 @@ from urllib.parse import urlsplit
 
 from openjarvis.engine._openai_compat import _OpenAICompatibleEngine
 
+from alfred.ambiente import ambiente_sem_segredos
+
 COMANDO_STATUS: tuple[str, ...] = ("foundry", "service", "status")
 COMANDO_INICIAR: tuple[str, ...] = ("foundry", "service", "start")
 HOSTS_PERMITIDOS: frozenset[str] = frozenset({"localhost", "127.0.0.1"})
@@ -61,6 +63,7 @@ def _rodar(comando: tuple[str, ...], executar: Executor, timeout: float) -> str:
             text=True,
             timeout=timeout,
             check=False,
+            env=ambiente_sem_segredos(),
         )
     except FileNotFoundError as erro:
         raise ErroFoundry(
