@@ -18,6 +18,9 @@ O Alfred usa o OpenJarvis como dependência e não edita o código dele.
 - **uv** (astral-sh/uv), versão 0.11.32: Licença MIT ou Apache 2.0 (texto em `licencas/uv-LICENSE-MIT.txt` e `licencas/uv-LICENSE-APACHE.txt`). Fonte: https://github.com/astral-sh/uv
 - **Node.js**, versão 22.24.0 (portátil, com npm 11.19): Licença MIT e outras licenças de dependências do próprio Node (texto em `licencas/nodejs-LICENSE.txt`). Fonte: https://nodejs.org
 - **Bridge do WhatsApp (Baileys)**, do OpenJarvis: as dependências `@whiskeysockets/baileys` e `qrcode-terminal` são distribuídas por npm, sob licença MIT. Veja o `package-lock.json` da bridge.
+- **Electron**, versão 45.7.0 (janela, bandeja e início com o Windows, pasta `desktop/`): Licença MIT. O Electron embute o **Chromium** (BSD de 3 cláusulas e licenças de componentes de terceiros, listadas no arquivo `LICENSES.chromium.html` que acompanha o Electron). Fonte: https://github.com/electron/electron
+- **Chromium do Playwright** (baixado na instalação para o navegador do Alfred): Chromium sob BSD de 3 cláusulas; o Playwright é Apache 2.0. Fonte: https://github.com/microsoft/playwright-python
+- **Foundry Local** (Microsoft, versão 0.14.0.0, motor offline): software **proprietário** da Microsoft, sujeito aos termos dele; baixado pelo `winget` na montagem do instalador. Confira os termos da Microsoft antes de distribuir o instalador a terceiros. Os modelos (ex.: `qwen3-4b`) têm licenças próprias e são baixados na instalação.
 - **Inno Setup**: usado para gerar o instalador; não é distribuído com o programa.
 
 ## Frontend copiado do OpenJarvis (pasta frontend/)
