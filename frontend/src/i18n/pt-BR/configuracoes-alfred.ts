@@ -56,6 +56,10 @@ export const configuracoesAlfred = {
     desligada: 'Desligada',
   },
   microsoft365: {
+    texto: 'O login no Microsoft 365 fica na aba Microsoft 365.',
+    titulo: 'Microsoft 365',
+    intro:
+      'Entre uma vez com a conta da Microsoft para o Alfred ler o Outlook e o Teams. A senha é digitada só na janela da Microsoft.',
     entrar: 'Entrar no Microsoft 365',
     aguardando:
       'Digite sua senha só na janela da Microsoft. O Alfred não guarda a senha; só a sessão de login fica salva neste computador.',

@@ -21,16 +21,18 @@ function contar(html: string, trecho: string): number {
 }
 
 describe('central de comando', () => {
-  it('mostra os cinco itens do menu e as configurações', () => {
+  it('mostra os itens do menu e as configurações', () => {
     const html = renderizar();
 
-    for (const destino of ['/', '/agents', '/memoria', '/ferramentas', '/dashboard', '/configuracoes-alfred']) {
+    for (const destino of ['/', '/agents', '/memoria', '/ferramentas', '/whatsapp', '/microsoft-365', '/dashboard', '/configuracoes-alfred']) {
       expect(contar(html, `href="${destino}"`)).toBeGreaterThanOrEqual(1);
     }
     expect(html).toContain('>Chat<');
     expect(html).toContain('>Agentes<');
     expect(html).toContain('>Memória<');
     expect(html).toContain('>Ferramentas<');
+    expect(html).toContain('>WhatsApp<');
+    expect(html).toContain('>Microsoft 365<');
     expect(html).toContain('>Telemetria<');
     expect(html).toContain('>Configurações<');
   });

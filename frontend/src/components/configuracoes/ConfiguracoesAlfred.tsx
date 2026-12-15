@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { EstadoM365 } from '../../lib/configuracoes-alfred';
 import { ChaveOpenAI } from './ChaveOpenAI';
 import { LoginChatGPT } from './LoginChatGPT';
 import { ProgramasExtras } from './ProgramasExtras';
@@ -6,16 +7,13 @@ import { chatgpt as chatgptTextos } from '../../i18n/pt-BR/chatgpt';
 import { openai as openaiTextos } from '../../i18n/pt-BR/openai';
 import { configuracoesAlfred as t } from '../../i18n/pt-BR/configuracoes-alfred';
 import {
-  entrarMicrosoft365,
   lerConfiguracoesAlfred,
-  lerEstadoM365,
   mensagemDeErro,
   salvarChaveGemini,
   salvarIntegracao,
   salvarMotor,
   salvarPastaOneDrive,
   type ConfiguracoesAlfred,
-  type EstadoM365,
 } from '../../lib/configuracoes-alfred';
 
 const INTEGRACOES_EXIBIDAS = ['outlook_web', 'teams_web', 'whatsapp_baileys', 'onedrive_folder'];
@@ -40,7 +38,6 @@ export function ConfiguracoesAlfredPage() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [chave, setChave] = useState('');
   const [pasta, setPasta] = useState('');
-  const [m365, setM365] = useState<EstadoM365 | null>(null);
   const campoChave = useRef<HTMLInputElement>(null);
 
   // Vindo do cartão "Falta a chave do Gemini": leva o foco ao campo da chave.
@@ -65,21 +62,7 @@ export function ConfiguracoesAlfredPage() {
 
   useEffect(() => {
     void carregar(true);
-    void lerEstadoM365()
-      .then(setM365)
-      .catch(() => setM365(null));
   }, []);
-
-  // Enquanto a janela do Microsoft 365 está aberta, confere o estado a cada 2 s.
-  useEffect(() => {
-    if (m365?.estado !== 'aguardando') return undefined;
-    const intervalo = setInterval(() => {
-      void lerEstadoM365()
-        .then(setM365)
-        .catch(() => undefined);
-    }, 2000);
-    return () => clearInterval(intervalo);
-  }, [m365?.estado]);
 
   const aoSalvar = async (
     operacao: Promise<Response>,
@@ -235,23 +218,7 @@ export function ConfiguracoesAlfredPage() {
         <h2 id="sec-m365" className="font-medium">
           {t.secoes.microsoft365}
         </h2>
-        <p className="text-sm">{textoEstadoM365(m365)}</p>
-        <button
-          type="button"
-          disabled={m365?.estado === 'aguardando'}
-          onClick={async () => {
-            try {
-              const res = await entrarMicrosoft365();
-              if (res.ok) setM365(await res.json());
-              else setAviso(await mensagemDeErro(res, t.microsoft365.erro));
-            } catch {
-              setAviso(t.microsoft365.erro);
-            }
-          }}
-          className="self-start rounded-md border border-[var(--color-border)] px-3 py-1 text-sm"
-        >
-          {t.microsoft365.entrar}
-        </button>
+        <p className="text-sm">{t.microsoft365.texto}</p>
       </section>
 
       <section aria-labelledby="sec-whatsapp" className="flex flex-col gap-2">

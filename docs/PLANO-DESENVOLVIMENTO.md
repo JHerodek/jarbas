@@ -534,6 +534,8 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
 | 15/12/2026 | FU-T16 | `encerrar_chamada_teams` deve exigir confirmação na tela (revisores recomendam)? | Não: manter sem confirmação (decisão consciente do usuário, mais rápido por voz). Risco aceito: voz mal transcrita ou texto malicioso lido pelo motor pode derrubar uma chamada. |
 | 15/12/2026 | FU-T16 | Ações que esperam confirmação nunca expiravam. Criar prazo? | Expirar em 10 minutos (Recomendado). |
 | 15/12/2026 | FU-T16 | `abrir_programa` abre terminais (PowerShell, cmd) sem confirmação. O que fazer? | Pedir confirmação só para terminais e o editor do registro; os demais programas continuam abrindo direto. |
+| 15/12/2026 | FU-T21 | O login do Microsoft 365 fica em Configurações; o usuário esperava uma aba. Onde fica? | Aba própria no menu (Recomendado); Configurações só aponta para ela. O WhatsApp também ganhou a aba que o texto já citava. |
+| 15/12/2026 | FU-T21 | O Alfred não tem anexo de imagem (nem tela, nem servidor). Criar? | Sim, escrever a spec antes (Recomendado). |
 
 ## 8. Estratégia de testes
 
