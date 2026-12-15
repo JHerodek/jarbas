@@ -689,6 +689,7 @@ export function InputArea() {
             className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer"
             style={{ background: 'var(--color-error)', color: 'var(--color-on-accent)' }}
             title={chat.entrada.pararGeracao}
+            aria-label={chat.entrada.pararGeracao}
           >
             <Square size={16} />
           </button>

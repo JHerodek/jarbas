@@ -620,7 +620,7 @@ function ToolsPicker({
   );
 }
 
-function LaunchWizard({
+export function LaunchWizard({
   templates,
   onClose,
   onLaunched,
@@ -765,7 +765,7 @@ function LaunchWizard({
         <div className="rounded-xl p-6 w-full max-w-lg" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>{tx.wizard.escolherTemplate}</h2>
-            <button onClick={onClose} className="p-1 rounded hover:bg-opacity-10" style={{ color: 'var(--color-text-tertiary)' }}><X size={18} /></button>
+            <button onClick={onClose} aria-label={comum.fechar} className="p-1 rounded hover:bg-opacity-10" style={{ color: 'var(--color-text-tertiary)' }}><X size={18} /></button>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {templates.map((tpl) => (
@@ -819,12 +819,12 @@ function LaunchWizard({
       <div className="rounded-xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center gap-2">
-            <button onClick={() => setWizard((w) => ({ ...w, step: 1 }))} className="p-1 rounded" style={{ color: 'var(--color-text-tertiary)' }}><ChevronLeft size={18} /></button>
+            <button onClick={() => setWizard((w) => ({ ...w, step: 1 }))} aria-label={comum.voltar} className="p-1 rounded" style={{ color: 'var(--color-text-tertiary)' }}><ChevronLeft size={18} /></button>
             <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
               {wizard.templateData ? tx.wizard.novoDe(wizard.templateData.name) : tx.wizard.novoPersonalizado}
             </h2>
           </div>
-          <button onClick={onClose} className="p-1 rounded" style={{ color: 'var(--color-text-tertiary)' }}><X size={18} /></button>
+          <button onClick={onClose} aria-label={comum.fechar} className="p-1 rounded" style={{ color: 'var(--color-text-tertiary)' }}><X size={18} /></button>
         </div>
 
         <div className="space-y-4">
@@ -834,6 +834,7 @@ function LaunchWizard({
             <input
               value={wizard.name}
               onChange={(e) => setWizard((w) => ({ ...w, name: e.target.value }))}
+              aria-label={tx.wizard.nome}
               placeholder={tx.wizard.nomePlaceholder}
               className="w-full px-3 py-2 rounded-lg text-sm bg-transparent"
               style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
@@ -846,6 +847,7 @@ function LaunchWizard({
             <textarea
               value={wizard.instruction}
               onChange={(e) => setWizard((w) => ({ ...w, instruction: e.target.value }))}
+              aria-label={tx.wizard.oQueFazer}
               placeholder={tx.wizard.instrucaoPlaceholder}
               rows={3}
               className="w-full px-3 py-2 rounded-lg text-sm bg-transparent resize-none"
@@ -872,6 +874,7 @@ function LaunchWizard({
             <div>
               <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>{tx.modelo}</label>
               <select
+                aria-label={tx.modelo}
                 value={wizard.model}
                 onChange={(e) => setWizard((w) => ({ ...w, model: e.target.value }))}
                 className="w-full px-3 py-2 rounded-lg text-sm"
@@ -887,6 +890,7 @@ function LaunchWizard({
             <div>
               <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>{tx.agendamento}</label>
               <select
+                aria-label={tx.agendamento}
                 value={wizard.scheduleType}
                 onChange={(e) => setWizard((w) => ({ ...w, scheduleType: e.target.value, scheduleValue: e.target.value === 'manual' ? '' : w.scheduleValue }))}
                 className="w-full px-3 py-2 rounded-lg text-sm"
