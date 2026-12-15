@@ -102,6 +102,14 @@ jobs:
         run: |
           $log = Join-Path $env:LOCALAPPDATA 'Alfred\instalacao.log'
           if (Test-Path $log) { Get-Content $log -Tail 200 } else { 'Sem instalacao.log.' }
+          # Cache de pacotes que veio no instalador: compara com a contagem impressa na montagem do pacote.
+          $cache = Join-Path $env:LOCALAPPDATA 'Programs\Alfred\cache-uv'
+          if (Test-Path $cache) {
+            $arquivos = @(Get-ChildItem -Path $cache -Recurse -File -ErrorAction SilentlyContinue)
+            Write-Host "cache-uv instalado: $($arquivos.Count) arquivos, $([math]::Round(($arquivos | Measure-Object Length -Sum).Sum / 1MB)) MB"
+            Get-ChildItem -Path $cache -Directory | ForEach-Object { Write-Host "  cache-uv\$($_.Name): $(@(Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue).Count) arquivos" }
+            Write-Host "cache-uv instalado: $(@($arquivos | Where-Object { $_.FullName -match 'piper' }).Count) arquivos do piper-tts"
+          } else { Write-Host 'cache-uv não existe na pasta instalada.' }
 
   release:
     name: Publicar release (pré-release)

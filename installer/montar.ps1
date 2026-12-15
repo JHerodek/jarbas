@@ -163,6 +163,11 @@ print(revisao)
         $env:UV_PROJECT_ENVIRONMENT = $ambienteDoCache
         & uv sync --no-dev --python $pythonDoPacote
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar as dependências do Python.' }
+        $arquivosDoCache = @(Get-ChildItem -Path $cacheUv -Recurse -File -ErrorAction SilentlyContinue)
+        Write-Host "cache-uv: $($arquivosDoCache.Count) arquivos, $([math]::Round(($arquivosDoCache | Measure-Object Length -Sum).Sum / 1MB)) MB"
+        Get-ChildItem -Path $cacheUv -Directory | ForEach-Object { Write-Host "  cache-uv\$($_.Name): $(@(Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue).Count) arquivos" }
+        $arquivosPiper = @($arquivosDoCache | Where-Object { $_.FullName -match 'piper' })
+        Write-Host "cache-uv: $($arquivosPiper.Count) arquivos do piper-tts"
         # Confere já no build o que o instalador fará no PC do usuário: sync sem internet, só pelo cache.
         $ambienteDeConferencia = $ambienteDoCache + '-conferencia'
         Remove-Item -Recurse -Force $ambienteDeConferencia -ErrorAction SilentlyContinue
