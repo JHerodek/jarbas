@@ -1,6 +1,6 @@
 # Layout de referência: central de comando do Alfred
 
-Referência visual enviada pelo usuário em 14/12/2026 (mockup). O arquivo da imagem não está no repositório; esta descrição é a fonte para as tarefas F1-T07, F1-T08, F2-T04 e F6-T06 a F6-T08.
+Referência visual enviada pelo usuário em 14/12/2026 (mockup). A imagem do avatar está em `docs/design/referencia-avatar.png` (e o avatar atual em `avatar-atual.png`); esta descrição continua sendo a fonte para as tarefas F1-T07, F1-T08, F2-T04 e F6-T06 a F6-T08.
 
 ## Estilo
 
@@ -14,7 +14,7 @@ Referência visual enviada pelo usuário em 14/12/2026 (mockup). O arquivo da im
 
 1. **Cabeçalho (faixa superior)**
    - Esquerda: logo + `ALFRED // CENTRAL DE COMANDO` e o status (`LOCAL • ONLINE` / `OFFLINE`).
-   - Centro: chip do motor ativo (ex.: `gemini / gemini-2.5-flash`), com latência em verde, e chip de uso de contexto (`8,2k / 32k ctx`).
+   - Centro: chip do motor ativo (ex.: `gemini / gemini-flash-latest`), com latência em verde, e chip de uso de contexto (`8,2k / 32k ctx`).
    - Direita: hora e endereço do servidor local.
 2. **Menu lateral (esquerda)**: itens com ícone, título e subtítulo:
    - Chat;

@@ -84,7 +84,7 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
 
 ### Fase D: fechamento
 
-- [ ] **FU-T15** Documentação e licenças · P1 · depende de: FU-T10
+- [x] **FU-T15** Documentação e licenças · P1 · depende de: FU-T10
   - Atualizar `CLAUDE.md`, `README.md`, `docs/design/LAYOUT.md` e `NOTICE` (Electron e Chromium, Foundry Local de licença proprietária da Microsoft).
 - [ ] **FU-T16** Fase de correção dos caçadores · P1 · depende de: todas
   - `/corrigir-e-revisar` até os dois caçadores não acharem mais nada.

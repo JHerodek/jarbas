@@ -6,7 +6,7 @@ O Alfred é construído sobre o [OpenJarvis](https://github.com/open-jarvis/Open
 
 ## Status
 
-Em desenvolvimento. O comando `alfred` sobe o servidor em `127.0.0.1` com a interface, o roteador de motores (Gemini online, Foundry Local offline) e a tela de configurações. Várias funcionalidades já têm backend e testes, mas ainda não estão ligadas ao app (resumos, automações, voz, telemetria); o andamento está em `docs/PLANO-DESENVOLVIMENTO.md`.
+Em desenvolvimento. O app é uma janela própria (Electron, em `desktop/`) com bandeja e início com o Windows; ela carrega a interface servida pelo comando `alfred`, que sobe o servidor em `127.0.0.1` com o roteador de motores (Gemini online, Foundry Local offline), as telas de Ferramentas e Agentes e a de configurações (inclui programas extras para abrir por voz). Várias funcionalidades já têm backend e testes, mas ainda não estão ligadas ao app (resumos, automações, voz, telemetria); o andamento está em `docs/PLANO-DESENVOLVIMENTO.md`.
 
 ## Desenvolvimento
 
