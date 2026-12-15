@@ -33,10 +33,10 @@ class ErroSemMotor(Exception):
     """Nem a nuvem nem o Foundry Local responderam. Mensagem para o usuário."""
 
 
-def sonda_padrao() -> bool:
+def sonda_padrao(host: str = HOST_SONDA) -> bool:
     """Testa se a nuvem é alcançável, com conexão TCP curta. Não envia dados."""
     try:
-        with socket.create_connection((HOST_SONDA, PORTA_SONDA), timeout=TIMEOUT_SONDA_SEGUNDOS):
+        with socket.create_connection((host, PORTA_SONDA), timeout=TIMEOUT_SONDA_SEGUNDOS):
             return True
     except OSError:
         return False
