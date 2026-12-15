@@ -89,7 +89,17 @@ jobs:
             Start-Sleep -Seconds 2
           }
           if (-not $ok) { throw 'O aplicativo instalado não subiu o servidor (/health sem resposta).' }
-          Write-Host 'O aplicativo respondeu em /health. Fechando e desinstalando...'
+          Write-Host 'O aplicativo respondeu em /health.'
+          # A voz embutida (Piper) deve aparecer como disponível para falar.
+          $voz = Invoke-RestMethod -UseBasicParsing -Uri 'http://127.0.0.1:8765/alfred/voz/disponivel' -TimeoutSec 20
+          Write-Host ('voz disponível: ' + ($voz | ConvertTo-Json -Compress))
+          if (-not $voz.falar) { throw '/alfred/voz/disponivel diz que o app instalado não consegue falar.' }
+          # O servidor só escuta no próprio computador: nenhum soquete em 0.0.0.0 ou :: na porta 8765.
+          $abertos = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
+          Write-Host ('escutando em: ' + (($abertos | ForEach-Object { $_.LocalAddress }) -join ', '))
+          if (-not $abertos) { throw 'Nenhum soquete escutando na porta 8765.' }
+          foreach ($c in $abertos) { if ($c.LocalAddress -notin @('127.0.0.1', '::1')) { throw ('O servidor escuta fora do localhost: ' + $c.LocalAddress) } }
+          Write-Host 'Fechando e desinstalando...'
           Get-Process -Name 'Alfred' -ErrorAction Stop | Out-Null
           taskkill /IM Alfred.exe /T /F | Out-Null
           Start-Sleep -Seconds 3
