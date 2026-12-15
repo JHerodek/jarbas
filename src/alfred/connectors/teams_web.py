@@ -6,6 +6,7 @@ Um chat é "com novidade" quando a página o marca com `data-nao-lida="true"`.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
@@ -43,6 +44,16 @@ class MensagemTeams:
     hora: str
     texto: str
     id: str = ""
+
+
+def id_sintetico(autor: str, hora: str, texto: str) -> str:
+    """Identificador estável para a mensagem que a página não identifica.
+
+    Sem id o ponto de leitura nunca avança e o mesmo trecho seria resumido de novo a cada
+    pedido. Vem do conteúdo (autor, hora e texto), então muda se a mensagem for editada.
+    """
+    resumo = hashlib.sha256("\x1f".join((autor, hora, texto)).encode()).hexdigest()
+    return f"h:{resumo[:16]}"
 
 
 def url_do_teams(href: str | None) -> str | None:
@@ -155,12 +166,16 @@ class TeamsWebConnector(BaseConnector):  # type: ignore[misc]
         # A página lista da mais antiga para a mais nova: o limite guarda as mais recentes.
         for i in range(max(0, total - self._limite_mensagens), total):
             item = itens.nth(i)
+            autor = await texto_de(item, sel.CAMPO_AUTOR)
+            hora = await texto_de(item, sel.CAMPO_HORA_MENSAGEM)
+            texto = await texto_de(item, sel.CAMPO_TEXTO_MENSAGEM)
             mensagens.append(
                 MensagemTeams(
-                    id=(await item.get_attribute("data-mensagem-id")) or "",
-                    autor=await texto_de(item, sel.CAMPO_AUTOR),
-                    hora=await texto_de(item, sel.CAMPO_HORA_MENSAGEM),
-                    texto=await texto_de(item, sel.CAMPO_TEXTO_MENSAGEM),
+                    id=(await item.get_attribute("data-mensagem-id"))
+                    or id_sintetico(autor, hora, texto),
+                    autor=autor,
+                    hora=hora,
+                    texto=texto,
                 )
             )
         return mensagens

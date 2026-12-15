@@ -69,6 +69,17 @@ def test_ponto_que_saiu_da_janela_vira_todas() -> None:
     assert len(mensagens_novas(MENSAGENS, "ANTIGA")) == 4
 
 
+def test_id_repetido_vale_a_ocorrencia_mais_recente() -> None:
+    mensagens = [
+        MensagemTeams(id="a", autor="Ana", hora="09:00", texto="ok"),
+        MensagemTeams(id="b", autor="Bia", hora="09:01", texto="x"),
+        MensagemTeams(id="a", autor="Ana", hora="09:02", texto="ok"),
+        MensagemTeams(id="c", autor="Cris", hora="09:03", texto="y"),
+    ]
+
+    assert [m.id for m in mensagens_novas(mensagens, "a")] == ["c"]
+
+
 def test_mencao_ao_usuario_sem_diferenciar_maiusculas() -> None:
     mencoes = mencoes_ao_usuario(MENSAGENS, "joao herodek")
     assert [m.id for m in mencoes] == ["M3"]
