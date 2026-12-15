@@ -1,17 +1,14 @@
-"""Argumentos do Chromium dos testes: sem sandbox no contêiner e sem resolver nome nenhum.
+"""Argumentos do Chromium dos testes: sem sandbox no contêiner (roda como root).
 
-As páginas dos testes são interceptadas pelo Playwright, mas o Chromium ainda abre conexões
-antecipadas para o host da página. `MAP * ~NOTFOUND` faz todo nome falhar no DNS, então nada
-sai da máquina, nem mesmo o início de uma conexão TLS.
+Não bloqueie a resolução de nomes (`--host-resolver-rules`): os testes de "sessão expirada"
+simulam um redirecionamento para a tela de login, o Chromium segue esse redirecionamento pela
+pilha de rede e, sem DNS, a navegação falha com `ERR_NAME_NOT_RESOLVED` (quebrou o CI Linux,
+que não tem proxy). As páginas continuam interceptadas pelo Playwright.
 """
 
 from __future__ import annotations
 
-ARGUMENTOS_SEM_REDE = (
-    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
-)
-
 
 def argumentos(executavel: str | None) -> tuple[str, ...]:
     """`--no-sandbox` só quando há executável do contêiner (roda como root)."""
-    return (("--no-sandbox",) if executavel else ()) + ARGUMENTOS_SEM_REDE
+    return ("--no-sandbox",) if executavel else ()
