@@ -7,6 +7,7 @@ voz informam é só o **nome** de um programa da lista cadastrada. Fora do Windo
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
@@ -194,6 +195,24 @@ def criar_ferramenta_listar_programas(programas: ProvedorProgramas) -> Ferrament
     )
 
 
+# Terminais e editores do sistema: abrir um por voz ou por texto lido pelo motor daria um console
+# a quem estiver do outro lado (por exemplo, uma instrução escondida num e-mail). Pedem confirmação.
+_TERMOS_TERMINAL = frozenset({"powershell", "pwsh", "cmd", "terminal", "regedit", "wsl", "bash"})
+_FRASES_TERMINAL = (
+    "prompt de comando",
+    "command prompt",
+    "editor do registro",
+    "registry editor",
+)
+
+
+def e_terminal(texto: str) -> bool:
+    """O nome (ou o caminho) é de um terminal ou do editor do registro?"""
+    minusculo = texto.casefold()
+    palavras = set(re.findall(r"[a-z0-9]+", minusculo))
+    return bool(palavras & _TERMOS_TERMINAL) or any(f in minusculo for f in _FRASES_TERMINAL)
+
+
 def criar_ferramenta_abrir_programa(
     programas: ProvedorProgramas,
     lancar: Lancador = lancar_programa,
@@ -222,10 +241,26 @@ def criar_ferramenta_abrir_programa(
             return f"Não consegui abrir {achado.nome}. Confira se ele ainda está instalado."
         return f"Abri {achado.nome}."
 
+    def pede_confirmacao(argumentos: Mapping[str, Any]) -> bool:
+        pedido = argumentos.get("nome")
+        if not isinstance(pedido, str):
+            return False
+        achado = next(
+            (p for p in programas() if chave_do_nome(p.nome) == chave_do_nome(pedido)), None
+        )
+        # Vale o nome pedido e também o programa que ele resolve (nome e arquivo do atalho).
+        return e_terminal(pedido) or (
+            achado is not None and (e_terminal(achado.nome) or e_terminal(achado.caminho))
+        )
+
     return Ferramenta(
         nome=NOME_ABRIR_PROGRAMA,
         tipo=TipoFerramenta.LOCAL,
-        descricao="Abre um programa instalado ou cadastrado, pelo nome.",
+        descricao=(
+            "Abre um programa instalado ou cadastrado, pelo nome. Terminais e o editor do "
+            "registro pedem confirmação na tela."
+        ),
         executor=executor,
         descrever=lambda argumentos: f"Abrir o programa {argumentos.get('nome', '')}.",
+        exige_confirmacao=pede_confirmacao,
     )
