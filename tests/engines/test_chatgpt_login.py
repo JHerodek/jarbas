@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -180,9 +181,44 @@ def test_falha_de_rede_na_renovacao_mantem_o_login(mundo: Mundo) -> None:
     mundo.esperar("conectado")
     mundo.agora = falso.AGORA + 7200
     mundo.resposta_refresh = lambda: httpx.Response(503, json={})
-    with pytest.raises(auth.ErroLoginChatGPT):
+    with pytest.raises(auth.RedeIndisponivel):
         mundo.gerente.token()
     assert mundo.gerente.credenciais() is not None
+
+
+def test_renovacao_lenta_nao_trava_a_leitura_do_estado(mundo: Mundo) -> None:
+    mundo.callback(mundo.entrar())
+    mundo.esperar("conectado")
+    mundo.agora = falso.AGORA + 7200
+    na_rede = threading.Event()
+    liberar = threading.Event()
+
+    def lenta() -> httpx.Response:
+        na_rede.set()
+        liberar.wait(timeout=10)
+        return httpx.Response(503, json={})
+
+    mundo.resposta_refresh = lenta
+    fio = threading.Thread(target=lambda: _ignorar(mundo.gerente.token), daemon=True)
+    fio.start()
+    try:
+        assert na_rede.wait(timeout=5)
+        resultado: list[dict[str, Any]] = []
+        leitor = threading.Thread(target=lambda: resultado.append(mundo.gerente.estado()))
+        leitor.start()
+        leitor.join(timeout=2)
+        assert not leitor.is_alive(), "estado() ficou preso esperando a rede da renovação"
+        assert resultado[0]["conectado"] is True
+    finally:
+        liberar.set()
+        fio.join(timeout=5)
+
+
+def _ignorar(acao: Callable[[], object]) -> None:
+    try:
+        acao()
+    except auth.ErroLoginChatGPT:
+        pass
 
 
 def test_sair_apaga_credenciais_e_modelo(mundo: Mundo) -> None:

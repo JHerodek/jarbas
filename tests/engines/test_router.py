@@ -11,6 +11,7 @@ from openjarvis.core.types import Message, Role
 from openjarvis.engine._base import EngineConnectionError
 from openjarvis.engine._stubs import InferenceEngine
 
+from alfred.engines.chatgpt_auth import RedeIndisponivel
 from alfred.engines.router import (
     MENSAGEM_SEM_MOTOR,
     NOME_LOCAL,
@@ -128,6 +129,14 @@ def test_queda_de_rede_refaz_no_foundry_com_o_modelo_local() -> None:
 
     assert resposta["motor"] == NOME_LOCAL
     assert local.modelos_usados == [MODELO_LOCAL]
+
+
+def test_login_do_chatgpt_sem_rede_refaz_no_foundry() -> None:
+    nuvem = MotorFalso("nuvem", erro=RedeIndisponivel("Não consegui falar com a OpenAI."))
+    local = MotorFalso("local")
+    roteador = _roteador(nuvem, local, Sonda(True), Relogio())
+
+    assert roteador.generate(MENSAGENS, model=MODELO_NUVEM)["motor"] == NOME_LOCAL
 
 
 def test_cota_429_refaz_no_foundry() -> None:

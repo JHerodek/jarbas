@@ -214,6 +214,24 @@ def test_falha_temporaria_na_renovacao_nao_e_sessao_expirada() -> None:
     assert not isinstance(erro2.value, auth.SessaoExpirada)
 
 
+def test_rede_fora_ou_servidor_com_erro_e_rede_indisponivel() -> None:
+    """O roteador só manda para o Foundry o que é `ConnectionError`."""
+
+    def cair(_pedido: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("sem rede")
+
+    for cliente in (_cliente(cair), _servidor({"error": "server_error"}, 503)):
+        with pytest.raises(auth.RedeIndisponivel) as erro:
+            auth.renovar(_credenciais(), cliente=cliente)
+        assert isinstance(erro.value, ConnectionError)
+
+
+def test_recusa_do_servidor_nao_vira_rede_indisponivel() -> None:
+    with pytest.raises(auth.ErroLoginChatGPT) as erro:
+        auth.renovar(_credenciais(), cliente=_servidor({"error": "invalid_request"}, 400))
+    assert not isinstance(erro.value, (auth.RedeIndisponivel, auth.SessaoExpirada))
+
+
 def test_credenciais_ida_e_volta_em_json() -> None:
     original = _credenciais()
     assert auth.Credenciais.de_json(original.em_json()) == original
