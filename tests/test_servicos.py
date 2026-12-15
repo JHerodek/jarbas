@@ -1,5 +1,6 @@
 """Testes de `alfred.servicos`: recursos sob demanda, integração lida na hora e fabricas falsas."""
 
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -99,3 +100,60 @@ def test_pasta_onedrive_vale_sem_reiniciar(tmp_path: Path) -> None:
     gravar_setting(conexao, "pasta_onedrive", str(pasta_b))
     conexao.close()
     assert servicos.pasta_onedrive().raiz == pasta_b  # type: ignore[union-attr]
+
+
+def test_o_banco_so_e_migrado_na_primeira_conexao(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chamadas: list[int] = []
+    original = migrar
+
+    def contando(conexao: Any, alvo: int | None = None) -> list[int]:
+        chamadas.append(1)
+        return original(conexao, alvo)
+
+    monkeypatch.setattr("alfred.servicos.migrar", contando)
+    servicos = Servicos(tmp_path)
+
+    for _ in range(3):
+        conexao = servicos.abrir_conexao()
+        assert conexao.execute("SELECT COUNT(*) FROM settings").fetchone() == (0,)
+        conexao.close()
+
+    assert len(chamadas) == 1
+
+
+def test_banco_apagado_e_migrado_de_novo(tmp_path: Path) -> None:
+    servicos = Servicos(tmp_path)
+    servicos.abrir_conexao().close()
+    caminho_banco(tmp_path).unlink()
+
+    conexao = servicos.abrir_conexao()
+
+    assert conexao.execute("SELECT COUNT(*) FROM settings").fetchone() == (0,)
+    conexao.close()
+
+
+def test_primeiras_conexoes_ao_mesmo_tempo_nao_disputam_a_migracao(tmp_path: Path) -> None:
+    servicos = Servicos(tmp_path)
+    erros: list[BaseException] = []
+    pronto = threading.Barrier(8)
+
+    def abrir_e_ler() -> None:
+        try:
+            pronto.wait(timeout=5)
+            conexao = servicos.abrir_conexao()
+            try:
+                conexao.execute("SELECT COUNT(*) FROM settings").fetchone()
+            finally:
+                conexao.close()
+        except BaseException as erro:
+            erros.append(erro)
+
+    fios = [threading.Thread(target=abrir_e_ler) for _ in range(8)]
+    for fio in fios:
+        fio.start()
+    for fio in fios:
+        fio.join(timeout=20)
+
+    assert erros == []

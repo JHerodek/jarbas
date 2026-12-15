@@ -72,6 +72,10 @@ class Servicos:
         self._erro_whatsapp: str | None = None
         # RLock: um recurso pode pedir outro durante a criação (ex.: conector pede o perfil).
         self._trava = threading.RLock()
+        # Migrar o banco é caro (varre o pacote de migrações) e duas conexões migrando juntas
+        # na primeira vez disputam as mesmas tabelas: só a primeira migra, as outras esperam.
+        self._trava_migracao = threading.Lock()
+        self._banco_migrado = False
 
     @property
     def pasta(self) -> Path:
@@ -90,8 +94,22 @@ class Servicos:
     def abrir_conexao(self) -> sqlite3.Connection:
         """Conexão nova com o banco do Alfred, já migrado. Quem chama fecha."""
         conexao = abrir(caminho_banco(self._pasta))
-        migrar(conexao)
+        self._migrar_uma_vez(conexao)
         return conexao
+
+    def _migrar_uma_vez(self, conexao: sqlite3.Connection) -> None:
+        with self._trava_migracao:
+            if self._banco_migrado and self._banco_tem_conteudo():
+                return
+            migrar(conexao)
+            self._banco_migrado = True
+
+    def _banco_tem_conteudo(self) -> bool:
+        """O SQLite cria o arquivo vazio ao conectar: banco apagado e recriado tem 0 bytes."""
+        try:
+            return caminho_banco(self._pasta).stat().st_size > 0
+        except OSError:
+            return False
 
     def configuracoes_guardadas(self) -> dict[str, str]:
         """Tabela `settings` lida agora."""
@@ -212,7 +230,7 @@ class Servicos:
     def abrir_conexao_entre_threads(self) -> sqlite3.Connection:
         """Conexão usada pelo canal, que recebe mensagens em outra thread. Quem chama fecha."""
         conexao = abrir(caminho_banco(self._pasta), entre_threads=True)
-        migrar(conexao)
+        self._migrar_uma_vez(conexao)
         return conexao
 
     def portao(self) -> PortaoConfirmacao:
