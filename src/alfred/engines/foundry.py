@@ -25,6 +25,14 @@ _log = logging.getLogger(__name__)
 
 COMANDO_STATUS: tuple[str, ...] = ("foundry", "service", "status")
 COMANDO_INICIAR: tuple[str, ...] = ("foundry", "service", "start")
+# CLI novo (prévia 0.11): o `service` virou `server`. Os subcomandos `status`/`start` de `server`
+# NÃO foram confirmados em documentação (só a sugestão "Did you mean 'server'?" do próprio CLI);
+# a resposta real vai para o log para conferir.
+COMANDOS_SERVIDOR_NOVO: tuple[tuple[str, ...], tuple[str, ...]] = (
+    ("foundry", "server", "status"),
+    ("foundry", "server", "start"),
+)
+_COMANDO_DESCONHECIDO = "unrecognized command"
 HOSTS_PERMITIDOS: frozenset[str] = frozenset({"localhost", "127.0.0.1"})
 MODELO_PADRAO = "qwen3-4b"  # apelido a confirmar no catálogo do Foundry (ver PR)
 TIMEOUT_STATUS_SEGUNDOS = 10.0
@@ -129,16 +137,23 @@ def descobrir_endereco(
     consulta de novo por alguns segundos (o serviço leva um tempo para responder). Os comandos
     têm argumentos fixos e não passam por shell. O que o Foundry respondeu vai para o log.
     """
-    saida = _rodar(COMANDO_STATUS, executar, TIMEOUT_STATUS_SEGUNDOS)
+    status, iniciar = COMANDO_STATUS, COMANDO_INICIAR
+    saida = _rodar(status, executar, TIMEOUT_STATUS_SEGUNDOS)
     if _PADRAO_URL.search(saida) is not None:
         return endereco_da_saida(saida)
-    _log.info("foundry service status: %s", trecho_da_saida(saida))
-    saida_iniciar = _rodar(COMANDO_INICIAR, executar, TIMEOUT_INICIAR_SEGUNDOS)
-    _log.info("foundry service start: %s", trecho_da_saida(saida_iniciar))
+    _log.info("%s: %s", " ".join(status), trecho_da_saida(saida))
+    if _COMANDO_DESCONHECIDO in saida.lower():
+        status, iniciar = COMANDOS_SERVIDOR_NOVO
+        saida = _rodar(status, executar, TIMEOUT_STATUS_SEGUNDOS)
+        if _PADRAO_URL.search(saida) is not None:
+            return endereco_da_saida(saida)
+        _log.info("%s: %s", " ".join(status), trecho_da_saida(saida))
+    saida_iniciar = _rodar(iniciar, executar, TIMEOUT_INICIAR_SEGUNDOS)
+    _log.info("%s: %s", " ".join(iniciar), trecho_da_saida(saida_iniciar))
     if _PADRAO_URL.search(saida_iniciar) is not None:
         return endereco_da_saida(saida_iniciar)
     for tentativa in range(TENTATIVAS_STATUS_APOS_INICIAR):
-        saida = _rodar(COMANDO_STATUS, executar, TIMEOUT_STATUS_SEGUNDOS)
+        saida = _rodar(status, executar, TIMEOUT_STATUS_SEGUNDOS)
         if _PADRAO_URL.search(saida) is not None:
             return endereco_da_saida(saida)
         if tentativa + 1 < TENTATIVAS_STATUS_APOS_INICIAR:

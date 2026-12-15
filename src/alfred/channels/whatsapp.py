@@ -185,11 +185,20 @@ class CanalWhatsApp(WhatsAppBaileysChannel):  # type: ignore[misc]
 
 
 def qr_para_svg_data_url(texto: str) -> str:
-    """QR como `data:image/svg+xml;base64,...`, pronto para `<img src>` (sem HTML executável)."""
-    imagem = qrcode.make(texto, image_factory=SvgPathImage, box_size=8, border=2)
+    """QR como `data:image/svg+xml;base64,...`, pronto para `<img src>` (sem HTML executável).
+
+    Com fundo branco e margem de 4 módulos: o `SvgPathImage` não desenha fundo, e o QR (preto) some
+    na tela escura. Um só caminho evita as frestas entre módulos que o `SvgFillImage` deixa.
+    """
+    imagem = qrcode.make(texto, image_factory=SvgPathImage, box_size=8, border=4)
     buffer = io.BytesIO()
     imagem.save(buffer)
-    codificado = base64.b64encode(buffer.getvalue()).decode("ascii")
+    svg = (
+        buffer.getvalue()
+        .decode("utf-8")
+        .replace("<path ", '<rect width="100%" height="100%" fill="#ffffff"/><path ', 1)
+    )
+    codificado = base64.b64encode(svg.encode("utf-8")).decode("ascii")
     return f"data:image/svg+xml;base64,{codificado}"
 
 

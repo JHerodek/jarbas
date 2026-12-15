@@ -236,3 +236,20 @@ def test_ambiente_do_foundry_fora_do_windows_nao_mexe_no_path() -> None:
     base = {"PATH": "/usr/bin", "LOCALAPPDATA": "/x"}
 
     assert ambiente_do_foundry(base, "linux") == base
+
+
+def test_cli_novo_sem_service_cai_para_server_com_argumentos_fixos() -> None:
+    from alfred.engines.foundry import COMANDOS_SERVIDOR_NOVO
+
+    chamadas: list[Any] = []
+
+    def executor(args: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        chamadas.append(args)
+        if args[:2] == ["foundry", "service"]:
+            return subprocess.CompletedProcess(
+                args, 1, stdout="", stderr="Unrecognized command or argument 'service'."
+            )
+        return subprocess.CompletedProcess(args, 0, stdout="http://127.0.0.1:6000", stderr="")
+
+    assert descobrir_endereco(executor) == "http://127.0.0.1:6000"
+    assert chamadas == [list(COMANDO_STATUS), list(COMANDOS_SERVIDOR_NOVO[0])]
