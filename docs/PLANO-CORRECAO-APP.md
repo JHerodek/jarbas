@@ -47,9 +47,10 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
   - Sem chave e com o Gemini como motor, o chat mostra um cartão "Falta a chave do Gemini" com o botão "Colocar a chave", que abre Configurações no campo da chave, e a explicação de onde gerar a chave gratuita. A tela de Configurações carrega mesmo sem rede.
   - Arquivos: `frontend/src/components/Chat/*`, `frontend/src/components/configuracoes/*`, `src/alfred/configuracoes.py` se faltar rota.
   - Aceite: vitest do cartão e FU-T01 (fluxo sem chave).
-- [ ] **FU-T04** Remover o painel de economia (custo e energia) · P0 · depende de: —
+- [x] **FU-T04** Remover o painel de economia (custo e energia) · P0 · depende de: —
   - Retirar `SystemPanel`, `EnergyDashboard`, `CostComparison`, o botão no chat, o atalho, o estado `systemPanelOpen`, as chamadas e os textos. A telemetria real (CPU, RAM, tokens por segundo) fica.
   - Aceite: `grep -rn "CostComparison\|EnergyDashboard\|SystemPanel" frontend/src` vazio; vitest e build passam; FU-T01 confere a ausência do texto "Comparativo de custo".
+  - Feito (conferido na `main` em 15/12/2026): nenhuma referência a `SystemPanel`, `EnergyDashboard` ou `CostComparison` em `frontend/src`. Falta só o teste de ponta a ponta confirmar a ausência (FU-T01).
 - [ ] **FU-T05** Avatar com rosto, conforme a referência · P0 · depende de: imagem de referência no repositório (`docs/design/referencia-avatar.png`, enviada pelo usuário)
   - Malha de cabeça humana low-poly de frente: testa, sobrancelhas, olhos, nariz, lábios, maçãs do rosto, mandíbula, queixo e pescoço; vértices ciano com destaques âmbar e anéis de HUD ao redor. Em vez de girar 360°, um balanço leve de ±20°. A boca e o maxilar abrem com `mouthOpen`; os olhos piscam; os quatro estados continuam.
   - Arquivos: `frontend/src/avatar/malha.ts`, `projecao.ts`, `estados.ts`, `NeuralAvatar.tsx`, testes.
@@ -73,10 +74,12 @@ Prioridade P0 = sem isso o aplicativo não presta. Cada tarefa termina com um co
 
 ### Fase C: instalação confiável
 
-- [ ] **FU-T11** Instalador offline sem erro 448 · P0 · depende de: —
+- [x] **FU-T11** Instalador offline sem erro 448 · P0 · depende de: —
   - Branch `claude/foundry-embutido`: Python real sem a junção do `uv`, pacotes e Chromium embutidos, modelo de voz embutido. Falta o build com o teste de instalação passar e o PR ser aberto.
-- [ ] **FU-T12** Foundry Local embutido · P0 · depende de: FU-T11
+  - Feito (conferido na `main` em 15/12/2026): instalador sem a junção do `uv`, com Python, pacotes (cache gravado pelo mesmo `uv.exe` do pacote), Chromium e voz embutidos; PRs #193 e #196. O teste de instalação e desinstalação silenciosas passa no CI (run `49443330247`).
+- [x] **FU-T12** Foundry Local embutido · P0 · depende de: FU-T11
   - Instalar do pacote com `Add-AppxPackage` e conferir `foundry service status`. O modelo `qwen3-4b` continua baixado na instalação (escolha do usuário).
+  - Feito (conferido na `main` em 15/12/2026): o pacote traz o Foundry Local (`winget download` no build) e o `install.ps1` o instala com `Add-AppxPackage`; o Alfred sobe o serviço sozinho (`foundry service start`, PR #191). Só testado no CI e com mocks: nada verificado com o Foundry real no Windows do usuário.
 - [ ] **FU-T13** Desinstalação completa · P1 · depende de: —
   - `scripts/desinstalar.ps1` e atalho "Desinstalar o Alfred": encerra o app, roda o desinstalador, apaga a pasta do programa, `%APPDATA%\Alfred` (com confirmação), a bridge do WhatsApp, o modelo de voz e os atalhos.
 - [ ] **FU-T14** Validação no Windows · P0 · depende de: FU-T10, FU-T12
