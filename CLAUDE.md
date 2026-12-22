@@ -77,10 +77,11 @@ Detalhes: `.claude/rules/code-style.md`, `.claude/rules/testing.md`, `.claude/ru
 
 - Conventional Commits (`feat(engines): add foundry local engine`), com `Task: <ID>` no rodapé quando vier do plano.
 - Branches: `feat/<ID>-<slug>`, `fix/<ID>-<slug>`, `chore/<slug>`.
-- PRs com `gh api repos/JHerodek/jarbas/pulls` (na nuvem, `gh pr create` não funciona), **sempre com base na `main`** (`-f base=main`), nunca em outra branch. Nunca merge, force push nem push na `main`.
+- PRs com `gh api repos/JHerodek/jarbas/pulls` (na nuvem, `gh pr create` não funciona), **sempre com base na `main`** (`-f base=main`), nunca em outra branch.
+- Merge: o Claude faz o merge de um PR quando o CI dele está verde, de baixo para cima quando há pilha (decisão do usuário, registrada no plano). Nunca force push nem push direto na `main`.
 
 ## Plano de desenvolvimento
 
-O plano está em `docs/PLANO-DESENVOLVIMENTO.md`. Para executar tarefas do plano, use `/executar-plano` (Haiku): ele cumpre uma tarefa por vez, abre um PR por tarefa contra a `main` (a branch sai da tarefa anterior, sem esperar merge) e segue para a próxima, parando só por dúvida ou ao atingir o limite do comando (sem número, até o fim do plano). Depois das tarefas, use `/corrigir-e-revisar` (Sonnet): a fase de correção, em que dois agentes autônomos (`cacador-logica` e `cacador-fluxos`) caçam bugs em paralelo e o ciclo de plano e correção (`docs/PLANO-CORRECAO.md`) repete até os dois não acharem mais nada. Ao final, use `/validar-e-limpar` (Sonnet) para validar a aplicação e limpar o que não é mais usado. Ao concluir qualquer tarefa do plano, marque-a `- [x]`.
+O plano está em `docs/PLANO-DESENVOLVIMENTO.md`, em fases e subfases que terminam em produção. A especificação funcional (EF), `docs/ESPECIFICACAO-FUNCIONAL.md`, norteia o desenvolvimento: quando EF e plano divergem, vale a EF, e mudança de requisito passa por `/especificar mudanca`. A ordem dos fluxos é: `/especificar` (Opus) escreve a EF e define as fases; `/executar-plano` (Haiku) cumpre uma tarefa por vez, com um PR por tarefa com base na `main`, e segue sem pedir permissão, parando só por dúvida, bloqueio ou limite; `/corrigir-e-revisar` (auditores Opus, correções Sonnet) repete auditoria e correção até uma rodada sem achados; `/validar-e-limpar` (Sonnet) valida e limpa; `/implantar` (Opus) faz a integração da pilha, gera a versão e leva o instalador a produção. O projeto só está concluído em produção e verificado. Tarefa entregue (verificação passou, PR aberto) fica `- [~]`; vira `- [x]` depois do merge na `main`, registrado pela sincronização (`.claude/rules/plan-status.md`).
 
 Outras skills: `/review`, `/fix-issue`, `/nova-spec`, `/nova-integracao`.

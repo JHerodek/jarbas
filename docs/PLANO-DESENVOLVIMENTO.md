@@ -1,6 +1,10 @@
 # Plano de desenvolvimento do Alfred
 
-Executado tarefa a tarefa por `/executar-plano` (Haiku), revisado por `/corrigir-e-revisar` (Sonnet, fase de correção) e fechado por `/validar-e-limpar` (Sonnet). Cada tarefa é autocontida: diz o que fazer, onde mexer e como provar que terminou.
+**Estado do plano:** Aprovado (22/12/2026), com a EF ainda por escrever: a EF será produzida pelo `/especificar` antes de novas funcionalidades. Ver a decisão em "Decisões tomadas".
+
+Executado tarefa a tarefa por `/executar-plano` (Haiku), revisado por `/corrigir-e-revisar` (Sonnet, fase de correção), fechado por `/validar-e-limpar` (Sonnet) e levado a produção por `/implantar` (Opus). Cada tarefa é autocontida: diz o que fazer, onde mexer e como provar que terminou.
+
+Estados das tarefas: `- [ ]` pendente, `- [~]` entregue (PR aberto), `- [x]` concluída (PR mergeado na `main`). Regras em `.claude/rules/plan-status.md`.
 
 ## 1. Objetivo e escopo
 
@@ -310,6 +314,21 @@ Comandos de verificação comuns a todas as tarefas (passo 5 de `/executar-plano
   - Arquivos: `src/alfred/telemetry.py`, `frontend/src/components/telemetry/**`, `tests/test_telemetry.py`.
   - Aceite: `uv run pytest tests/test_telemetry.py` e `npm --prefix frontend test` passam.
 
+### Fase 0: especificação (`executor: especificar`)
+
+Executada por `/especificar` (Opus). Pendente: a EF ainda não foi escrita. Não é pré-requisito para o `/executar-plano`, por decisão registrada (22/12/2026).
+
+- [ ] **F0-1-T01** Levantar o que já se sabe e escrever o rascunho da EF · executor: especificar · depende de: nada
+  - Aceite: `docs/ESPECIFICACAO-FUNCIONAL.md` existe no modelo de `.claude/skills/especificar/ef-template.md`, com RF, RN, RNF e critérios Dado/Quando/Então.
+- [ ] **F0-1-T02** Resolver as questões em aberto da EF · executor: especificar · depende de: F0-1-T01
+  - Aceite: nenhuma `EF-Qnn` aberta que bloqueie o desenvolvimento.
+- [ ] **F0-1-T03** Definir fases, subfases e rastreabilidade · executor: especificar · depende de: F0-1-T02
+  - Aceite: cada requisito P0 e P1 tem tarefa; cada tarefa aponta para requisito, "fundação" ou "adequação".
+- [ ] **F0-1-T04** Auditar a EF e o plano até uma rodada limpa · executor: especificar · depende de: F0-1-T03
+  - Aceite: "Auditoria da especificação" registra a última rodada sem achados confirmados.
+- [ ] **F0-1-T05** Aprovar a EF e o plano · executor: especificar · depende de: F0-1-T04
+  - Aceite: EF com status "Aprovada", versão 1.0 e aprovador no controle de mudanças.
+
 ### Fase de correção (FC)
 
 Executada por `/corrigir-e-revisar` (Sonnet), depois de F1 a F6 e antes da fase final. O plano de cada rodada e o registro ficam em `docs/PLANO-CORRECAO.md`.
@@ -413,6 +432,17 @@ Spec: `specs/ligar-tudo/spec.md` (fluxo, dados, textos e critérios CA-1 a CA-17
   - Arquivos: `installer/alfred.iss`, `.github/workflows/release.yml`, `README.md`, `NOTICE`, `CLAUDE.md`.
   - Aceite: o workflow de release gera `Alfred-Setup-<versão>.exe` numa tag de teste; o instalador roda em `windows-latest` em modo silencioso (`/VERYSILENT /CURRENTUSER`) e depois `uv run alfred --help` (ou o smoke test) passa na pasta instalada; passo manual no PR.
   - Feito: `installer/montar.ps1` (uv 0.11.32 e Node.js 22.24.0 com SHA-256 conferido, npm 11.19), `installer/alfred.iss`, `scripts/instalar-embutido.ps1`, `.github/workflows/release.yml` (job de teste silencioso e pré-release em tag `v*`), README, NOTICE e CLAUDE.md. Desvios: o `alfred --help` não existe (o comando sobe o servidor), então o teste confere `import alfred.app` no `.venv` instalado; a bridge do WhatsApp é compilada pelo `install.ps1` na instalação (não é embutida), porque o canal lê a pasta do OpenJarvis. Aceite: o workflow de release numa tag de teste (`v0.0.0-teste`), apagada depois; passo manual no PR.
+
+### Fase de implementação em produção (`executor: implantar`)
+
+Executada por `/implantar` (Opus). Produção é o instalador Windows publicado como release. Todas dependem de FV-T06.
+
+- [ ] **FP-T01** Prontidão para produção · executor: implantar · depende de: FV-T06
+  - Aceite: migrações pendentes revisadas com `down`; teste de instalação do `release.yml` passando na tag candidata; variáveis de produção conferidas pela existência, sem ler valores.
+- [ ] **FP-T02** Integrar a pilha de PRs e fechar a versão · executor: implantar · depende de: FP-T01
+  - Aceite: todos os PRs da pilha mergeados na `main` com CI verde, de baixo para cima; tag `vX.Y.Z` criada depois de confirmação.
+- [ ] **FP-T03** Publicar, verificar e registrar · executor: implantar · depende de: FP-T02
+  - Aceite: release publicada depois de confirmação; app instalado abre e `/health` responde em `127.0.0.1:8765`; registro em `docs/IMPLANTACAO.md`; plano de volta testado por escrito.
 
 ## 6. Sugestões fora do escopo
 - (F7-T02, auditoria de segurança) Checagem de `Host` além de `Origin` em todas as rotas do Alfred. Origens de desenvolvimento (Vite em outra porta) e da webview do Tauri ainda não estão na lista: hoje Confirmar e Recusar dão 403 nesses modos. Validar no build Windows.
@@ -624,6 +654,13 @@ Uma tarefa está pronta quando:
 | 14/12/2026 | F7-T06 | Como guardar os avisos da fila? | Na memória do processo, entrega única por `GET /alfred/avisos`; o pedido pendente continua no SQLite e roda depois de um reinício (Recomendado, evita migração nova, que a tarefa não listava) |
 | 14/12/2026 | F7-T07 | Rota extra de disponibilidade? | `/alfred/voz/disponivel` diz se a fala e a escuta estão prontas, para a interface saber sem tentar (decidido sem pergunta) |
 | 14/12/2026 | FU-T05 | Qual referência visual para o avatar? | Imagem enviada pelo usuário (`docs/design/referencia-avatar.png`): cabeça frontal low-poly com orelhas, olhos, nariz, boca, pescoço e ombros; a telemetria fica comprimida abaixo do avatar na mesma coluna (decisão do usuário) |
+| 22/12/2026 | Setup | Base do PR: `main` (regra do CLAUDE.md) ou empilhar cada PR sobre o anterior (roteiro)? | `main`, sem empilhar; tarefa dependente sai da branch anterior e o corpo do PR diz "Depende de #<n> (mergear antes)" (Recomendado, escolhido pelo usuário) |
+| 22/12/2026 | Setup | Merge: o CLAUDE.md diz "nunca merge"; o roteiro autoriza o merge com confirmação? | O Claude faz os merges quando o CI estiver verde, sem confirmar cada PR, de baixo para cima (escolhido pelo usuário; o CLAUDE.md foi atualizado) |
+| 22/12/2026 | Setup | Estado do plano: "Preliminar" (roteiro, exige EF antes de executar) ou "Aprovado"? | Aprovado, com a EF pendente; o `/executar-plano` não verifica a EF (escolhido pelo usuário) |
+| 22/12/2026 | Setup | Modelo de auditoria: criar `bug-hunter` e `logic-auditor` ou reusar os `cacador-*`? | Reusar `cacador-logica` e `cacador-fluxos` (já existem e cobrem o mesmo papel; evita duplicar agentes) |
+| 22/12/2026 | Setup | Sub-agente novo além dos existentes? | Auditor de conectores, só leitura, que confere escopo de leitura e vazamento de conteúdo (escolhido pelo usuário) |
+| 22/12/2026 | Setup | Bloqueios de Bash além de migrações destrutivas? | Force push e push na `main` continuam bloqueados em qualquer fluxo (regra do roteiro); `rm -rf` também (decidido pelo setup) |
+| 22/12/2026 | Setup | Leitura de segredos e sessões: "ler tudo" ou bloqueio? | Bloqueio de leitura e edição de `.env*`, chaves, `playwright-profile/` e `baileys-auth/`, por `security.md` (escolhido pelo usuário) |
 
 ## 12. Próximos passos
 
