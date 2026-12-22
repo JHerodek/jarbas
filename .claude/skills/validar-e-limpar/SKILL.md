@@ -22,7 +22,7 @@ Leia antes: `CLAUDE.md`, `.claude/rules/asking-questions.md` e `.claude/rules/se
 
 ## Passos
 
-1. **Prepare a branch.** Garanta a árvore limpa. Crie `chore/validar-e-limpar` a partir do topo da pilha de PRs do plano (a branch mais recente com PR aberto) ou da `main`, se tudo já foi mergeado. O PR sempre tem base na `main`.
+1. **Prepare a branch.** Sincronize o plano seguindo `.claude/rules/plan-status.md`. Garanta a árvore limpa. Crie `chore/validar-e-limpar` a partir do topo da pilha de PRs do plano (a branch mais recente com PR aberto) ou da `main`, se tudo já foi mergeado. O PR sempre tem base na `main`.
 2. **Valide antes de mexer.** Rode a validação acima e guarde o resultado como linha de base. Se algo já falhar, pergunte pela caixa de perguntas se deve corrigir primeiro (Recomendado), seguir só com o inventário ou parar.
 3. **Faça o inventário, sem apagar nada.** Para cada categoria (código, documentos, banco, organização):
    - **Código:** arquivos, funções, exports, dependências (Python e npm) e rotas sem referência. Confirme cada item com busca textual e confira usos dinâmicos: registro por nome nos registros do OpenJarvis (`@...Registry.register("nome")` usado por string na config), imports por string, configs, scripts, testes e frontend.
@@ -36,7 +36,7 @@ Leia antes: `CLAUDE.md`, `.claude/rules/asking-questions.md` e `.claude/rules/se
 7. **Valide de novo** e compare com a linha de base. Tudo que passava tem que continuar passando.
 8. **Entregue.** Commit em Conventional Commits, `git push -u origin chore/validar-e-limpar` e PR com base na `main`:
    `gh api repos/JHerodek/jarbas/pulls -f title="chore: validar e limpar" -f head=chore/validar-e-limpar -f base=main -f body="<corpo>"`
-   Corpo: "Depende de #<PR do topo da pilha> (mergear antes)" se a branch saiu de PR não mergeado, tabela do inventário (item, categoria, ação, evidência), decisões tomadas, validação antes e depois, e como a migração de banco é aplicada, se houver. Marque as tarefas da fase final como `- [x]` no plano.
+   Corpo: "Depende de #<PR do topo da pilha> (mergear antes)" se a branch saiu de PR não mergeado, tabela do inventário (item, categoria, ação, evidência), decisões tomadas, validação antes e depois, e como a migração de banco é aplicada, se houver. Marque as tarefas da fase final como `- [~]` (entregues) no plano; o próximo passo é `/implantar`.
 
 ## Quando parar
 

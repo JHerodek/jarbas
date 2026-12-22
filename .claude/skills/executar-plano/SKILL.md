@@ -31,7 +31,7 @@ Argumentos: `$ARGUMENTS`
 
 ## Para cada tarefa
 
-1. **Escolha a tarefa.** Pegue a primeira tarefa `- [ ]` (ordem: fase, subfase, prioridade P0, P1, P2) cujas dependências estejam todas `- [~]` ou `- [x]`. Ignore tarefas `BLOQUEADA` e as com `executor:` diferente de `sonnet`/`haiku` (Fase 0, correção, validação e implementação em produção têm skills próprias).
+1. **Escolha a tarefa.** Pegue a primeira tarefa `- [ ]` (ordem: fase, subfase, prioridade P0, P1, P2) cujas dependências estejam todas `- [~]` ou `- [x]`. Ignore tarefas `BLOQUEADA` e **todas** as que têm `executor:` (`especificar`, `sonnet`, `corrigir` ou `implantar`): Fase 0, correção, validação e implementação em produção têm skills próprias.
 2. **Prepare a branch.** Garanta a árvore limpa. Crie `feat/<ID>-<slug>` (ou `fix/<ID>-<slug>`) a partir do topo da pilha: a branch da última tarefa entregue nesta execução, ou, na primeira, a branch mais recente com PR aberto (`gh api "repos/JHerodek/jarbas/pulls?state=open&per_page=100"`). Se não houver, use a `main` atualizada.
 3. **Implemente só o que a tarefa descreve**, nos arquivos que ela lista, seguindo as rules e os requisitos da EF que ela cita. Ideia fora do escopo vai para "Sugestões fora do escopo" do plano.
 4. **Tire dúvidas pela caixa de perguntas.** Dúvida ou ambiguidade: pergunte com `AskUserQuestion`, com opções e a recomendada primeiro, registre a decisão em "Decisões tomadas" e continue. Tarefa que contradiz a EF é dúvida.

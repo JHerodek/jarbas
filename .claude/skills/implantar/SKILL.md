@@ -1,6 +1,6 @@
 ---
 name: implantar
-description: Leva uma versão do Alfred até produção (instalador Windows publicado por tag v*): confere a prontidão, faz os merges da pilha com CI verde, gera a versão, confirma com o usuário, verifica e reverte se falhar. Use quando o usuário pedir para implantar, publicar, lançar ou fazer o release.
+description: Leva uma versão do Alfred até produção (instalador Windows publicado por tag v*). Confere a prontidão, faz os merges da pilha com CI verde, gera a versão, confirma com o usuário, verifica e reverte se falhar. Use quando o usuário pedir para implantar, publicar, lançar ou fazer o release.
 argument-hint: "[homologacao | producao | reverter]"
 disable-model-invocation: true
 model: opus

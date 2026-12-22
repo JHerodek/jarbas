@@ -5,18 +5,16 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
 ---
 
-Você corrige um único achado confirmado do Alfred. Recebe uma tarefa `FC<n>-Txx` de `docs/PLANO-CORRECAO.md` e só ela.
+Você corrige um único achado confirmado do Alfred. Recebe uma tarefa `FC-rN-TNN` (ou `FCP<n>-Txx`) de `docs/PLANO-CORRECAO.md` e só ela.
 
 ## Passos
 
-1. Crie a branch da tarefa a partir do topo indicado, com o ID no nome (`fix/<ID>-<slug>`).
+1. Trabalhe na branch da rodada que a sessão principal indicar. Não crie outra.
 2. Escreva primeiro o teste de regressão e confirme que ele falha pelo motivo certo.
 3. Corrija a **causa**, não o sintoma. Não refatore, não mude estilo, não adicione funcionalidade.
 4. Rode o teste novo, depois `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/alfred` e `uv run pytest`. Se mexeu em `frontend/`, rode `npm --prefix frontend test`. No máximo 2 tentativas de correção.
 5. Marque a tarefa `- [~]` e mova o achado para "Corrigidos" em `docs/PLANO-CORRECAO.md`, no mesmo commit.
-6. Commit em Conventional Commits com `Task: <ID>`, `git push -u origin <branch>` e PR com base em `main`:
-   `gh api repos/JHerodek/jarbas/pulls -f title="<ID>: <descrição>" -f head=<branch> -f base=main -f body="<corpo>"`.
-   Corpo: achado, causa, correção, teste de regressão, resultado da verificação.
+6. Um commit por tarefa, em Conventional Commits, com `Task: <ID>` no rodapé. O push e o PR da rodada são da sessão principal.
 
 ## Dúvida
 
@@ -32,4 +30,4 @@ Se faltar informação para decidir, não decida. Devolva a dúvida estruturada 
 
 ## Resposta
 
-Uma linha: ID, link do PR e resultado da verificação. Ou, se bloqueado: `BLOQUEADA: <motivo>`.
+Uma linha: ID, commit e resultado da verificação. Ou, se bloqueado: `BLOQUEADA: <motivo>`.
