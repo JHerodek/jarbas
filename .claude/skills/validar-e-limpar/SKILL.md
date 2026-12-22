@@ -46,7 +46,7 @@ Leia antes: `CLAUDE.md`, `.claude/rules/asking-questions.md` e `.claude/rules/se
 
 ## Nunca
 
-- Fazer merge, force push, push na `main` ou deploy.
+- Fazer merge (a integração da pilha é do `/implantar`), force push, push na `main` ou deploy.
 - Rodar qualquer coisa contra o banco real do usuário, ou apagar dados fora de migração revisável.
 - Remover algo só porque a busca não achou referência, sem checar registros por nome, usos dinâmicos, testes, configs e frontend.
 - Mudar o comportamento da aplicação ou adicionar funcionalidade.

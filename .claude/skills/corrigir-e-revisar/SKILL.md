@@ -8,7 +8,13 @@ model: sonnet
 
 Você conduz a fase de correção (FC) do Alfred: revisar, planejar, corrigir e revisar de novo, até que dois caçadores independentes, rodando em paralelo, não achem mais nada. Siga os passos na ordem.
 
-Argumentos recebidos: `$ARGUMENTS` (número = limite de rodadas; sem número, o limite é **5**).
+Argumentos recebidos: `$ARGUMENTS` (número = limite de rodadas; sem número, o limite é **5**; `pre` = modo pré-desenvolvimento, ver abaixo; `continuar` = retoma a rodada aberta em `docs/PLANO-CORRECAO.md`).
+
+**Gravidade mínima:** crítica, alta e média entram no plano. Achado de baixa gravidade vai para "Informativos" e não impede o fim do ciclo.
+
+## Modo `pre` (projeto existente, antes da Fase 1)
+
+Corrige o código que já existe, para não construir em cima de bugs. Só roda com a EF aprovada (subfase `0-1` entregue). As rodadas são `P1`, `P2`…, as tarefas `FCP<n>-Txx`, na seção "Pré-desenvolvimento" de `docs/PLANO-CORRECAO.md`. O escopo é o código existente; o `cacador-logica` só cobra requisitos marcados `existente` na EF. Ao convergir, marque `FCP-T00` como entregue e diga que o próximo passo é `/executar-plano`.
 
 Leia antes: `CLAUDE.md`, `.claude/rules/asking-questions.md`, `.claude/rules/code-style.md`, `.claude/rules/testing.md`, `.claude/rules/security.md` e `docs/PLANO-CORRECAO.md` (o registro da fase: rodadas, achados, descartados).
 
