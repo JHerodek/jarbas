@@ -24,18 +24,22 @@ bloquear() {
   exit 2
 }
 
+# Só casa comandos que começam uma instrução (início, ou depois de ; & | ( ou $( ),
+# para não pegar texto dentro de aspas, corpo de PR ou mensagens de commit.
+INICIO='(^|[;&|(]|\$\()[[:space:]]*'
+
 # Force push em qualquer forma (--force, --force-with-lease, -f).
-if printf '%s' "$comando" | grep -Eq 'git[[:space:]]+push([[:space:]]+[^;&|]*)?[[:space:]](--force|--force-with-lease|-f)([[:space:]]|$)'; then
+if printf '%s' "$comando" | grep -Eq "${INICIO}git[[:space:]]+push([[:space:]]+[^;&|]*)?[[:space:]](--force|--force-with-lease|-f)([[:space:]]|\$)"; then
   bloquear "force push reescreve o histórico remoto."
 fi
 
 # Push direto para main ou master.
-if printf '%s' "$comando" | grep -Eq 'git[[:space:]]+push([[:space:]]+[^;&|]*)?[[:space:]](origin[[:space:]]+)?(HEAD:)?(refs/heads/)?(main|master)([[:space:]]|$)'; then
+if printf '%s' "$comando" | grep -Eq "${INICIO}git[[:space:]]+push([[:space:]]+[^;&|]*)?[[:space:]](origin[[:space:]]+)?(HEAD:)?(refs/heads/)?(main|master)([[:space:]]|\$)"; then
   bloquear "push direto na branch principal. Mudanças entram só por PR."
 fi
 
 # rm -rf com alvo absoluto ou home, fora do diretório do projeto.
-if printf '%s' "$comando" | grep -Eq 'rm[[:space:]]+-[a-zA-Z]*r[a-zA-Z]*f|rm[[:space:]]+-[a-zA-Z]*f[a-zA-Z]*r'; then
+if printf '%s' "$comando" | grep -Eq "${INICIO}rm[[:space:]]+-[a-zA-Z]*r[a-zA-Z]*f|${INICIO}rm[[:space:]]+-[a-zA-Z]*f[a-zA-Z]*r"; then
   dono="${CLAUDE_PROJECT_DIR:-$PWD}"
   if printf '%s' "$comando" | grep -Eq '(^|[[:space:]])(/|~|\$HOME|%APPDATA%)'; then
     bloquear "rm -rf fora do projeto pode apagar dados do usuário ($dono é o projeto)."
